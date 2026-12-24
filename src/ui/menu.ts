@@ -154,7 +154,8 @@ export class Menu {
   if(this.page==='inspect'){this.inspectAction(op,index);return}
   switch(op){
    case 'reset':case 'retry':g.reset();break
-   case 'after':g.page='';break
+   case 'after':if(g.training)g.mode(false);else g.page='';break
+   case 'drill':g.sideJob('drill',index);break
    case 'resume':break
    case 'roam':case 'clear':g.mode(false);break
    case 'story':g.mode(true);break

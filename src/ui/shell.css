@@ -231,6 +231,8 @@ input[type=range]{width:clamp(100px,17vw,187px);height:37px;margin:0;accent-colo
  .overview .row-action{min-height:46px}
  .data-row b{font-size:17px}
  .set-row{flex-wrap:wrap;gap:10px}
+ .segments{max-width:100%;flex-wrap:wrap}
+ .segments button{flex:1;padding:0 8px;min-height:40px}
  .set-row:has(.switch){flex-wrap:nowrap}
  .range input{width:48vw}
  .studio-tools{flex-direction:column;width:max-content}

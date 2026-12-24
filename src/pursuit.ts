@@ -1,6 +1,7 @@
 import type {City} from './city'
+import {CARS} from './drive'
 import {carOverlap,type TrafficCar} from './traffic'
-import {type Pose,type Point,clamp,dist,lerp,wrap,yawTo} from './math'
+import {type Pose,type Point,clamp,dist,lerp,wrap,yawTo,smooth} from './math'
 
 export const SCAN_HALF_ANGLE=.445
 export type ChaseResult='running'|'speed'|'corner'|'caught'
@@ -16,26 +17,29 @@ export class Pursuit implements Pose{
  lastYaw=0;lastCorner=0;wait=0
  sensorYaw=0;reacquire=0
  backup=false;authorization=0
+ heat=0;cooling=0
+ peak=0;spent=false
+ get remaining(){return this.breaks===1?Math.max(0,22-(this.time-this.lastBreak)):0}
  trail:Pose[]=[]
  start(hero:Pose & {speed:number},city:City,others:readonly TrafficCar[]=[],backup=false){
-  this.backup=backup;this.authorization=0
+  this.backup=backup;this.authorization=0;this.heat=0;this.cooling=0;this.peak=0;this.spent=false
   this.active=true;this.time=0;this.alert=0;this.escape=0;this.breaks=0;this.hidden=0
   this.lastBreak=-100;this.inSight=true;this.lastCorner=0;this.wait=0
   // Look for a usable merge slot in the traffic stream. A car that is
   // moving beside the recovery van need not be moved or removed.
   const candidates=others.filter(v=>Math.abs(v.x-hero.x-35)<54&&Math.abs(v.z)<33)
-  enter:for(const gap of [32,27,38,43,49,24,56,61])for(const lane of [2,3,1,0]){
+  enter:for(const gap of [26,30,35,39,46,23,53,58])for(const lane of [2,3,1,0]){
    this.x=hero.x+gap;this.z=city.lane(this.x,lane);this.yaw=city.avenueYaw(this.x)
    const margin=gap>50?7.9:13.3
    if(candidates.every(v=>Math.abs(v.x-this.x)>margin+(v.transit?3.3:0)||Math.abs(v.z-this.z)>2.55))break enter
   }
-  this.speed=clamp(hero.speed*.94,6,24)
+  this.speed=clamp(hero.speed*1.02+.8,6,28.5)
   this.gap=dist(this,hero)
   this.trail=[{x:hero.x,z:hero.z,yaw:hero.yaw}]
   this.lastYaw=hero.yaw;this.sensorYaw=this.yaw;this.reacquire=0
   this.location={x:hero.x,z:hero.z}
  }
- step(hero:Pose & {speed:number},city:City,dt:number,attempts:number,others:readonly TrafficCar[]=[],preferCorners=false):ChaseResult{
+ step(hero:Pose & {speed:number;kind?:number},city:City,dt:number,attempts:number,others:readonly TrafficCar[]=[],preferCorners=false):ChaseResult{
   if(!this.active)return 'running'
   this.time+=dt;this.authorization=Math.max(0,this.authorization-dt)
   const p=this.trail[this.trail.length-1]
@@ -83,13 +87,17 @@ export class Pursuit implements Pose{
   if(this.gap>range&&pullingAway&&(onBoulevard||this.time>36))this.escape+=dt
   else this.escape=Math.max(0,this.escape-2*dt)
   if(this.escape>=3)return 'speed'
-  if(!this.authorization&&this.gap<7.1&&this.inSight&&this.time>3.3)this.alert+=dt
+  // Optical range falls off gradually. A clean view at 12 m is useful
+  // to the scanner but takes longer than a stopped bumper-to-bumper read.
+  const scan=smooth(16.5,7.35,this.gap)
+  if(!this.authorization&&scan>0&&this.inSight&&this.time>3.3)this.alert+=dt*scan
   else this.alert=Math.max(0,this.alert-dt*1.7)
+  this.peak=Math.max(this.peak,Math.min(1,this.alert/(2.35+.3*difficulty)))
   if(this.alert>2.35+.3*difficulty){
    if(!this.backup)return 'caught'
    // A complete set of authenticated transmissions buys a single delay.
    // The pursuer has to stop and re-read its stale recovery order.
-   this.backup=false;this.alert=0;this.authorization=4.2;this.wait=3.5
+   this.backup=false;this.spent=true;this.alert=0;this.authorization=4.2;this.wait=3.5
   }
   if(this.time<1.6&&hero.speed<6)this.wait=.19
   this.wait-=dt
@@ -115,17 +123,26 @@ export class Pursuit implements Pose{
   const side=Math.abs(this.z-city.center(this.x))>18.6
   const maxTurn=clamp(17.1/Math.max(5,this.speed),.82,2.3)
   this.yaw=wrap(this.yaw+clamp(delta,-maxTurn*dt,maxTurn*dt))
-  const top=side?10.8:24.65
-  // Let both cars clear Seolleung before the pursuer commits.
-  const merging=this.time<16 && hero.x>-110 && hero.z>-32
-  const threshold=merging?Math.max(5.5,Math.abs(hero.speed)+.64):top
+  // A brief charge closes the starting gap. A power-limited scanner
+  // cannot sustain that speed, leaving a straight escape even for the van.
+  const surge=1-smooth(6.5,11,this.time)
+  // Integrate high-speed load, not wall-clock chase time. Sustaining
+  // motorway speed forces a short motor cooldown. A slow tail stays cool.
+  this.cooling=Math.max(0,this.cooling-dt)
+  this.heat=clamp(this.heat+(this.cooling?-1:clamp((this.speed-18)/11,-.85,1.18))*dt,0,6.2)
+  if(this.heat>=6.2&&!this.cooling)this.cooling=9
+  const top=side?11.6:this.cooling?18.5:25.2+surge*6.35
+  const merging=this.time<15.9&&hero.x>-103&&hero.z>-31
+  const excess=clamp((this.gap-12.8)*.253,.22,2.23)
+  const threshold=merging?Math.max(5.55,Math.abs(hero.speed)+excess):top
   let target=Math.min(top,threshold)-difficulty*(side?.8:1.6)
   if(!this.inSight)target=Math.min(target,8.3)
   target*=clamp(1-Math.abs(delta)*.43,.25,1)
-  if(this.inSight&&this.gap<11)target=Math.min(target,Math.max(0,hero.speed)+(this.gap-4.65)*.71)
+  const spacing=.5*(CARS[hero.kind??0].l+CARS[this.kind].l)+.46
+  if(this.inSight&&this.gap<11)target=Math.min(target,Math.max(0,hero.speed)+(this.gap-spacing)*.71)
   if(this.wait>0)target=0
   this.speed+=clamp(target-this.speed,-11.5*dt,4.7*dt)
-  const travel=Math.min(this.speed*dt,Math.max(.0,this.gap-4.35))
+  const travel=Math.min(this.speed*dt,Math.max(.0,this.gap-spacing+.075))
   const x=this.x-Math.sin(this.yaw)*travel,z=this.z-Math.cos(this.yaw)*travel
   // A clearing lane still has to be physically open. Follow a slower
   // moving vehicle instead of cutting through its tail.

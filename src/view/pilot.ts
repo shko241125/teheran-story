@@ -1,0 +1,25 @@
+import * as T from 'three'
+import {clamp} from '../math'
+import type {Game} from '../game'
+
+const eye=new T.Vector3()
+const body=new T.Quaternion()
+const turn=new T.Quaternion(),angles=new T.Euler()
+export function cockpitActive(g:Game){
+ return g.state.settings.view===3&&!g.walking&&!g.move&&!g.behind
+}
+export function inCabin(g:Game,cam:T.PerspectiveCamera){
+ const seat=g.vehicle.seat,s=g.car.snap
+ const lift=g.city.onRoad(s[0],s[2])?0:.108
+ body.fromArray(s,3)
+ const vertical=cam.aspect<.82
+ const wide=cam.aspect>=1.58
+ eye.set(seat[0],seat[1]+(wide?.673:.656),seat[2]+.016).applyQuaternion(body)
+ cam.position.set(s[0],s[1]+lift,s[2]).add(eye)
+ const roll=g.state.settings.reduced?0:clamp(g.car.slip*.0035,-.021,.021)
+ angles.set((wide?-.144:-.183)-clamp(g.camPitch,-.17,.46),clamp(g.camLook,-1.47,1.47),roll,'YXZ')
+ cam.quaternion.copy(body).multiply(turn.setFromEuler(angles))
+ cam.near=.158
+ cam.fov=vertical?91:cam.aspect>2.03?67:71
+ cam.updateProjectionMatrix()
+}

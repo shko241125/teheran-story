@@ -35,7 +35,7 @@ export class Signs {
  uv(i:number){return this.cells[i]||this.cells[0]}
  private text(str:string,x:number,y:number,size:number,col=white,width=480,weight=760){
   const c=this.ctx
-  c.font=weight+' '+size+'px Pretendard, "Noto Sans CJK KR",sans-serif'
+  c.font=weight+' '+size+'px THRKR, "Noto Sans CJK KR",sans-serif'
   c.textBaseline='middle';c.textAlign='center';c.fillStyle=col
   c.fillText(str,x,y,width)
  }

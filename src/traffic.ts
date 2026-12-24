@@ -192,7 +192,7 @@ export class Traffic {
   }
  }
  advance(dt:number,power:number,hero?:Pose & {speed:number},emergency=false,
-   walker?:Pose,pace=0,parked?:ReadonlyArray<Pose & {kind:number}>){
+   walker?:Pose,pace=0,parked?:ReadonlyArray<Pose & {kind:number;speed?:number}>){
   this.time+=dt;this.honk=Math.max(0,this.honk-dt)
   this.collisionWait=Math.max(0,this.collisionWait-dt)
   this.control(power,hero,emergency)
@@ -288,12 +288,23 @@ export class Traffic {
      if(Math.abs(dx)>36||Math.abs(dz)>36)continue
      const lat=dx*Math.cos(v.yaw)-dz*Math.sin(v.yaw)
      const dist=-(dx*Math.sin(v.yaw)+dz*Math.cos(v.yaw))
+     if(!v.idx&&Math.abs(v.yield)>.02&&p.speed!==undefined&&dist<8){
+      // A displaced civilian waits for both vehicles to pass before
+      // merging. Do not move through a van alongside in the original lane.
+      const side=p.z-this.city.center(p.x)-dir*laneOffset(v.lane)
+      const close=p.speed-v.speed
+      if(Math.abs(side)<2.67&&dist> -Math.max(10,close*1.44+8.5)&&Math.cos(v.yaw-p.yaw)>.71){
+       v.swerve=Math.max(v.swerve,.22)
+       if(!evade)evade=v.intent||v.yield
+      }
+     }
      if(dist<0)continue
      const pv=VEHICLES[p.kind],ov=VEHICLES[v.kind]
      const u=Math.abs(Math.sin(p.yaw-v.yaw)),w=Math.abs(Math.cos(p.yaw-v.yaw))
      if(Math.abs(lat)<(pv.l*u+pv.w*w+ov.w)*.5+.27){
       const edge=dist-(ov.l+pv.l*w+pv.w*u)*.5
-      target=Math.min(target,Math.sqrt(Math.max(0,edge-1.05)*8.9))
+      const speed=Math.max(0,(p.speed||0)*Math.cos(p.yaw-v.yaw))
+      target=Math.min(target,Math.sqrt(speed*speed+Math.max(0,edge-1.05)*8.9))
       maxStep=Math.min(maxStep,Math.max(0,edge-.57))
      }
     }

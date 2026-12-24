@@ -4,7 +4,8 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {CARS,colors,type Drive} from '../drive'
 import type {City} from '../city'
-import type {Pose} from '../math'
+import {clamp,type Pose} from '../math'
+const columnAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 export const cache=new Map<string,GLTF>()
 const pending=new Map<string,Promise<GLTF>>()
@@ -23,7 +24,27 @@ export function mats(obj:T.Object3D,change:(mesh:T.Mesh,mat:T.MeshStandardMateri
  })
 }
 let shadow:T.Texture
-export function contact(w:number,d:number,opacity=.64){
+let chassisShade:T.Texture
+// A broad, rounded underbody occlusion with four denser contact patches.
+// The same projected texture is batched for all models on the avenue.
+function chassisTexture(){
+ if(chassisShade)return chassisShade
+ const c=document.createElement('canvas')
+ c.width=128;c.height=192
+ const ctx=c.getContext('2d')!,p=ctx.createImageData(c.width,c.height)
+ for(let y=0,k=0;y<c.height;y++)for(let x=0;x<c.width;x++,k+=4){
+  const u=Math.abs((x+.5)/64-1)*1.82,v=Math.abs((y+.5)/96-1)*1.42
+  const d=Math.hypot(Math.max(0,u-.69),Math.max(0,v-.597))
+  const tires=Math.exp(-((u-.885)**2*22+(v-.613)**2*39))
+  const f=Math.min(1,Math.max(0,1.23-d*1.41))
+  p.data[k]=4;p.data[k+1]=8;p.data[k+2]=14
+  p.data[k+3]=Math.round(255*Math.min(1,.92*f*f*(3-2*f)+tires*.46))
+ }
+ ctx.putImageData(p,0,0)
+ chassisShade=new T.CanvasTexture(c)
+ return chassisShade
+}
+export function contact(w:number,d:number,opacity=.64,chassis=false){
  if(!shadow){
   const c=document.createElement('canvas')
   c.width=c.height=128
@@ -34,13 +55,15 @@ export function contact(w:number,d:number,opacity=.64){
   shadow=new T.CanvasTexture(c)
  }
  const g=new T.PlaneGeometry(w,d).rotateX(-Math.PI/2)
- const m=new T.MeshBasicMaterial({map:shadow,transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1.6,polygonOffsetUnits:-2})
+ const m=new T.MeshBasicMaterial({map:chassis?chassisTexture():shadow,transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1.6,polygonOffsetUnits:-2})
  const o=new T.Mesh(g,m);o.renderOrder=1
  return o
 }
 export class CarView {
  root=new T.Group()
  visual:T.Object3D
+ steering:T.Object3D
+ angle=0
  wheels:T.Object3D[]=[]
  wheelH:number[]=[]
  paintSlots:{material:T.MeshStandardMaterial;original:T.Color}[]=[]
@@ -56,7 +79,8 @@ export class CarView {
   const info=CARS[kind]
   this.visual=cache.get(info.id)!.scene.clone(true)
   this.root.add(this.visual)
-  this.shadow=contact(info.w*1.99,info.l*1.52,.89)
+  this.steering=this.visual.getObjectByName('steering')!
+  this.shadow=contact(info.w*1.82,info.l*1.42,.92,true)
   this.root.add(this.shadow)
   const perCar=new Map<T.Material,T.Material>()
   mats(this.visual,(o,original)=>{
@@ -102,6 +126,8 @@ export class CarView {
   this.root.position.set(s[0],s[1]+lift,s[2])
   this.root.quaternion.set(s[3],s[4],s[5],s[6])
   this.shadow.position.y=.027
+  this.angle=clamp(-(s[25]+s[26])*.83,-.93,.93)
+  this.steering.quaternion.setFromAxisAngle(columnAxis,this.angle)
   for(let i=0;i<4;i++){
    const wheel=this.wheels[i];wheel.rotation.set(s[16+i],i<2?s[25+i]:0,0,'YXZ')
    wheel.position.y=this.wheelH[i]+s[20+i]

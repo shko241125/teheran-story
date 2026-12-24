@@ -146,10 +146,10 @@ export class Relay {
   const c=this.canvas.getContext('2d')!,color=done||sync?'#58f3da':'#ffbd53'
   c.fillStyle='#071c27';c.fillRect(0,0,512,288)
   c.fillStyle='#15404d';c.fillRect(0,0,512,69)
-  c.fillStyle='#effff8';c.font='800 33px Pretendard, sans-serif'
+  c.fillStyle='#effff8';c.font='800 33px THRKR, sans-serif'
   c.fillText(names[i],26,48)
   c.fillStyle='#9bcae0';c.fillText(ids[i],352,48)
-  c.fillStyle=color;c.font='800 54px Pretendard, sans-serif'
+  c.fillStyle=color;c.font='800 54px THRKR, sans-serif'
   const main=done?'정상 운전':sync?'동기화 '+g.count+' / 3':tasks[i]+(use?' 연결':'')
   c.fillText(main,25,151,456)
   c.fillStyle='#2b5362';c.fillRect(24,182,464,32)
@@ -158,7 +158,7 @@ export class Relay {
    c.fillRect(256-464*g.tolerance,182,928*g.tolerance,32)
    c.fillStyle='#fff';c.fillRect(21+464*g.pulse,174,7,48)
   }else c.fillRect(24,182,done?464:clamp(use*464,13,464),32)
-  c.fillStyle='#cae3eb';c.font='700 23px Pretendard, sans-serif'
+  c.fillStyle='#cae3eb';c.font='700 23px THRKR, sans-serif'
   c.fillText(done?'배전 연결 완료':sync?'조정 중':use?'현장 작업 중':'비상 전원 대기',24,260)
   c.fillText(done?'100 %':Math.floor((sync?g.count/3:use)*100)+' %',392,260)
   this.texture.needsUpdate=true

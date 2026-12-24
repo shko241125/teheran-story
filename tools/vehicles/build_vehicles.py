@@ -843,6 +843,16 @@ def inner_door(s):
             beam(p-Y*(.048-.005*abs(j)),p+Y*(.048-.005*abs(j)),.002,.003,DARK,obj)
         box(c+Y*.115+Z*.045-X*s*.021,(.023,.050,.010),GUN,obj,bevel=.003)
         box(c+Z*.127-X*s*.022+Y*.075,(.014,.097,.017),CHROME,obj,bevel=.005)
+def wing(s):
+    q=d0+.161
+    c=flank(q,belt(q)-.033,s,.002)
+    t=c+X*s*.088-Y*.055+Z*.135
+    rx,ry,rz=(.111,.092,.123) if van else (.101,.080,.059)
+    tilt=-s*.226
+    axis=X*cos(tilt)+Y*sin(tilt)
+    normal=X*sin(tilt)-Y*cos(tilt)
+    return t+normal*(ry+.005),axis,normal,rx,rz
+
 def mirror(s):
     obj=door(s);q=d0+.161
     c=flank(q,belt(q)-.033,s,.002)
@@ -853,7 +863,15 @@ def mirror(s):
     rx,ry,rz=shape
     oval(t,rx,ry,rz,ROOF,obj,n=20,h=9,p=.68)
     oval(t+Z*rz*.354+Y*.013,rx*.989,ry*.856,rz*.692,PAINT if not van else DARK,obj,n=17,h=6,p=.71)
-    oval(t-Y*(ry*.85),rx*.852,.021,rz*.818,CHROME,obj,n=20,h=7,p=.65)
+    cen,width,norm,rx,rz=wing(s)
+    oval(cen-norm*.013,rx*.967,.027,rz*.948,BLACK,obj,n=24,h=8,p=.52,axes=(width,-norm,Z))
+    # A deep ring keeps the rear camera texture inside the housing at
+    # shallow viewing angles. The glass face is flat and slightly recessed.
+    def edge(a,b,d):
+        return [cen+norm*d+width*(a*rx*signedpow(cos(t),.58))+Z*(b*rz*signedpow(sin(t),.58)) for t in lin(0,TAU,36)[:-1]]
+    rim=[edge(.926,.943,.003),edge(.927,.934,.021),edge(.882,.903,.027),edge(.811,.762,.027),edge(.792,.744,.019)]
+    grid(rim,lambda i,j:GUN if i==1 else BLACK,obj=obj,loop=True,flip=True)
+    tri_fan(rim[-1],cen+norm*.019,norm,ROOF,obj)
     tube([t+X*s*rx*sin(a)+Y*ry*cos(a)+Z*.005 for a in lin(.24,1.29,10)],.0055,AMBER,obj,n=5)
 
 def nose(u,t,front,off=0):
@@ -1192,6 +1210,12 @@ def make_wheel(s,i):
         ctr=c+u*(w*.966)+Y*.006*j
         beam(ctr-Z*.012-Y*.006,ctr+Z*.012+Y*.006,.004,.004,CHROME,obj)
 
+def center_mirror():
+    sx,sy,sz=C['seat']
+    forward=.606 if van else .431 if sport else .345
+    height=.819 if van else .746
+    return P(-.119 if hatch else -.072,L/2+sz-forward,sy+height)
+
 def cockpit():
     if LOW:return
     sx,sy,sz=C['seat'];seat=P(sx,L/2+sz,sy)
@@ -1256,16 +1280,118 @@ def cockpit():
     sc=seat+Z*.340+Y*.515
     topdir=Z*cos(radians(20))+Y*sin(radians(20));axdir=Y*cos(radians(20))-Z*sin(radians(20))
     cyl(sc,sc+axdir*.157,.052,DARK,n=18)
-    tube([sc+(X*cos(t)+topdir*sin(t))*.176 for t in lin(0,TAU,36)[:-1]],.0175,BLACK,n=9,closed=True)
-    for a in (.04*pi,.96*pi,-pi/2):
-        beam(sc,sc+(X*cos(a)+topdir*sin(a))*.168,.031,.037,GUN,up=axdir)
-    oval(sc-axdir*.008,.074,.033,.069,DARK,n=16,h=6,p=.721,axes=(X,axdir,topdir))
-    box(sc-axdir*.043,(.033,.008,.009),CHROME)
+    obj='steering'
+    pivots[obj]=sc
+    # The rim, spokes, both paddles and switches use one shared pivot.
+    # The column and turn-signal stalks stay on the chassis.
+    base_axes=(X,axdir,topdir)
+    accent=AQUA if van else colour('e83742') if sport else colour('ffbb36')
+    def rim(t,r=.176):
+        return sc+(X*cos(t)+topdir*sin(t))*r
+    tube([rim(t) for t in lin(0,TAU,64)[:-1]],.0175,BLACK,obj,n=12,closed=True)
+    tube([rim(t,.176)-axdir*.0118 for t in lin(0,TAU,56)[:-1]],.0063,DARK,obj,n=6,closed=True)
+    tube([rim(t,.176) for t in lin(pi*.476,pi*.524,5)],.0182,accent,obj,n=12)
+    for s in (-1,1):
+        p=sc+X*(s*.104)+topdir*.012
+        box(p,(.109,.033,.042),DARK,obj,axes=base_axes,bevel=.009)
+        box(p+topdir*.018-axdir*.013,(.087,.008,.006),GUN,obj,axes=base_axes)
+        box(p+topdir*.0185-axdir*.017,(.054,.003,.0025),accent,obj,axes=base_axes)
+        for i in range(3):
+            key=p+X*((i-1)*.022)-axdir*.019
+            box(key,(.019,.009,.024),BLACK,obj,axes=base_axes,bevel=.0028)
+            box(key-axdir*.0056,(.009,.0012,.0018),WHITE,obj,axes=base_axes)
+            if (i==2 and s>0) or (s<0 and i==0):
+                box(key-axdir*.0056,(.0018,.0012,.009),WHITE,obj,axes=base_axes)
+        if sport:
+            lever=sc+X*(s*.121)+axdir*.041
+            box(lever,(.026,.013,.098),INOX,obj,axes=base_axes,bevel=.005)
+        arm=sc+axdir*.113
+        beam(arm,arm+X*(s*.16)+topdir*.046,.017,.021,DARK)
+        handle=arm+X*(s*.157)+topdir*.046
+        box(handle,(.058,.027,.026),GAP,axes=base_axes,bevel=.006)
+        box(handle+X*(s*.011),(2e-3,.0276,.0266),WHITE,axes=base_axes)
+        beam(sc+X*(s*.039)-topdir*.025,sc+X*(s*.022)-topdir*.172,.024,.024,GUN,obj,up=axdir)
+    oval(sc-axdir*.009,.076,.034,.066,DARK,obj,n=22,h=8,p=.725,axes=base_axes)
+    oval(sc-axdir*.017,.068,.032,.058,BLACK,obj,n=20,h=6,p=.718,axes=base_axes)
+    badge=sc-axdir*.052
+    for s in (-1,1):
+        beam(badge+X*s*.019+topdir*.009,badge+X*s*.002-topdir*.006,.0037,.0037,CHROME,obj)
+        beam(badge+X*s*.018+topdir*.002,badge+X*s*.006-topdir*.009,.002,.003,CHROME,obj)
+    for s in (-1,1):
+        for t in lin(.64,1.21,10):
+            mid=rim(t if s>0 else pi-t,.171)-axdir*.017
+            beam(mid-X*(s*.001),mid+X*(s*.001)+topdir*.003,.0014,.0011,accent,obj)
+    # A hood above the digital speed display, a strip of ambient light
+    # and tactile hazard, audio and climate controls along the centre.
+    box(cluster+Z*.058-Y*.011,(.365,.069,.013),BLACK,bevel=.004)
+    for i in range(7):
+        x0=(i-3)*.032
+        key=dash+X*x0-Y*.21-Z*.033
+        box(key,(.028,.014,.021),DARK,bevel=.003)
+        box(key-Y*.008,(.013,.0018,.002),WHITE if i!=3 else REFLECT)
+        if i==3:
+            for s in (-1,1):beam(key-Y*.008+X*(s*.007),key-Y*.008+Z*.009,.0016,.0015,REFLECT)
+    box(dash-Y*.205-Z*.005,(W-.35,.009,.004),accent)
+    for s in (-1,1):
+        key=dash+X*(s*.142)-Y*.215-Z*.034
+        cyl(key,key-Y*.026,.021,INOX,n=16)
+        cyl(key-Y*.026,key-Y*.028,.018,GAP,n=16)
+        box(key-Y*.029+Z*.012,(.002,.002,.007),WHITE)
+    # Close-up details remain part of the existing paint batches.
+    # Defroster slots along the windscreen, edge seams and two nozzles.
+    for s in (-1,1):
+        p=dash+X*(s*.363)+Y*.063+Z*.094
+        box(p,(.52,.051,.005),GAP,bevel=.002)
+        for k in range(3):
+            box(p+Y*(k-1)*.012+Z*.003,(.507,.004,.003),BOLSTER)
+        for k in range(8):
+            box(p+X*(-.228+.065*k)+Z*.003,(.004,.045,.004),DARK)
+        vent=dash+X*(s*(W/2-.252))-Y*.198+Z*.032
+        box(vent,(.132,.023,.056),GUN,bevel=.007)
+        box(vent-Y*.012,(.122,.009,.048),GAP,bevel=.004)
+        for k in range(4):
+            box(vent-Y*.017+Z*(k-1.5)*.010,(.115,.007,.003),BOLSTER)
+        box(vent-Y*.022-X*s*.024,(.027,.01,.007),CHROME,bevel=.003)
+        # Lower vents, volume dial indicators and a moulded tray.
+        vent=dash+X*s*.073-Y*.196-Z*.076
+        box(vent,(.132,.029,.039),GAP,bevel=.005)
+        for k in range(3):
+            box(vent-Y*.015+Z*(k-1)*.009,(.123,.005,.003),GUN)
+        for k in range(9):
+            t=.23*pi+k*.315
+            p=dash+X*(s*.142+.024*cos(t))-Y*.212+Z*(-.034+.024*sin(t))
+            box(p,(.002,.006,.0016),WHITE if k!=4 else accent)
+    box(dash+X*.364-Y*.171-Z*.064,(.356,.054,.097),DARK,bevel=.012)
+    box(dash+X*.364-Y*.199-Z*.027,(.316,.005,.005),GAP)
+    box(dash+X*.364-Y*.202-Z*.042,(.096,.009,.015),GUN,bevel=.004)
+    for d in [-.077,-.09]:
+        box(dash+Y*d+Z*.093,(W-.433,.002,.002),GAP)
+    for k in range(82):
+        span=(W-.446)/82
+        box(dash+X*((k-40.5)*span)-Y*.084+Z*.093,(.009,.0015,.0015),colour('81705a') if hatch else colour('69717c'))
+    # Electrical symbol on the horn cap, finger rests and leather facets.
+    for s in (-1,1):
+        thumb=sc+X*s*.126+topdir*.044
+        beam(thumb-X*s*.009,thumb+X*s*.041+topdir*.031,.024,.014,BLACK,obj,up=axdir)
+        for k in range(5):
+            p=thumb+X*s*.013+topdir*.011-axdir*.009+topdir*k*.002
+            beam(p,p+X*s*.014+topdir*.009,.001,.001,BOLSTER,obj,up=axdir)
+    horn=badge-topdir*.028-axdir*.0002
+    box(horn,(.019,.0014,.002),GUN,obj,axes=base_axes)
+    for s in (-1,1):
+        beam(horn+X*s*.008,horn+X*s*.012+topdir*.004,.001,.001,GUN,obj,up=axdir)
     # Central rear-view mirror and ceiling cross-member.
-    cm=top(c1+.018,0,-.143)
-    beam(cm,cm+Z*.136,.030,.026,BLACK)
+    cm=center_mirror()
+    mount=top(L/2-cm.y+.045,0,-.016)+X*cm.x
+    beam(cm+Y*.014,mount,.027,.024,BLACK)
+    box(mount,(.070,.071,.025),GAP,bevel=.006)
+    box(cm-Z*.036,(.042,.02,.018),GAP,bevel=.004)
+    box(cm-Z*.039-Y*.010,(.008,.001,.002),AQUA)
     box(cm,(.249,.061,.081),BLACK,bevel=.026)
-    box(cm-Y*.032,(.229,.010,.063),GUN,bevel=.004)
+    box(cm-Y*.032,(.236,.012,.068),GAP,bevel=.005)
+    box(cm-Y*.036,(.226,.005,.061),GUN,bevel=.002)
+    for k in range(3):
+        box(cm-Y*.034-Z*.036+X*(.033+k*.019),(.014,.004,.005),DARK)
     dome=top(c1+.17,0,-.045)
     box(dome,(.294,.18,.026),BLACK,bevel=.008)
     for s in (-1,1):
@@ -1307,9 +1433,19 @@ def export_vehicle(k,low,args):
                 fixed=bpy.data.objects[caliper(s,i)]
                 fixed.parent=bpy.data.objects[wheel(s,i)]
                 fixed.location=(0,0,0)
+        glass_marker=bpy.data.objects.new('mirror_surface',None)
+        bpy.context.collection.objects.link(glass_marker)
+        glass_marker.location=center_mirror()-Y*.039
+        for s in (-1,1):
+            mount=bpy.data.objects.new('wing_L' if s<0 else 'wing_R',None)
+            bpy.context.collection.objects.link(mount)
+            cen,width,norm,rx,rz=wing(s)
+            mount.location=cen+norm*.021
+            mount.empty_display_size=.016
+        glass_marker.empty_display_size=.016
         mark=bpy.data.objects.new('seat_driver',None);bpy.context.collection.objects.link(mark)
         sx,sy,sz=C['seat'];mark.location=P(sx,L/2+sz,sy);mark.empty_display_size=.08;mark.empty_display_type='PLAIN_AXES'
-    # Keep six articulated assemblies separate from the fixed bodywork.
+    # Keep the articulated assemblies separate from the fixed bodywork.
     bpy.context.view_layer.update()
     points=[o.matrix_world@v.co for o in bpy.context.scene.objects if o.type=='MESH' for v in o.data.vertices]
     def bounds():return [[min(p[j] for p in points),max(p[j] for p in points)] for j in range(3)]

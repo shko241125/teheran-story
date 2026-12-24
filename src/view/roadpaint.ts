@@ -21,7 +21,7 @@ function atlas(){
   if(j<=12){
    const n=text.length
    c.scale(1,3.7/n)
-   c.font='900 125px Pretendard,sans-serif'
+   c.font='900 125px THRKR,sans-serif'
    for(let k=0;k<n;k++)c.fillText(text[k],0,(k-(n-1)/2)*133+5,107)
   }else{
    c.scale(1,4)
@@ -31,7 +31,7 @@ function atlas(){
     c.lineJoin='round';c.lineWidth=8;c.stroke()
    }else{
     c.beginPath();c.arc(0,0,55,0,Math.PI*2);c.lineWidth=8;c.stroke()
-    c.font='900 69px Pretendard,sans-serif'
+    c.font='900 69px THRKR,sans-serif'
     c.fillText(text,0,4,84)
    }
   }

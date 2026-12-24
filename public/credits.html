@@ -5,9 +5,9 @@
 <meta name="theme-color" content="#091820"><link rel="icon" href="/relay.svg">
 <title>자료와 제작 정보 | 테헤란로 블랙아웃</title>
 <style>
-@font-face{font-family:Pretendard;src:url('/fonts/Pretendard.woff2') format('woff2');font-display:swap;font-weight:100 950}
+@font-face{font-family:THRKR;src:url('/fonts/THRKR.woff2') format('woff2');font-display:swap;font-weight:100 950}
 :root{color-scheme:dark;--text:#ecf5fc;--lime:#e3ff55;--mint:#7ef0d3;--line:#4561746b}
-body{margin:0;background:#0b1821;font:460 clamp(15px,1.5vw,18px)/1.75 Pretendard,sans-serif;color:#c7d9e4;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+body{margin:0;background:#0b1821;font:460 clamp(15px,1.5vw,18px)/1.75 THRKR,sans-serif;color:#c7d9e4;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
 main{max-width:920px;margin:auto;padding:32px max(6vw,22px) 76px}
 a{color:var(--mint);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 a:is(:hover,:focus-visible){color:var(--lime)}
@@ -102,7 +102,7 @@ footer{border-top:1px solid var(--line);padding-top:28px}
 <section id="art">
 <small>03　/　ART &amp; SOUND</small>
 <h2>자동차와 인물, 건축과 소리</h2>
-<p>온새 EV, 선율 GT, 이음 V와 저상버스 하루 217의 차체와 실내, 문과 바퀴, 한이솔과 보행자의 몸체, 복장과 관절 애니메이션을 Blender에서 제작했습니다. 차량 이름, 가상 상점 간판, 역 앞의 미디어 그래픽, 복구 장비와 HUD도 게임용으로 디자인했습니다.</p>
+<p>온새 EV, 선율 GT, 이음 V와 저상버스 하루 217의 차체와 실내, 문과 바퀴, 한이솔과 보행자의 몸체, 복장과 관절 애니메이션을 Blender에서 제작했습니다. 운전석에서는 양손과 운전대의 회전, 속도와 기어, 안내 지도와 뒤쪽 차로가 연동됩니다. 번호판, 무인 회수차 07과 마루 택시, 차량 이름, 가상 상점 간판, 역 앞의 미디어 그래픽, 복구 장비와 HUD도 게임용으로 디자인했습니다.</p>
 <p>공개된 건축물 소개를 참고해 게임용 입면과 광장을 만들었습니다. 외벽 색, 창의 배열, 아트리움, 출입구 캐노피와 공공미술 등은 게임 속 해석입니다.</p>
 <ul>
 <li>건축공간연구원 AURUM · <a href="https://www.aurum.re.kr/Bits/BuildingDoc.aspx?mm=4&amp;num=7039&amp;ss=1">파르나스타워</a>, <a href="https://www.aurum.re.kr/Bits/BuildingDoc.aspx?num=136&amp;page=1&amp;tb=A">글라스타워</a>, <a href="https://www.aurum.re.kr/Bits/BuildingDoc.aspx?num=106&amp;page=1&amp;tb=S">코엑스아티움</a></li>
@@ -124,10 +124,10 @@ footer{border-top:1px solid var(--line);padding-top:28px}
 <small>04　/　TECHNOLOGY</small>
 <h2>기술과 저장 방식</h2>
 <p>Three.js와 WebGL 2, meshoptimizer로 3D 장면을 그립니다. Rust와 Rapier 3D로 작성한 WebAssembly 모듈이 초당 60회 고정 간격으로 차량 움직임을 계산합니다.</p>
-<p>진행도와 배지, 무전, 설정과 동쪽 급송의 개인 최고 주행 기록을 현재 브라우저의 로컬 저장소와 IndexedDB에 보관합니다. 주행 잔상에는 최대 5분의 게임 속 차량 위치, 방향, 구간별 시간과 차종만 쓰입니다. 기기의 실제 위치 정보는 사용하지 않습니다. 계정 동기화나 온라인 순위 기능은 없습니다. 브라우저 데이터를 지우면 저장 기록도 사라질 수 있습니다.</p>
+<p>진행도와 배지, 무전, 설정과 모의 추격 및 동쪽 급송의 개인 최고 주행 기록을 현재 브라우저의 로컬 저장소와 IndexedDB에 보관합니다. 주행 잔상에는 최대 5분의 게임 속 차량 위치, 방향, 구간별 시간과 차종만 쓰입니다. 기기의 실제 위치 정보는 사용하지 않습니다. 계정 동기화나 온라인 순위 기능은 없습니다. 브라우저 데이터를 지우면 저장 기록도 사라질 수 있습니다.</p>
 <ul>
 <li><a href="/THIRD-PARTY-NOTICES.txt">Three.js, meshoptimizer, Rust 의존성의 라이선스</a></li>
-<li>서체 · <a href="/fonts/Pretendard-OFL.txt">Pretendard Variable</a>, <a href="/fonts/Barlow-OFL.txt">Barlow Condensed</a>, <a href="https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE">Noto Sans CJK KR</a> · SIL Open Font License</li>
+<li>서체 · <a href="/fonts/Pretendard-OFL.txt">Pretendard Variable</a>의 글리프를 추린 THRKR, <a href="/fonts/Barlow-OFL.txt">Barlow Condensed</a>, <a href="https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE">Noto Sans CJK KR</a> · SIL Open Font License</li>
 </ul>
 <p>지명과 실제 건축물은 장소를 표현하기 위해 사용했습니다. 이 게임에 등장하는 사건과 인물은 허구이며 자료 제공기관의 후원이나 공인을 뜻하지 않습니다.</p>
 </section>

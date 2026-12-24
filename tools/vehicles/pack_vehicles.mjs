@@ -30,7 +30,7 @@ const manifest={
     suspension:'Add the vertical suspension offset to the original local translation.y.'
   },
   seat:'seat_driver marks the pelvis pivot. Seat cushion is 0.095 m below it.',
-  steeringWheel:{hipOffset:[0,.34,-.515],radius:.176,topTiltsForwardDegrees:20},
+  steeringWheel:{name:'steering',hipOffset:[0,.34,-.515],radius:.176,topTiltsForwardDegrees:20},
   lettering:{typeface:'Noto Sans CJK KR Bold',license:'SIL Open Font License 1.1',
     source:'https://github.com/notofonts/noto-cjk',format:'Embedded original raster artwork, no font files.'},
   materials:{Paint:'body tint',Trim:'fixed vertex colors',Alloy:'machined metal and wheels',
@@ -96,7 +96,7 @@ for(const model of ['hatch','sport','van']){
       assert.deepEqual(names,['Body']);
       assert.equal(active.length,2);
     }else{
-      for(const label of ['Body','door_L','door_R','wheel_FL','wheel_FR','wheel_RL','wheel_RR','seat_driver']){
+      for(const label of ['Body','door_L','door_R','wheel_FL','wheel_FR','wheel_RL','wheel_RR','seat_driver','steering','mirror_surface','wing_L','wing_R']){
         assert.ok(actualNodes[label],id+' '+label);
         assert.deepEqual(actualNodes[label],round(report.pivots[label]??spec.seat));
       }

@@ -37,7 +37,7 @@ async function start(){
  progress('도시와 차량을 준비하는 중',9)
  if(typeof WebAssembly==='undefined')throw Error('WebAssembly')
  const save=new Save()
- const fonts=Promise.all([document.fonts?.load('800 18px Pretendard'),document.fonts?.load('italic 800 55px Barlow')])
+ const fonts=Promise.all([document.fonts?.load('800 18px THRKR'),document.fonts?.load('italic 800 55px Barlow')])
  const vehicles=loadFleet()
  const [data,traffic,ground,instance,state,walk]=await Promise.all([
   get('/city/world.json').then(r=>r.json()),get('/city/cits.json').then(r=>r.json()),

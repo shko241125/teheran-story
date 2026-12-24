@@ -87,7 +87,7 @@ export class District {
   this.sun.shadow.mapSize.setScalar([1024,1536,2048][this.quality])
   this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.resize()
  }
- draw(x:number,z:number){
+ draw(x:number,z:number,rear?:()=>void){
   this.sky.position.copy(this.camera.position)
   this.layers.show(x,z)
   this.fixtures.update()
@@ -96,6 +96,7 @@ export class District {
   const snap=(a:number)=>Math.round(a*2)/2
   t.set(snap(x+p.x*16),snap(this.city.height(x,z)),snap(z+p.z*16))
   this.sun.position.copy(t).addScaledVector(sunVector,200)
+  rear?.()
   this.renderer.render(this.scene,this.camera)
  }
 }

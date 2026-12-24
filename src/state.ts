@@ -7,14 +7,15 @@ export type Settings={ghost:boolean;quality:number;sound:boolean;music:boolean;s
 export type Progress={
  version:number;mode:GameMode;stage:number;choice:RouteChoice;kind:number;
  car?:Pose;walk?:Pose;spares?:(Pose&{kind:number})[];corner?:number
- pace?:PaceRecord;activity?:'park'|'chips'|'sprint';bay?:number;destination?:Point
+ pace?:PaceRecord;activity?:'park'|'chips'|'sprint'|'drill';bay?:number;destination?:Point
  received:Dispatch[];badges:string[];collected:number[];best:number;bestRun:number;challengeBest:number;
  sync:number;perfect:number;attempts:number;elapsed:number;distance:number;routeWin:string;
+ practice:RouteChoice;practiceBest:[number,number]
  parked:number[];settings:Settings;zone:number
 }
 export const defaults=():Progress=>({
  version:1,mode:'story',stage:0,choice:'avenue',kind:0,received:[],badges:[],collected:[],best:0,bestRun:0,challengeBest:0,
- sync:0,perfect:0,attempts:0,elapsed:0,distance:0,routeWin:'',parked:[],zone:0,
+ sync:0,perfect:0,attempts:0,elapsed:0,distance:0,routeWin:'',parked:[],zone:0,practice:'avenue',practiceBest:[0,0],
  settings:{ghost:true,quality:2,sound:true,music:true,steer:1,assist:true,reduced:false,view:0,volume:.72,paints:[0,0,0]}
 })
 export const awards:Record<string,[string,string]>={
@@ -30,6 +31,8 @@ export const awards:Record<string,[string,string]>={
  clean:['진동 주의','동쪽 급송을 큰 충격 없이 완주하세요.'],
  trip:['두 번째 출근길','자유 주행에서 동쪽 급송을 완주하세요.'],
  gold:['오후의 기록','동쪽 급송을 115초 안에 끝내세요.'],
+ escape:['회수반 07','모의 추격에서 대로 돌파와 골목 잠행 기록을 모두 남기세요.'],
+ narrow:['간발의 차','번호판 판독률이 70%를 넘긴 뒤 예비 인증 없이 추격에서 벗어나세요.'],
  parking:['주차의 달인','세 곳의 주차 의뢰를 모두 완료하세요.'],
  fleet:['테헤란로 차고','세 차종을 모두 운전하세요.'],
  ten:['도시 탐험가','누적 10km를 달리세요.']
@@ -65,7 +68,9 @@ export function copyState(input:unknown):Progress{
  p.distance=finite(s.distance);p.bestRun=finite(s.bestRun)
  p.routeWin=s.routeWin==='speed'||s.routeWin==='corner'?s.routeWin:''
  p.corner=integer(s.corner,4)
- if(s.activity==='park'||s.activity==='sprint'||s.activity==='chips')p.activity=s.activity
+ if(s.activity==='park'||s.activity==='sprint'||s.activity==='chips'||s.activity==='drill')p.activity=s.activity
+ p.practice=s.practice==='side'?'side':'avenue'
+ if(Array.isArray(s.practiceBest))p.practiceBest=[finite(s.practiceBest[0],0,1,1200),finite(s.practiceBest[1],0,1,1200)]
  p.bay=integer(s.bay,2)
  if(s.destination&&Number.isFinite(s.destination.x)&&Number.isFinite(s.destination.z)){
   const {x,z}=s.destination
@@ -73,7 +78,7 @@ export function copyState(input:unknown):Progress{
  }
  const m=s.settings
  if(m&&typeof m==='object'){
-  p.settings.view=integer(m.view,2);p.settings.quality=integer(m.quality,2,2)
+  p.settings.view=integer(m.view,3);p.settings.quality=integer(m.quality,2,2)
   p.settings.steer=finite(m.steer,1,.6,1.4)
   p.settings.volume=finite(m.volume,.72,0,1)
   p.settings.paints=[0,1,2].map(i=>integer(m.paints?.[i],6))

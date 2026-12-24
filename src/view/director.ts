@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {inCabin,cockpitActive} from './pilot'
+import {Dashboard} from './dashboard'
+import type {Atlas} from '../ui/map'
 import {Game} from '../game'
 import {type Point, type XZ, clamp,dist,ease,lerp,smooth,wrap,blendAngle,len} from '../math'
 import {type Objective,chips,kit,posco,sync,yeoksam,center,parks} from '../content'
@@ -101,6 +104,8 @@ export class Director {
  cast:Cast
  street:Street
  goals:Goals
+ private cockpit?:Dashboard
+ atlas?:Atlas
  private back=6
  private height=2.39
  private clearance=0
@@ -108,6 +113,7 @@ export class Director {
  private raised=0
  private last:Point={x:-5000,z:-5000}
  private playerYaw=0
+ private previousCamera=-1
  private target=new T.Vector3()
  private eye=new T.Vector3()
  constructor(readonly district:District,readonly game:Game){
@@ -119,6 +125,17 @@ export class Director {
  private camera(dt:number,reset:boolean){
   const g=this.game,p=g.player,v=g.vehicle,city=g.city
   const cam=this.district.camera,walk=g.walking
+  const view=g.state.settings.view
+  const current=cockpitActive(g)?3:walk?4:g.behind?5:g.move?6:view
+  if(this.previousCamera!==current)reset=true
+  this.previousCamera=current
+  if(cockpitActive(g)){
+   inCabin(g,cam)
+   this.cast.cars[g.state.kind].root.visible=true
+   this.cast.person.root.visible=true
+   this.last={x:p.x,z:p.z};return
+  }
+  cam.near=.19
   const nearMode=g.state.settings.view===2&&!walk&&!g.move
   const farMode=g.state.settings.view===1
   const vertical=cam.aspect<.82
@@ -195,8 +212,10 @@ export class Director {
   this.district.lit.value=g.voltage
   this.district.clock.value=g.state.settings.reduced?0:g.time
   this.camera(dt,reset||dist(this.last,g.player)>20)
-  this.cast.update(dt);this.goals.update();this.street.update()
-  this.district.draw(g.player.x,g.player.z)
+  if(cockpitActive(g)&&!this.cockpit&&this.atlas)this.cockpit=new Dashboard(this.district,this.atlas)
+  const rear=this.cockpit?.prepare(g,this.cast.cars[g.state.kind],reset)
+  this.cast.update(dt,rear);this.goals.update();this.street.update()
+  this.district.draw(g.player.x,g.player.z,rear?this.cockpit?.render:undefined)
  }
  projection(point:Point,height:number){
   const y=this.game.city.surface(point.x,point.z)+height

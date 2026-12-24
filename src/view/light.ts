@@ -50,7 +50,7 @@ export class UrbanLight{
   mats(node,(_,mat)=>{
    if(this.seen.has(mat)||!(mat instanceof T.MeshLambertMaterial||mat instanceof T.MeshStandardMaterial))return
    this.seen.add(mat)
-   const key=mat.name.startsWith('Window')?'URBAN_GLASS':mat.name.startsWith('Obsidian')?'URBAN_SHINY':mat.name==='Paint'?'URBAN_COAT':''
+   const key=mat.name==='Traffic'?'URBAN_TRAFFIC':mat.name.startsWith('Window')?'URBAN_GLASS':mat.name.startsWith('Obsidian')?'URBAN_SHINY':mat.name==='Paint'?'URBAN_COAT':''
    const hook=mat.onBeforeCompile.bind(mat),code=mat.customProgramCacheKey()+'|urban'+key
    mat.customProgramCacheKey=()=>code
    mat.onBeforeCompile=(shader,r)=>{
@@ -79,6 +79,9 @@ const probes=`
  uniform sampler2D lanePanorama;
 `
 const coat=`
+ #ifdef URBAN_TRAFFIC
+ if(fleetInfo.x>.5){
+ #endif
  vec3 viewDirCity=normalize(vViewPosition);
  vec3 R=transformDirectionByInverseViewMatrix(reflect(-viewDirCity,normal),viewMatrix);
  float up=R.y;
@@ -93,7 +96,18 @@ const coat=`
  environment=environment*vec3(1.1,1.18,1.36)*(.74+1.25*max(0.,up));
  float glossPower=1.-clamp(dot(normal,viewDirCity),.0,1.);
  float fres=glossPower*glossPower;
- #ifdef URBAN_GLASS
+ #ifdef URBAN_TRAFFIC
+  if(fleetInfo.x>2.5)outgoingLight=outgoingLight*.48+environment*(.037+.081*fres);
+  else if(fleetInfo.x>1.5){
+   float blind=step(.6,abs(localBody.x))*(1.-smoothstep(.058,.083,abs(localBody.z-panelEdges.y)));
+   outgoingLight=mix(outgoingLight*.62+environment*(.124+.247*fres),vec3(.007,.012,.019)+environment*.033,blind);
+  }
+  else{
+   float varnish=.085+.28*fres;
+   outgoingLight=outgoingLight*mix(.68,.98,clamp(Nf.y+.42,0.,1.))*(1.-varnish*.49)+environment*varnish;
+  }
+ }
+ #elif defined( URBAN_GLASS )
   outgoingLight=outgoingLight*.61+environment*(.122+.255*fres);
  #elif defined( URBAN_SHINY )
   outgoingLight=outgoingLight*.64+environment*(.135+.29*fres);

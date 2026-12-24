@@ -42,7 +42,7 @@ export function drive(g:Game,p:Point,target:number,finish=false,west=true,alley=
  return f
 }
 export function missionDriver(g:Game,side=false){
- const k=g.state.stage
+ const k=g.training?(g.chase.active?6:5):g.state.stage
  if(g.move||g.fixing)return neutral()
  const f=neutral()
  if(k===9){

@@ -78,6 +78,8 @@ export function jobs(g:Game){
  <div class="job-grid">
  ${list('compass','도시 탐색','차에서 내려 골목까지 걸어 보세요. 파란 점으로 표시된 지원 차량에 올라탈 수도 있습니다.',action('roam',g.story?'주행 시작':g.challenge?'의뢰 종료':'계속 주행','play','primary'))}
  ${list('flag','동쪽 급송','예비 시계를 삼성역까지 운반하세요. 115초 이내 도착과 무충격 완주에 각각 배지가 있습니다.<br>최고 기록&nbsp; '+(s.challengeBest?s.challengeBest.toFixed(2)+'초':'—'),action('sprint','역삼에서 출발','arrow'))}
+ ${list('target','모의 추격 · 대로 돌파','선릉역에서 회수차와 65m를 벌려 3초간 유지하세요. 회수차가 과열될 때가 기회입니다.<br>최고 기록&nbsp; '+(s.practiceBest[0]?s.practiceBest[0].toFixed(2)+'초':'—'),action('drill-0','대로 훈련','arrow'))}
+ ${list('route','모의 추격 · 골목 잠행','22초 안에 두 번째 모퉁이까지 숨어 보세요. 충격 한 번에 3초가 추가됩니다.<br>최고 기록&nbsp; '+(s.practiceBest[1]?s.practiceBest[1].toFixed(2)+'초':'—'),action('drill-1','골목 훈련','arrow'))}
  ${list('chip','숨은 주파수','민트색 표시까지 가서 내려 보세요. 기록 칩에는 정전 당시의 이야기가 남아 있습니다.<br>수집한 기록&nbsp; '+s.collected.length+' / 7',action(s.collected.length===7?'tab-badges':'chips',s.collected.length===7?'기록 읽기':'가까운 칩 찾기','target'))}
  ${list('car','주차 의뢰','25m 앞에서 미니맵이 주차선과 예상 경로를 보여 줍니다. 평행하게 세우고 1.5초간 기다리세요.',`<div class="actions">${parks.map((p,i)=>action('park-'+i,p.name,s.parked.includes(i)?'check':undefined)).join('')}</div>`)}
  </div>
@@ -118,7 +120,7 @@ export function settings(g:Game){
  return `${heading('기기별 저장','설정')}
  <section class="box switches">
  ${row('그래픽 품질','고급에서 외벽, 가로수와 그림자를 가장 멀리 표시합니다.',opt('quality',['절전','균형','고급'],s.quality))}
- ${row('운전 카메라','주행 중 C 키로도 바꿀 수 있습니다.',opt('view',['추적','원거리','보닛'],s.view))}
+ ${row('운전 카메라','주행 중 C 키로도 바꿀 수 있습니다.',opt('view',['추적','원거리','보닛','운전석'],s.view))}
  ${row('움직임 줄이기','충격에 따른 화면 흔들림과 전시실 자동 회전을 줄입니다.',toggle('reduced',s.reduced))}
  ${row('최고 기록 표시','동쪽 급송에서 이전 최고 주행을 민트색 잔상으로 표시합니다.',toggle('ghost',s.ghost))}
  ${row('터치 조향 보정','빠르게 달릴 때 직진과 작은 핸들 조작을 돕습니다.',toggle('assist',s.assist))}
@@ -153,6 +155,19 @@ export function guide(){
 }
 export function finale(g:Game){
  const win=g.page==='ending',s=g.state
+ if(g.training){
+  const route=g.drillOutcome==='corner'?1:g.drillOutcome==='speed'?0:s.practice==='side'?1:0
+  const name=route?'골목 잠행':'대로 돌파'
+  const title=win?g.drillBest?'새로운 최고 기록':'훈련 성공':g.drillOutcome==='time'?'훈련 시간 종료':'번호판이 판독됐습니다'
+  const description=win?(route?'두 번이나 시야를 끊고 회수차를 따돌렸습니다.':'65m 이상 거리를 3초 동안 지켰습니다.')+
+   ' 충격 '+g.drillHits+'회로 '+g.drillHits*3+'초가 추가됐습니다.':(route?'선릉역을 지나 오른쪽으로 꺾고 다음 골목에서 왼쪽으로 도세요. 두 모퉁이에서 각 2초씩 시야를 끊어야 합니다.':'붉은 막대가 차기 전에 속도를 높이세요. 회수차가 과열되면 거리를 벌리기 쉬워집니다.')
+  return `<div class="result ${win?'success':'failed'}">
+   ${svg(win?'flag':'target',52)}
+   ${heading('회수반 07  /  '+name,title,description)}
+   ${dataRow([['탈출 시간',g.chase.time.toFixed(2)+'초'],['최대 판독률',Math.round(g.chase.peak*100)+'%'],['최종 기록',win?g.drillTotal.toFixed(2)+'초':'—'],['개인 최고',s.practiceBest[route]?s.practiceBest[route].toFixed(2)+'초':'—']])}
+   <div class="actions">${action('drill-'+route,'다시 도전','back','primary')}${action('drill-'+(1-route),route?'대로 훈련':'골목 훈련','route')}${action('roam','자유 주행','car')}</div>
+  </div>`
+ }
  const title=win?'다시 흐르는 도시':'모듈을 빼앗겼습니다'
  const text=win?ending(s.routeWin==='corner',!g.errors):'회수차 가까이에서 너무 오래 포착됐습니다. 선릉역부터 다시 시도할 수 있습니다.'
  return `<div class="result ${win?'success':'failed'}">

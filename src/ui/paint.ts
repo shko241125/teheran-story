@@ -30,7 +30,7 @@ export function linear(c:Ctx,x:number,y:number,u:number,v:number,...stops:string
  stops.forEach((color,i)=>g.addColorStop(i/(stops.length-1),color));return g
 }
 export function type(c:Ctx,size:number,weight=650,number=false){
- c.font=number?'italic 800 '+size+'px Barlow, sans-serif':weight+' '+size+'px Pretendard, "Noto Sans CJK KR", sans-serif'
+ c.font=number?'italic 800 '+size+'px Barlow, sans-serif':weight+' '+size+'px THRKR, "Noto Sans CJK KR", sans-serif'
 }
 export function label(c:Ctx,s:string,x:number,y:number,size:number,color=milk,weight=650,align:CanvasTextAlign='left',max?:number,number=false){
  type(c,size,weight,number)

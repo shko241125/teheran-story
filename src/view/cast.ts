@@ -4,10 +4,13 @@ import type {Game} from '../game'
 import type {District} from './environment'
 import {CARS} from '../drive'
 import {BUS,VEHICLES} from '../transit'
+import {CityCars,isCab} from './citycars'
 import {Ghost} from './ghost'
 import {BusView} from './bus'
+import {DriverGrip} from './grip'
+import {cockpitActive} from './pilot'
 import {type Pose,dist,clamp,lerp,ease} from '../math'
-import {Draw,lambert} from './mesh'
+import {Recovery} from './recovery'
 import type {City} from '../city'
 
 const tmp=new T.Object3D(),color=new T.Color()
@@ -15,7 +18,7 @@ const worker=['#e5edf4','#f4ebdf','#c4dce9','#537694','#f8fafb','#ecaa70','#4062
 const slacks=['#5f6f82','#596071','#464753','#344654','#96948f','#464f5f','#4a537d','#637f7d','#383f55']
 const npcNames=['citizen','citizen_f','courier']
 export async function loadFleet(){
- await Promise.all([...VEHICLES.flatMap(c=>[c.id,c.id+'-low']),'isol',...npcNames].map(model))
+ await Promise.all([...VEHICLES.flatMap(c=>[c.id,c.id+'-low']),'isol','traffic',...npcNames].map(model))
 }
 class Stream {
  meshes:{mesh:T.InstancedMesh;paint:boolean}[]=[]
@@ -32,7 +35,7 @@ class Stream {
    }
    const geo=o.geometry.clone().applyMatrix4(o.matrixWorld)
    const mesh=new T.InstancedMesh(geo,material,cap)
-   mesh.frustumCulled=false;mesh.castShadow=kind!==BUS;mesh.receiveShadow=true
+   mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
    this.meshes.push({mesh,paint});scene.add(mesh)
   })
@@ -76,42 +79,37 @@ const groundRotation=(c:City,p:Pose)=>{
 }
 export class Cast {
  readonly person=new ActorView('isol')
+ private grip=new DriverGrip(this.person)
  readonly cars=CARS.map((_,i)=>new CarView(i))
  readonly spare:CARS_VIEW[]=[]
  readonly buses=Array.from({length:4},()=>new BusView())
- readonly hunter=new CarView(2,0x253946)
+ readonly hunter=new Recovery()
  readonly streams:Stream[]=[]
  readonly shadows:T.InstancedMesh
  readonly crowd:CrowdSlot[][]=[[],[],[]]
- readonly lightBar:T.Mesh
- readonly scanner:T.Mesh
  readonly ghost:Ghost
+ readonly commute:CityCars
+ private viewVolume=new T.Frustum()
+ private vp=new T.Matrix4()
+ private sphere=new T.Sphere()
+ private forward=new T.Vector3()
  private dt=0
  private seat=-1
  private lastCar=-1
  constructor(private district:District,private game:Game){
   const scene=district.scene
   this.ghost=new Ghost(scene)
+  this.commute=new CityCars(scene,game.traffic.all)
   for(let i=0;i<3;i++){
    scene.add(this.cars[i].root)
    this.streams.push(new Stream(i,160,scene))
   }
   this.streams.push(new Stream(BUS,18,scene))
   for(const b of this.buses)scene.add(b.root)
-  const s=contact(1,1,.63)
+  const s=contact(1,1,.865,true)
   this.shadows=new T.InstancedMesh(s.geometry,s.material,240)
   this.shadows.frustumCulled=false;this.shadows.renderOrder=1;scene.add(this.shadows)
   scene.add(this.hunter.root)
-  const beacon=new Draw()
-  beacon.box(0,2.032,-.48,1.54,.15,.31,0x31353a)
-  beacon.box(0,2.12,-.48,.48,.12,.318,0x0c1419)
-  beacon.box(0,2.051,1.66,.36,.21,.41,0x283543)
-  this.hunter.root.add(beacon.mesh(lambert(),true))
-  const red=new T.MeshBasicMaterial({color:0xff3737,toneMapped:false})
-  this.lightBar=new T.Mesh(new T.BoxGeometry(.54,.112,.32),red)
-  this.lightBar.position.set(-.46,2.127,-.48);this.hunter.root.add(this.lightBar)
-  this.scanner=this.lightBar.clone();this.scanner.material=new T.MeshBasicMaterial({color:0xffac3c,toneMapped:false})
-  this.scanner.position.x=.46;this.hunter.root.add(this.scanner)
   for(let k=0;k<3;k++)for(let j=0;j<(k===2?3:7);j++)this.crowd[k].push(new CrowdSlot(k,scene))
   this.setPlayer(0)
  }
@@ -120,6 +118,8 @@ export class Cast {
   if(this.lastCar!==k){
    this.cars.forEach((v,i)=>v.root.visible=i===k);this.lastCar=k
   }
+  this.grip.restore()
+  for(const window of hero.glass)window.opacity=cockpitActive(g)?.087:.77
   hero.color(g.state.settings.paints[k]);hero.drive(g.car,g.city,g.door,g.doorSide)
   if(g.walking||g.move){
    if(this.seat!==-2){
@@ -139,6 +139,7 @@ export class Cast {
    p.setDriver(hero);this.seat=k
   }
   p.mixer.update(dt)
+  if(!g.walking&&!g.move)this.grip.pose(hero)
  }
  private parked(){
   const g=this.game
@@ -161,33 +162,41 @@ export class Cast {
    }
   }
  }
- update(dt:number){
+ update(dt:number,rear?:T.Frustum){
   const g=this.game
   this.setPlayer(dt);this.parked();this.ghost.update(g)
-  this.hunter.root.visible=g.chase.active
-  if(g.chase.active){
-   this.hunter.park(g.city,g.chase)
-   this.lightBar.visible=(g.time*8)%2<1;this.scanner.visible=!this.lightBar.visible
-   for(const wheel of this.hunter.wheels)wheel.rotation.x-=dt*g.chase.speed/.36
-  }
+  this.hunter.follow(g,dt)
   const range=[120,185,238][this.district.quality]
-  const cam=this.district.camera,forward=cam.getWorldDirection(new T.Vector3())
+  const cam=this.district.camera,forward=cam.getWorldDirection(this.forward)
+  this.vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+  this.viewVolume.setFromProjectionMatrix(this.vp)
   let shadowCount=0,nearBuses=0
   for(const b of this.buses)b.root.visible=false
   for(const v of g.traffic.all){
    const x=v.x-cam.position.x,z=v.z-cam.position.z,d=x*x+z*z
-   if(d>range*range||d>52*52&&(x*forward.x+z*forward.z)<.32*Math.sqrt(d))continue
-   if(Math.abs(v.z)>330||Math.abs(v.x-144)>1704)continue
+   if(d>range*range||Math.abs(v.z)>330||Math.abs(v.x-144)>1704)continue
+   let inMirror=false
+   if(d>100){
+    const margin=(v.transit?6.6:3.08)+(d<78*78?3.25:.32)
+    if(!rear&&x*forward.x+z*forward.z< -margin)continue
+    this.sphere.center.set(v.x,g.city.height(v.x,v.z)+(v.transit?1.66:.88),v.z)
+    this.sphere.radius=margin
+    if(!this.viewVolume.intersectsSphere(this.sphere)){
+     if(!rear||d>158*158||!rear.intersectsSphere(this.sphere))continue
+     inMirror=true
+    }
+   }
    const mat=groundRotation(g.city,v)
-   const lod=[32,50,73][this.district.quality]
+   const lod=inMirror?18:[32,50,73][this.district.quality]
    if(v.transit&&d<lod*lod&&nearBuses<this.buses.length)this.buses[nearBuses++].pose(g.city,v)
-   else this.streams[v.kind].insert(mat,v.tint)
+   else if(v.transit||!this.commute.insert(mat,v,d,inMirror?13:[17,32,46][this.district.quality],g.time))
+    this.streams[v.kind].insert(mat,isCab(v)?0xff8832:v.tint)
    if(d<102*102){
-    const car=VEHICLES[v.kind];tmp.scale.set(car.w*1.67,1,car.l*1.26);tmp.position.y+=.02;tmp.updateMatrix()
+    const car=VEHICLES[v.kind];tmp.scale.set(car.w*1.82,1,car.l*1.42);tmp.position.y+=.02;tmp.updateMatrix()
     this.shadows.setMatrixAt(shadowCount++,tmp.matrix)
    }
   }
-  this.streams.forEach(s=>s.end())
+  this.commute.flush();this.streams.forEach(s=>s.end())
   this.shadows.count=shadowCount;this.shadows.instanceMatrix.needsUpdate=true
   this.dt+=dt
   const n=[0,0,0]

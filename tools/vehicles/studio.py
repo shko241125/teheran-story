@@ -15,6 +15,7 @@ ap=argparse.ArgumentParser()
 ap.add_argument('--file',type=Path,required=True)
 ap.add_argument('--out',type=Path,required=True)
 ap.add_argument('--samples',type=int,default=4)
+ap.add_argument('--threads',type=int,default=1)
 ap.add_argument('--width',type=int,default=640)
 ap.add_argument('--views',nargs='+',default=['back','chase','side','front','head','roof','door','rim'])
 ap.add_argument('--double-sided',action='store_true',help='Allow rear-facing polygons normally culled in the game.')
@@ -80,7 +81,7 @@ scene.cycles.diffuse_bounces=2;scene.cycles.glossy_bounces=3
 scene.cycles.use_adaptive_sampling=False;scene.cycles.sample_clamp_indirect=3.
 scene.cycles.caustics_reflective=False;scene.cycles.caustics_refractive=False
 scene.render.resolution_x=args.width;scene.render.resolution_y=round(args.width*(.49 if args.lineup else .625));scene.render.resolution_percentage=100
-scene.render.threads_mode='FIXED';scene.render.threads=1
+scene.render.threads_mode='FIXED';scene.render.threads=max(1,args.threads)
 scene.render.use_persistent_data=True
 scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGB'
 scene.world=bpy.data.worlds.new('Soft daylight');scene.world.use_nodes=True

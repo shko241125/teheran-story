@@ -1,6 +1,7 @@
 import type {City} from '../city'
 import {type Point,type XZ,dist,toXZ,clamp} from '../math'
 import type {Game} from '../game'
+import {cockpitActive} from '../view/pilot'
 import {chips,parks,kit,center,yeoksam} from '../content'
 import {type Ctx,round,disk,path,label,shade,glyph,acid,aqua,coral,milk,ink,edge,measure} from './paint'
 
@@ -79,7 +80,7 @@ export class Atlas{
   c.drawImage(this.sheet,A,B,SW,SH)
  }
  mini(c:Ctx,g:Game,x:number,y:number,r:number,compact:boolean){
-  const p=g.player,rotation=g.walking?g.camYaw:g.camYaw+g.camLook+(g.behind?Math.PI:0)
+  const p=g.player,rotation=g.walking?g.camYaw:cockpitActive(g)?g.car.yaw+clamp(g.camLook,-1.47,1.47):g.camYaw+g.camLook+(g.behind?Math.PI:0)
   const scale=r/(g.walking?73:164+Math.min(75,g.car.kmh*.72))
   const offset=r*.17
   const cs=Math.cos(rotation)*scale,sn=Math.sin(rotation)*scale

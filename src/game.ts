@@ -17,7 +17,7 @@ export const DT=1/60
 export type Notice={head:string;body:string;time:number;good:boolean}
 export type Effect='tire'|'impact'|'door'|'horn'|'foot'|'relay'|'radio'|'sensor'|'breaker'|'air'|'latch'
 export interface Vehicle extends Pose {kind:number}
-export type Challenge='sprint'|'park'|'chips'|''
+export type Challenge='sprint'|'park'|'chips'|'drill'|''
 type Transfer={from:Point;to:Point;enter:boolean;elapsed:number}
 type Heal={target:Objective;elapsed:number;total:number}
 export class Game {
@@ -66,6 +66,22 @@ export class Game {
  flash=0
  perfectGates=0
  challenge:Challenge=''
+ drillHits=0
+ drillBest=false
+ drillOutcome:''|'corner'|'speed'|'time'|'caught'=''
+ get training(){return this.challenge==='drill'}
+ get escapeChoice(){return this.training?this.state.practice:this.state.choice}
+ get readProgress(){return clamp(this.chase.alert/(2.35+.3*(this.training?0:Math.min(this.state.attempts,3))),0,1)}
+ get drillTotal(){return this.chase.time+this.drillHits*3}
+ get escapeTarget(){return this.escapeChoice==='side'&&this.away<alley.length?alley[this.away]:center}
+ get escapeHint(){
+  if(this.escapeChoice==='side'){
+   const time=this.chase.remaining
+   return time?'다음 모퉁이까지 '+Math.ceil(time)+'초':'모퉁이 두 곳에서 2초씩 숨기'
+  }
+  if(this.chase.cooling>0)return '회수차 과열 · 지금 거리를 벌리세요'
+  return '회수차와 '+(65-(this.training?0:Math.min(3,this.state.attempts))*6)+'m 이상 3초간 유지'
+ }
  goal:number=0
  timer=0
  gateTime=0
@@ -105,7 +121,8 @@ export class Game {
   this.away=state.corner||0
   this.perfectGates=Math.min(state.sync,state.perfect)
   if(!this.story){
-   if(state.activity==='sprint')this.sideJob('sprint')
+   if(state.activity==='drill')this.sideJob('drill',state.practice==='side'?1:0)
+   else if(state.activity==='sprint')this.sideJob('sprint')
    else if(state.activity==='park'||state.activity==='chips'){
     this.challenge=state.activity;this.taskPark=state.bay||0
    }else if(state.destination&&extent(state.destination.x,state.destination.z)<300){
@@ -140,6 +157,7 @@ export class Game {
  get parking(){return this.challenge==='park'&&!this.walking?parkingPosition(this.car,this.taskPark):null}
  get recovered(){return this.state.stage===10?5:this.chapter.act}
  get challengeObjective():Objective|null{
+  if(this.training)return this.chase.active?this.escapeTarget:seolleung
   if(this.challenge==='sprint')return run[this.goal]||null
   if(this.challenge==='park')return parks[this.taskPark]
   if(this.challenge==='chips'){
@@ -167,8 +185,7 @@ export class Game {
    case 3:return sync[this.state.sync]||posco
    case 4:return posco
    case 5:return seolleung
-   case 6:if(this.state.choice==='side'&&this.away<alley.length)return alley[this.away]
-    return center
+   case 6:return this.escapeTarget
    case 7:if(this.state.routeWin==='corner'&&this.away<4&&this.car.z< -31&&!this.walking)return alley[this.away]
     return center
    case 8:case 9:return yeoksam
@@ -177,11 +194,13 @@ export class Game {
  }
  get taskName(){
   if(this.story)return this.chapter.title
+  if(this.training)return this.escapeChoice==='side'?'골목 잠행':'대로 돌파'
   return this.challenge==='sprint'?'동쪽 급송':this.challenge==='park'?'주차 의뢰':this.challenge==='chips'?'숨은 주파수':'자유 주행'
  }
  get instructions(){
   if(this.walking&&!this.story&&this.challenge!=='chips'&&this.marker===null)return '차량으로 돌아가거나 주변을 탐색하세요'
   if(!this.story){
+   if(this.training)return this.chase.active?this.escapeHint:'선릉역 표식을 지나면 추격 시작'
    if(this.challenge==='sprint')return this.goal?(this.car.x>run[this.goal].x+5?'놓친 지점으로 돌아가세요':run[this.goal].name+'  ·  '+(this.goal+1)+' / 7'):'역삼역 동쪽 차선에서 출발'
    if(this.challenge==='park')return this.parking?.tip||'표시된 칸에 평행 주차'
    if(this.challenge==='chips')return this.walking?(this.target?.name==='내 차'?'차량으로 돌아가 다음 기록 찾기':'보행 안내선을 따라 기록 칩 회수'):'표시 근처에서 내려 기록 칩 찾기'
@@ -194,7 +213,7 @@ export class Game {
    case 3:return '송신점 통과 · 시속 25~85km 보너스'
    case 4:return dist(this.player,posco)<18?'정차한 뒤 무선 신호 전송':'포스코사거리 앞에 정차'
    case 5:return this.car.x<40?'선릉역 신호까지 되돌아가세요':'선릉역으로 이동 · '+(this.state.choice==='side'?'골목 경로':'대로 경로')
-   case 6:return this.state.choice==='side'?'모퉁이 두 곳에서 2초씩 숨기':'회수차와 '+(65-Math.min(3,this.state.attempts)*6)+'m 이상 3초간 유지'
+   case 6:return this.escapeHint
    case 7:case 8:return this.walking?this.chapter.text:this.target===center||this.target===yeoksam?this.target!.name+' 앞 하차':this.target!.name+' 방면으로 복귀'
    default:return this.chapter.text
   }
@@ -259,7 +278,7 @@ export class Game {
   state.activity=this.story?undefined:this.challenge||undefined
   state.bay=this.taskPark
   state.destination=this.marker?{x:this.marker.x,z:this.marker.z}:undefined
-  if(this.story&&[6,9].includes(state.stage)){delete state.car;delete state.walk}
+  if(this.training||this.story&&[6,9].includes(state.stage)){delete state.car;delete state.walk}
   else if(!this.city.blocked(this.car.x,this.car.z,1.03)&&this.car.snap[30]>.91){
    state.car=this.carPose()
    state.walk=this.walking&&!this.move?{...this.person}:undefined
@@ -349,8 +368,17 @@ export class Game {
  }
  sideJob(type:Challenge,park=0){
   if(this.story)this.mode(false)
-  this.challenge=type;this.timer=0;this.goal=0;this.gateTime=0;this.taskPark=park
+  if(this.training)this.chase.active=false
+  this.challenge=type;this.timer=0;this.goal=0;this.gateTime=0;this.taskPark=type==='park'?park:0
   this.marker=null
+  if(type==='drill'){
+   this.state.practice=park===1?'side':'avenue'
+   this.page='';this.away=0;this.drillHits=0;this.drillBest=false;this.drillOutcome=''
+   this.chase.active=false;this.chase.time=0
+   this.teleport(this.spawnAt(194,2))
+   this.message('모의 추격 · '+this.taskName,'충격 1회마다 3초 추가',true,3.4)
+   this.say('혜진  /  '+(park===1?'두 모퉁이에서 시야를 끊어 봐. 첫 골목은 선릉을 지나서 오른쪽이야.':'선릉을 지나면 회수차가 붙어. 65m를 벌리고 3초만 버텨!'))
+  }
   if(type==='sprint'){
    this.trial.reset()
    this.teleport(this.spawnAt(-1068,2,false))
@@ -366,11 +394,12 @@ export class Game {
   this.updateRoute(true);this.save()
  }
  setMarker(point:Objective){
-  if(this.story)this.mode(false)
+  if(this.story||this.training)this.mode(false)
   this.challenge='';this.marker=point;this.updateRoute(true);this.save()
  }
  reset(){
   if(this.story)this.checkpoint()
+  else if(this.training)this.sideJob('drill',this.state.practice==='side'?1:0)
   else if(this.challenge==='park'||this.challenge==='sprint')this.sideJob(this.challenge,this.taskPark)
   else {
    const p=this.player,road=this.city.closest(p.x,p.z,2)
@@ -386,6 +415,7 @@ export class Game {
  private board(){
   if(this.move||this.fixing||this.state.stage===9)return
   if(!this.walking){
+   if(this.training){this.message('추격 훈련 중','자유 주행에서 의뢰를 끝내면 내릴 수 있습니다.');return}
    if(this.chase.active){this.message('추격 중','추격에서 벗어난 뒤 하차할 수 있습니다');return}
    if(this.car.kmh>7){this.message('속도를 줄이세요','시속 7km 이하에서 내릴 수 있습니다');return}
    const p=this.carPose()
@@ -561,14 +591,16 @@ export class Game {
   this.unsteady=s[30]<.38?this.unsteady+DT:0
   if(this.unsteady>1.8){this.reset();return}
   let hit=Math.max(s[14],this.traffic.contact(car,this.state.kind))
-  for(const v of this.parked){
+  for(const v of this.chase.active?[...this.parked,this.chase]:this.parked){
    const overlap=carOverlap(car,this.state.kind,v,v.kind)
    if(!overlap)continue
    const {nx,nz,gap}=overlap,vn=s[8]*nx+s[10]*nz
-   hit=Math.max(hit,car.separate(nx,nz,gap,vn))
+   const moving='speed' in v?v.speed*(Math.sin(v.yaw)*nx+Math.cos(v.yaw)*nz):0
+   hit=Math.max(hit,car.separate(nx,nz,gap,vn+moving))
   }
   if(hit>2.25&&this.shake<.06){
    if(this.challenge==='sprint'&&this.goal>0)this.trial.impacts++
+   if(this.training&&this.chase.active)this.drillHits++
    this.shake=clamp(hit*.045,.07,.47)
    this.sound('impact',clamp(hit/10,.36,1))
   }
@@ -618,27 +650,7 @@ export class Game {
   }else if(s.stage===5&&!this.walking){
    if((car.x<111&&car.x>40&&Math.abs(car.z)<22)||dist(car,seolleung)<15)this.setStage(6)
   }else if(s.stage===6){
-   if(this.away<alley.length&&dist(car,alley[this.away])<12)this.away++
-   if(car.x<4&&car.x>-450&&car.z<-32&&s.choice==='avenue'){
-    s.choice='side';this.away=Math.max(1,this.away)
-    this.message('골목 진입','모퉁이를 이용해 시야를 끊으세요',true,1.8)
-   }
-   const prev=this.chase.breaks,protectedNow=this.chase.backup
-   const result=this.chase.step(car,this.city,DT,s.attempts,this.traffic.all,s.choice==='side')
-   if(protectedNow&&!this.chase.backup){
-    this.transmit('blocked',4.2)
-    this.message('예비 인증 사용','지금 가속하세요',true,3.6);this.sound('relay')
-   }
-   if(prev<this.chase.breaks&&result==='running')this.message('시야 차단 1/2','22초 안에 다음 모퉁이로',true,2.32)
-   if(result==='running')return
-   this.chase.active=false
-   if(result==='caught'){
-    s.attempts++;this.page='failed';this.save();return
-   }
-   s.routeWin=result
-   this.award(result)
-   this.message('추격 해제',result==='speed'?'회수차의 통신 범위를 벗어났습니다':'골목에서 회수차를 따돌렸습니다',true,4)
-   this.boost=4.1;this.setStage(7)
+   this.evade()
   }else if(s.stage===7&&s.routeWin==='corner'&&this.away<4){
    if(dist(car,alley[this.away])<12||car.z>-30)this.away++
   }else if(s.stage===9){
@@ -646,8 +658,64 @@ export class Game {
    this.flash=Math.max(0,this.flash-DT)
   }
  }
+ private evade(){
+  const s=this.state,q=this.chase,car=this.car
+  if(this.away<alley.length&&dist(car,alley[this.away])<12)this.away++
+  if(car.x<4&&car.x>-450&&car.z<-32&&this.escapeChoice==='avenue'){
+   if(this.training)s.practice='side'
+   else s.choice='side'
+   this.away=Math.max(1,this.away)
+   this.message('골목 진입','모퉁이를 이용해 시야를 끊으세요',true,1.8)
+  }
+  const prev=q.breaks,protectedNow=q.backup,hot=q.cooling>0,side=this.escapeChoice==='side',risk=this.readProgress
+  const result=q.step(car,this.city,DT,this.training?0:s.attempts,this.traffic.all,side)
+  if(risk<.48&&this.readProgress>=.48)this.sound('sensor',.6)
+  if(protectedNow&&!q.backup){
+   this.transmit('blocked',4.2)
+   this.message('예비 인증 사용','지금 가속하세요',true,3.6);this.sound('relay')
+  }
+  if(result==='running'&&!q.authorization){
+   if(prev<q.breaks){
+    this.message('시야 차단 1/2','22초 안에 다음 모퉁이로',true,2.32)
+    if(side&&this.away===1&&!this.training)this.transmit('second',3.7)
+   }else if(!hot&&q.cooling>0&&!side&&!this.training)this.transmit('cooling',4.1)
+  }
+  if(this.training)this.timer=q.time
+  if(result==='running'&&(!this.training||q.time<60))return
+  q.active=false
+  const escaped=result==='corner'||result==='speed'
+  if(escaped&&q.peak>=.7&&!q.spent)this.award('narrow')
+  if(this.training){
+   this.drillOutcome=result==='running'?'time':result
+   this.page=escaped?'ending':'failed'
+   if(escaped){
+    // Score the actual manoeuvre, independently of the suggested route.
+    const key=result==='corner'?1:0
+    const best=s.practiceBest[key]
+    this.drillBest=!best||this.drillTotal<best
+    if(this.drillBest)s.practiceBest[key]=this.drillTotal
+    if(s.practiceBest.every(t=>t>0))this.award('escape')
+    this.sound('relay')
+   }
+   this.save();return
+  }
+  if(result==='caught'){s.attempts++;this.page='failed';this.save();return}
+  if(result==='running')return
+  s.routeWin=result
+  this.award(result)
+  this.message('추격 해제',result==='speed'?'회수차의 통신 범위를 벗어났습니다':'골목에서 회수차를 따돌렸습니다',true,4)
+  this.boost=4.1;this.setStage(7)
+ }
  private roam(){
-  if(this.challenge==='sprint'){
+  if(this.training){
+   if(this.chase.active){this.evade();return}
+   const a=this.car
+   if(!this.walking&&!this.move&&a.x<111&&a.x>40&&Math.abs(a.z-this.city.center(a.x))<22){
+    this.away=0;this.sound('sensor')
+    this.chase.start(a,this.city,this.traffic.all,false)
+    this.message('기록 시작','제한 시간 60초',true,1.6)
+   }
+  }else if(this.challenge==='sprint'){
    if(this.goal>0)this.timer=this.trial.step(this.car)
    const t=run[this.goal]
    if(!this.walking&&!this.move&&this.car.z>this.city.center(this.car.x)+.65&&this.gateCrossed(t,10.66)){
@@ -685,7 +753,7 @@ export class Game {
  updateRoute(force=false){
   const p=this.player,t=this.target
   if(!t){this.route=[];this.oldGoal='';return}
-  const name=t.name+this.state.choice+(this.walking?'foot':'car')
+  const name=t.name+this.escapeChoice+(this.walking?'foot':'car')
   if(!force&&name===this.oldGoal&&(this.time-this.routedAt<(this.walking?.33:.53)||dist(p,this.routeOrigin)<.27)){
    if(this.route.length)this.route[0]=toXZ(p)
    return
@@ -699,7 +767,7 @@ export class Game {
   }
   if(dist(p,t)<36||this.walking&&dist(p,t)<90&&this.city.ray(p.x,p.z,t.x,t.z)>.995){
    this.route=[toXZ(p),toXZ(t)]
-  }else if(this.chase.active&&this.state.choice==='side'){
+  }else if(this.chase.active&&this.escapeChoice==='side'){
    this.route=[toXZ(p),...alley.slice(this.away).map(toXZ),toXZ(center)]
   }else{
    this.route=this.nav.route(p,t)
@@ -725,8 +793,8 @@ export class Game {
   if(input.tap.has('camera')&&this.walking){
    this.focus=1;this.camPitch=0
   }else if(input.tap.has('camera')){
-   this.state.settings.view=(this.state.settings.view+1)%3
-   this.message(['추적 시점','원거리 시점','보닛 시점'][this.state.settings.view],'',true,1.4)
+   this.state.settings.view=(this.state.settings.view+1)%4
+   this.message(['추적 시점','원거리 시점','보닛 시점','운전석 시점'][this.state.settings.view],'',true,1.4)
   }
   if(input.tap.has('route')&&this.story&&(this.state.stage===5||this.state.stage===6)){
    this.state.choice=this.state.choice==='avenue'?'side':'avenue'
@@ -739,7 +807,10 @@ export class Game {
   if(input.lookX||input.lookY){
    this.focus=0
    if(this.walking)this.camYaw=wrap(this.camYaw-input.lookX*.005)
-   else this.camLook=wrap(this.camLook-input.lookX*.0044)
+   else{
+    const heading=this.camLook-input.lookX*.0044
+    this.camLook=this.state.settings.view===3?clamp(heading,-1.47,1.47):wrap(heading)
+   }
    this.camPitch=clamp(this.camPitch+input.lookY*.003,-.235,.55);this.cameraDelay=1.9
   }else if((this.cameraDelay-=DT)<0&&!this.walking){
    this.camLook=blendAngle(this.camLook,0,ease(4.8,DT));this.camPitch=lerp(this.camPitch,0,ease(4.8,DT))
@@ -755,7 +826,7 @@ export class Game {
   }
   if(!this.walking)this.camYaw=blendAngle(this.camYaw,this.car.yaw,ease(10.6,DT))
   this.oldPlayer={x:this.player.x,z:this.player.z}
-  this.traffic.advance(DT,this.voltage,this.car,!this.walking&&(this.story||this.challenge==='sprint'),
+  this.traffic.advance(DT,this.voltage,this.car,!this.walking&&(this.story||this.challenge==='sprint'||this.training),
    this.move?{...this.move.to,yaw:this.person.yaw}:this.walking?this.person:undefined,this.footSpeed,this.chase.active?[...this.parked,this.chase]:this.parked)
   this.people.step(DT,this.player)
   if(this.move)this.transition()

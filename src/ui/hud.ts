@@ -6,6 +6,7 @@ import type {TouchKey,Controls} from '../controls'
 import {followingAlert,type FollowingAlert} from '../advice'
 import {parkingCamera} from './parking'
 import {Atlas} from './map'
+import {cockpitActive} from '../view/pilot'
 import {type Ctx,type Icon,glass,edge,panel,ink,acid,aqua,coral,milk,dim,path,round,disk,shade,linear,label,measure,glyph,lengthLabel,decimal,seconds} from './paint'
 
 type Region={x:number;y:number;w:number;h:number;key:TouchKey}
@@ -25,7 +26,7 @@ export class HUD {
  private goalBox=0
  constructor(readonly canvas:HTMLCanvasElement,readonly g:Game,readonly director:Director,readonly controls:Controls){
   this.c=canvas.getContext('2d')!
-  this.atlas=new Atlas(g.city)
+  this.atlas=director.atlas=new Atlas(g.city)
   controls.layout=(x,y)=>this.hit(x,y)
   this.resize()
  }
@@ -88,7 +89,7 @@ export class HUD {
   const ix=m?22:29,iy=m?19:25
   disk(c,ix,iy,m?10.7:13,col)
   glyph(c,alert?'alert':g.story?'bolt':g.challenge?'flag':'compass',ix,iy,m?15:19,ink,2.35)
-  const k=g.story?'긴급 복구':g.challenge?'현장 의뢰':'테헤란로'
+  const k=g.story?'긴급 복구':g.training?'회수반 07':g.challenge?'현장 의뢰':'테헤란로'
   label(c,k,m?39:51,iy+.75,m?12.8:14.8,col,800)
   if(g.story){
    for(let i=0;i<5;i++){
@@ -98,8 +99,8 @@ export class HUD {
      i<g.recovered?aqua:i===g.recovered?col:'#e4f8ff38')
    }
   }else{
-   const caption=g.challenge==='sprint'?seconds(g.timer):g.challenge==='park'?(g.taskPark+1)+' / 3':g.state.collected.length+' / 7'
-   if(g.challenge!=='sprint'&&g.challenge!=='park')glyph(c,'chip',w-(m?56:72),iy,15,aqua)
+   const caption=g.training?seconds(Math.max(0,60-Math.floor(g.timer))):g.challenge==='sprint'?seconds(g.timer):g.challenge==='park'?(g.taskPark+1)+' / 3':g.state.collected.length+' / 7'
+   if(!g.training&&g.challenge!=='sprint'&&g.challenge!=='park')glyph(c,'chip',w-(m?56:72),iy,15,aqua)
    label(c,caption,w-(m?12:18),iy+.45,m?12:14,milk,750,'right')
   }
   const tx=m?13:18
@@ -149,7 +150,7 @@ export class HUD {
   const c=this.c,m=this.small,p=this.portrait,g=this.g,x=this.end-(m?20:23),y=this.top+(m?20:23),sp=m?48:56,r=m?20:23
   this.button(x,y,r,'pause','pause')
   this.button(x-sp,y,r,g.state.settings.sound?'sound':'mute','mute')
-  if(!m||(!p&&this.w>780)){
+  if(!m||(!p&&this.w>780&&!cockpitActive(g))){
    const min=Math.floor((14*60+17+g.time/60)%1440)
    const z=x-2*sp-(m?26:33)
    round(c,z-(m?46:56),y-r,m?92:112,r*2,r,glass,edge)
@@ -187,7 +188,8 @@ export class HUD {
  }
  private speed(){
   const c=this.c,g=this.g,car=g.car,m=this.small,walk=g.walking
-  const right=this.end-(m?3:9),y=m?(this.portrait?this.top+154:this.top+91):this.base-34
+  const mirror=cockpitActive(g)&&!this.portrait
+  const right=this.end-(m?3:9),y=m?(this.portrait?this.top+154:this.top+(mirror?clamp(this.h*.33,116,144):91)):this.base-34
   if(walk){
    if(!m){
     shade(c,.76,6,2)
@@ -251,6 +253,12 @@ export class HUD {
   }
   const r=m?14:17
   y=clamp(y-(m?18:30),m&&this.portrait?this.h*.32:this.h*.24,this.h*.6)
+  if(m&&!this.portrait&&cockpitActive(g)){
+   // The speed and door controls occupy the right edge. Maintain space for
+   // the distance label without overlapping those controls or the minimap.
+   if(x>this.end-143){x=this.end-151;y=clamp(y,this.h*.4,this.h*.49)}
+   else if(x<this.edge+121){x=this.edge+136;y=clamp(y,this.h*.4,this.h*.49)}
+  }
   if(!side&&m&&this.portrait&&x<this.edge+116&&y<this.goalBox+150)y=this.goalBox+150
   c.save()
   c.translate(x,y)
@@ -368,8 +376,12 @@ export class HUD {
   const color=brake?'#ffb34d':aqua
   const indication=brake?(this.touch?'제동':'S  제동'):corner?turn+'  '+Math.round(a.distance)+' m':a.turn?'감속 중':'정차 중'
   const sz=m?14:17,w=measure(c,indication,sz,810)+(m?48:60),h=m?36:43
-  const y=m?(p?Math.min(this.h*.745,this.base-174):this.base-31):this.base-70
-  const x=m&&!p&&g.chase.active?Math.max(this.edge+146+w*.5,this.w*.5-110-w*.5):this.w*.5
+  // If the turn chip can't fit between the steering pad and pursuit panel,
+  // stack them. Use the same logical coordinates as touch hit testing.
+  const along=m&&!p&&g.chase.active
+  const stack=along&&this.edge+146+w>this.w*.5-106
+  const y=m?(p?Math.min(this.h*.745,this.base-174):this.base-(stack?84:31)):this.base-70
+  const x=along&&!stack?this.w*.5-106-w*.5:this.w*.5
   c.save()
   c.translate(x,y)
   shade(c,.44,10,2)
@@ -398,18 +410,20 @@ export class HUD {
  private chase(){
   const g=this.g,c=this.c,q=g.chase,m=this.small,p=this.portrait
   if(!q.active)return
-  const f=q.alert/(2.35+.3*Math.min(g.state.attempts,3)),v=q.inSight
-  const u=clamp(g.state.choice==='side'?q.breaks*.5+Math.min(1,q.hidden/2)*.5:q.escape/3,0,1)
-  const col=f>0?coral:q.authorization>0?aqua:v?'#ffbd59':aqua
+  const f=g.readProgress,v=q.inSight,side=g.escapeChoice==='side',cool=q.cooling>0&&!side
+  const u=clamp(side?q.breaks*.5+Math.min(1,q.hidden/2)*.5:q.escape/3,0,1)
+  const col=f>0&&v?coral:q.authorization>0||cool?aqua:v?'#ffbd59':aqua
   const h=m?55:67,w=m?185:288
   const x=m&&p?this.end-w:this.w/2-w/2,y=m?(p?this.top+201:this.base-h-2):this.top
   c.save();c.translate(x,y)
   round(c,0,0,w,h,m?12:15,panel,edge)
   glyph(c,'target',m?18:24,h*.37,m?17:21,col)
-  const message=q.authorization>0?'인증 · 가속!':f>0?'포착 위험':v?'추적 중':'시야 차단'
-  label(c,message,m?33:43,h*.38,m?13.6:16,col,780)
-  const text=q.authorization>0?Math.ceil(q.authorization)+'초':Math.ceil(q.gap)+' m'+(g.state.choice==='side'?'   '+q.breaks+'/2':'')
-  if(q.backup)glyph(c,'bolt',w-22-measure(c,text,m?14:17,820),h*.38,m?14:19,acid,2.4)
+  const read=f>0&&v
+  const message=q.authorization>0?'인증 · 가속!':read?(f>.75?'포착 임박':'판독 중'):cool?'회수차 과열':v?'추적 중':'시야 차단'
+  const text=q.authorization>0?Math.ceil(q.authorization)+'초':read?Math.floor(f*100)+'%':side&&q.remaining>0?'1/2 · '+Math.ceil(q.remaining)+'초':Math.ceil(q.gap)+' m'+(side?'   '+q.breaks+'/2':'')
+  const textW=measure(c,text,m?14:17,820)
+  label(c,message,m?33:43,h*.38,m?13.6:16,col,780,'left',w-textW-(m?56:68)-(q.backup?20:0))
+  if(q.backup)glyph(c,'bolt',w-22-textW,h*.38,m?14:19,acid,2.4)
   label(c,text,w-15,h*.38,m?14:17,milk,820,'right')
   round(c,15,h-20,w-30,6,3,'#526675')
   if(f||u||q.authorization>0)round(c,15,h-20,Math.max(1,(w-30)*clamp(q.authorization/4.2||f||u,0,1)),6,3,f?coral:aqua)
@@ -451,6 +465,8 @@ export class HUD {
  }
  private buttons(){
   const g=this.g,c=this.c,u=this.controls,p=this.portrait
+  const drive=cockpitActive(g)&&!p&&this.w>=656
+  const bx=drive?Math.min(this.w*.265,this.edge+215):this.edge+30
   const x=this.edge+69,y=this.base-69
   const scale=39/(g.walking?Math.max(1,Math.hypot(u.stickX,u.stickY)):1)
   const ax=u.stickX*scale,ay=-u.stickY*scale
@@ -489,10 +505,10 @@ export class HUD {
    pedal(r-34,b-65,65,116,'gas','accelerator','가속',true)
    pedal(r-109,b-47,65,82,'slow','slow',g.car.kmh>3&&g.car.speed>=0?'제동':'후진')
    this.button(r-112,b-129,24,'drift','drift',milk,filling)
-   this.button(r-30,b-166,24,'door','enter',milk,filling)
-   this.button(this.edge+30,b-164,21,'rear','back',milk,filling)
+   if(!g.training)this.button(r-30,b-166,24,'door','enter',milk,filling)
+   this.button(bx,b-164,21,'rear','back',milk,filling)
   }
-  this.button(this.edge+86,b-164,21,'camera','camera',milk,filling)
+  this.button(bx+56,b-164,21,'camera','camera',milk,filling)
   if(!g.driveStarted&&p&&!g.walking){
    round(c,(this.w-262)*.5,b-246,262,33,11,panel)
    label(c,'왼쪽 스틱으로 조향 · 오른쪽 페달로 가속',this.w*.5,b-229,12.3,milk,620,'center')

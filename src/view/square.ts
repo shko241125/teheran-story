@@ -36,11 +36,11 @@ export function mediaSquare(district:District){
  canvas.width=1536;canvas.height=384
  const ctx=canvas.getContext('2d')!
  ctx.fillStyle='#f5fbff';ctx.textAlign='left';ctx.textBaseline='middle'
- ctx.font='860 92px Pretendard,sans-serif';ctx.fillText('삼성 광장',40,184,345)
- ctx.font='700 22px Pretendard,sans-serif';ctx.fillText('SAMSEONG     /     SEOUL',45,254)
+ ctx.font='860 92px THRKR,sans-serif';ctx.fillText('삼성 광장',40,184,345)
+ ctx.font='700 22px THRKR,sans-serif';ctx.fillText('SAMSEONG     /     SEOUL',45,254)
  ctx.font='italic 800 202px Barlow,sans-serif';ctx.fillText('14:17',605,188,465)
- ctx.font='900 88px Pretendard,sans-serif';ctx.fillText('도시의 맥박',1043,186,401)
- ctx.font='740 26px Pretendard,sans-serif';ctx.fillText('THE  CITY  PULSE',1053,255)
+ ctx.font='900 88px THRKR,sans-serif';ctx.fillText('도시의 맥박',1043,186,401)
+ ctx.font='740 26px THRKR,sans-serif';ctx.fillText('THE  CITY  PULSE',1053,255)
  const glyphs=new T.CanvasTexture(canvas)
  glyphs.colorSpace=T.SRGBColorSpace;glyphs.anisotropy=4
  const mat=new T.MeshBasicMaterial({map:glyphs,side:T.DoubleSide,toneMapped:false})

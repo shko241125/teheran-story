@@ -42,8 +42,11 @@ export function approach(g:Game):Approach|null{
   const [vx,vz]=incoming[n-1]
   if(-Math.sin(c.yaw)*vx-Math.cos(c.yaw)*vz>.6)n--
  }
- const corner=s.choice==='side'&&(k===6||k===7&&s.routeWin==='corner'&&(c.z< -31||n<g.away))&&n<alley.length
- if(g.story){
+ const throughAlley=g.story&&(k===6||k===7&&s.routeWin==='corner'&&(c.z< -31||n<g.away))
+ const corner=g.escapeChoice==='side'&&(g.training?g.chase.active:throughAlley)&&n<alley.length
+ if(g.training){
+  if(corner){point=alley[n];turn=turns[n]}
+ }else if(g.story){
   if(corner){point=alley[n];turn=turns[n]}
   else if(k<2)point=kit
   else if(k===3||k===4)point=posco
