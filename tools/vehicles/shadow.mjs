@@ -53,7 +53,7 @@ for(const id of ['hatch','sport','van']){
   if(!node.getMesh()||!['Body','door_L','door_R','wheel_FL','wheel_FR','wheel_RL','wheel_RR'].includes(label))continue
   const batch=whole(),wheel=label.startsWith('wheel_')
   for(const p of node.getMesh().listPrimitives()){
-   if(wheel&&p.getMaterial().getName()!=='Rubber')continue
+   if(p.getMaterial().getName()==='Weave'||wheel&&p.getMaterial().getName()!=='Rubber')continue
    add(batch,p.getAttribute('POSITION').getArray(),p.getIndices().getArray(),[0,0,0])
   }
   const s=reduce(batch,wheel?92:label==='Body'?2590:464,wheel?.027:.029)

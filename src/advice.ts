@@ -95,7 +95,7 @@ export type FollowingAlert={car:TrafficCar;gap:number;threshold:number;braking:b
  * This function only informs the HUD. The driver always operates the brakes. */
 export function followingAlert(g:Game):FollowingAlert|null{
  const a=g.car
- if(g.walking||g.move||g.fixing||g.page||a.speed<5.7||g.behind||Math.abs(g.camLook)>.42)return null
+ if(g.walking||g.move||g.fixing||g.page||a.speed<1.16||g.behind||Math.abs(g.camLook)>.42)return null
  const si=-Math.sin(a.yaw),co=-Math.cos(a.yaw)
  const pitch=g.city.grade(a.x,a.z,a.yaw).pitch
  const accel=braking[a.kind]+clamp(9.81*Math.sin(pitch),-1.8,1.8)
@@ -112,10 +112,14 @@ export function followingAlert(g:Game):FollowingAlert|null{
   const gap=along-(hero.l+shape.l)*.5
   if(gap<-.12||nearest&&nearest.gap<=gap)continue
   const delta=a.speed-v.speed
-  if(delta<3.8)continue
+  // At low relative speeds a long vehicle still fills most of the
+  // lane. Suppressing this final part of the warning encouraged drivers
+  // to accelerate into the back of a bus after an initial brake tap.
+  if(delta<.46)continue
   const lead=v.stop?Math.max(0,v.speed-4):v.speed
   const closing=a.speed-lead
-  const threshold=Math.min(105,closing*.54+closing*closing/(2*accel)+3)
+  const cushion=clamp(lead*.39+(v.transit?2.2:1.66),3.4,8.3)
+  const threshold=Math.min(105,closing*.54+closing*closing/(2*accel)+cushion)
   if(gap>threshold)continue
   nearest={car:v,gap:Math.max(0,gap),threshold,braking:a.snap[27]===1}
  }
@@ -148,4 +152,45 @@ export function signalAhead(g:Game){
  const red=state==='stop'||state==='amber'&&meters>min||state==='dark'&&cross
  return {state,name:target.j.name,meters:Math.max(0,meters),stop:red,cross,
    brake:red&&v>1.1&&meters<=range,pressing:car.snap[27]===1}
+}
+
+/** Look for the bus physically serving (or braking for) a platform
+ * ahead in our kerb lane. A second check predicts a safe left merge for
+ * a driver looking into the mirror. The player still has to steer. */
+export function busAhead(g:Game){
+ const a=g.car
+ if(g.walking||g.move||g.fixing||g.page||a.speed<-.1||g.behind||Math.abs(g.camLook)>.42||g.chase.active)return null
+ const dir=Math.sin(a.yaw)>0?-1:1
+ const offset=(a.z-g.city.center(a.x))*dir
+ if(Math.abs(Math.sin(a.yaw))<.95||offset<12.03||offset>17.29)return null
+ let car:TrafficCar|undefined,gap=clamp(a.speed*4.2+12,23,100)
+ for(const o of g.traffic.all){
+  const s=o.transit
+  if(!s||o.direction!==dir)continue
+  const ahead=(o.x-a.x)*dir-(VEHICLES[o.kind].l+g.vehicle.l)*.5
+  if(ahead<-.35||ahead>gap)continue
+  const stop=s.stops[s.next]
+  // A bus decelerates progressively. Waiting for its hard stop flag
+  // leaves no time to move over when it slows by only 2.5 m/s².
+  const arrival=stop?(stop.x-o.x)*dir:Infinity
+  if(!s.serving&&(arrival>Math.max(37,o.speed*5.76)||arrival<-.05))continue
+  car=o;gap=ahead
+ }
+ if(!car)return null
+ let merge=!(g.blind&1)
+ const lane=(g.city.lane(a.x,2,dir<0)-g.city.center(a.x))*dir
+ // Include vehicles about to enter the gap, even if currently behind
+ // the mirror warning area, and a slow leader in the new lane.
+ for(const other of g.traffic.all){
+  if(!merge)break
+  const forward=(other.x-a.x)*dir
+  if(other===car||Math.abs(forward)>82||other.direction!==dir||other.idx)continue
+  const side=(other.z-g.city.center(other.x))*dir-lane
+  if(Math.abs(side)>2.55)continue
+  const projected=forward+(other.speed-Math.max(7.5,a.speed))*2.4
+  const space=(VEHICLES[other.kind].l+g.vehicle.l)*.5+4.25
+  if(forward*projected<=0||Math.min(Math.abs(forward),Math.abs(projected))<space)merge=false
+ }
+ const wait=car.transit!.serving?Math.ceil(car.transit!.dwell):0
+ return {car,gap:Math.max(0,gap),merge,wait}
 }

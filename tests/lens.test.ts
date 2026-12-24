@@ -114,7 +114,7 @@ test('old saves and invalid frame poses cannot inject a resource or index into t
 })
 
 
-test('the five garage closeups and saved rooftop frames use independent controls',async()=>{
+test('all six vehicle views, the reward livery and saved rooftop frames use independent controls',async()=>{
  const {Menu}=await import('../src/ui/menu')
  const {collection}=await import('../src/ui/panels')
  const g=await freshGame({mode:'roam'})
@@ -123,12 +123,20 @@ test('the five garage closeups and saved rooftop frames use independent controls
  for(let k=0;k<3;k++){
   menu.stage=k
   menu.act('gallery')
-  for(const [j,angle] of ['front','side','door','rim','cab'].entries()){
+  for(const [j,angle] of ['front','side','door','rim','cab','hands'].entries()){
    assert.ok(menu.root.innerHTML.includes('data-act="angle-'+j+'"'))
    menu.act('angle-'+j)
    assert.ok(menu.galleryOpen&&menu.root.innerHTML.includes('-'+angle+'.webp'))
    assert.ok(!menu.camera)
   }
+ }
+ g.state.settings.crewVan=true
+ menu.stage=2
+ menu.act('gallery')
+ for(const [j,angle] of ['front','side','back','roof','door','cab'].entries()){
+  menu.act('angle-'+j)
+  assert.ok(menu.galleryOpen&&menu.root.innerHTML.includes('/garage/crew-'+angle+'.webp'))
+  assert.ok(!menu.camera)
  }
  for(let j=0;j<3;j++)assert.ok(collection(g).includes('data-act="photo-'+j+'"'))
 })

@@ -86,3 +86,46 @@ test('a closing-speed warning considers body lengths and ignores moving-away or 
  Object.assign(bus,g.spawnAt(1188,3),{speed:23})
  assert.equal(followingAlert(g),null)
 })
+
+test('closing to a few metres behind an eleven-metre bus still gives a warning after the first braking tap',async()=>{
+ const g=await freshGame({mode:'roam'})
+ const bus=g.traffic.all.find(v=>v.transit)!
+ g.traffic.all=[bus];g.driveStarted=true
+ g.teleport(g.spawnAt(-421,3),14.45)
+ Object.assign(bus,g.spawnAt(-433,3),{coord:-433,speed:10.8,stop:false})
+ const v=followingAlert(g)
+ assert(v&&v.gap>4&&v.gap<5)
+ bus.speed=14.5
+ assert.equal(followingAlert(g),null)
+})
+
+import {busAhead} from '../src/advice'
+test('an approaching bus warns before braking, withholds a merge cue for a fast car and shows the dwell countdown',async()=>{
+ const g=await freshGame({mode:'roam'})
+ g.teleport(g.spawnAt(-766,3),18)
+ const bus=g.traffic.all.find(v=>v.transit&&v.direction===-1)!,s=bus.transit!
+ s.stops=[{x:-876,shift:1,name:'Test'}];s.next=0;s.serving=false
+ Object.assign(bus,g.spawnAt(-817,3),{speed:11.45,stop:false,coord:-817})
+ const sedan=g.traffic.all.find(v=>v.kind===0&&!v.idx&&v.direction===-1)!
+ g.traffic.all=[bus]
+ const initial=busAhead(g)
+ assert(initial?.merge&&initial.gap>40&&initial.wait===0)
+ Object.assign(sedan,g.spawnAt(-733,2),{speed:31,stop:false,coord:-733})
+ g.traffic.all.push(sedan)
+ assert.equal(busAhead(g)?.merge,false)
+ s.serving=true;s.dwell=3.41
+ Object.assign(bus,g.spawnAt(-876,3),{speed:0,stop:true,coord:-876})
+ g.teleport(g.spawnAt(-864,3),0)
+ Object.assign(bus,g.spawnAt(-876,3),{speed:0,coord:-876})
+ assert.equal(busAhead(g)?.wait,4)
+ g.teleport(g.spawnAt(-857,2),13.4)
+ assert.equal(busAhead(g),null)
+})
+test('low-speed closing warning remains until a stopped bus is approached at walking pace',async()=>{
+ const g=await freshGame({mode:'roam'})
+ g.teleport(g.spawnAt(-865,3),5.45)
+ const bus=g.traffic.all.find(v=>v.transit&&v.direction===-1)!
+ g.traffic.all=[bus]
+ Object.assign(bus,g.spawnAt(-876,3),{speed:0,stop:true,coord:-876})
+ assert.ok(followingAlert(g))
+})

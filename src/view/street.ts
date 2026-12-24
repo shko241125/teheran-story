@@ -9,6 +9,7 @@ import {Signs} from './signs'
 import type {District} from './environment'
 import {parks} from '../content'
 import {Relay} from './relay'
+import {Repeaters} from './repeater'
 import {boundaries} from './limits'
 import {WalkLights} from './walklights'
 const metal=0x839099,dark=0x2a3a42,light=0xc5cccd,white=0xffffff
@@ -24,6 +25,7 @@ export class Street {
  private glass=new Pool(91)
  private far=new Pool(172)
  private relays:Relay[]
+ private repeaters:Repeaters
  private walk:WalkLights
  private lamps:Lamp[]=[]
  private lampsMesh:T.InstancedMesh
@@ -38,6 +40,7 @@ export class Street {
   this.exits()
   this.bus()
   this.overhead()
+  this.repeaters=new Repeaters(game,district.scene,this.solids,this.details)
   this.walk=new WalkLights(game,district.scene,this.solids,this.details)
   this.lights()
   this.relays=[0,1,2].map(i=>new Relay(this.district,this.game,this.signs,i))
@@ -54,6 +57,7 @@ export class Street {
  }
  update(film?:{x:number;z:number;open:boolean;t:number}){
   this.walk.update(film)
+  this.repeaters.update()
   for(const r of this.relays)r.update(film?.t)
   const v=film||this.game.player,mesh=this.lampsMesh
   let k=0

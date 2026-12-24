@@ -110,7 +110,7 @@ export async function story(b:boolean,kind=0,log=true){
  if(log)console.log({outcome:g.page,attempt:g.state.attempts,t:g.time,badges:g.state.badges})
  return {g,path}
 }
-if(process.argv[1]?.endsWith('driver.ts')){
+if(process.argv[1]?.split(/[\\/]/).pop()==='driver.ts'){
  const {g}=await story(process.argv.includes('--side'),Number(process.argv[2])||0)
  if(g.page!=='ending')process.exitCode=1
 }

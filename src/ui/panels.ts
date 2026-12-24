@@ -3,6 +3,7 @@ import {type Game} from '../game'
 import {CARS,colors} from '../drive'
 import {CHAPTERS,chapters,chips,parks,run} from '../content'
 import {lookouts} from '../lens'
+import {names,routeNames,routeIndex} from '../reply'
 import {awards} from '../state'
 import {radio,ending,epilogue} from '../radio'
 import {dist} from '../math'
@@ -27,9 +28,9 @@ const help=[
  '모듈을 차에 연결하면 세 곳의 송신점이 깨어난다. 가까이 있는 차에 타자.',
  '포스코사거리 전까지 세 송신점을 지난다. 모두 시속 25~85km로 표시 한가운데를 통과하면 추격 중 포착을 한 번 막아 줄 예비 인증과 그린 웨이브 배지를 받는다.',
  '회선을 오래 열려면 차량 전원이 필요하다. 차 안에서 교차로에 정차하고 무선 신호를 보내자.',
- '무인 회수차가 정전 직전의 회수 명령을 반복하고 있다. 선릉역을 지나기 전에 빠른 대로와 두 번 꺾는 골목 중 한 곳을 고르자.',
- '회수차는 뒷번호판을 읽는다. 대로에서 거리를 벌리거나 골목 모퉁이를 두 번 꺾자. 번개가 있으면 포착을 한 번 막아 준다.',
- '회수차가 멈춘 틈에 예비 전원을 연결해야 한다. 센터필드 앞 단말로 걸어가자.',
+ '정전 직전의 회수 명령이 반복된다. 선릉역에서 대로 돌파, 골목 잠행, 명령 반송 중 하나를 고르자. 추격 중에도 계획을 바꿀 수 있다.',
+ '대로에서 거리를 벌리거나 두 번 꺾어 시야를 끊자. 번호판 판독률이 50%에 닿으면 명령을 복사하고 반송할 수도 있다. 번개 표시는 한 번의 포착을 막아 준다.',
+ '센터필드 앞 단말까지 걸어가자. 명령을 반송했다면 07호와 72m 안에서 함께 달려 보자. 07호가 도착한 뒤 단말을 연결하면 차고에 회수반 사양이 열린다.',
  '역삼역 건널목 양편에서 승객과 217번 기사가 신호를 기다린다. 5번 출구 옆 단말의 시계를 바로잡자. 건널목의 민서에게 녹음을 받아 두면 동기화가 쉬워진다.',
  '초록색 구간을 지나는 순간 신호를 세 번 맞춘다. 틀려도 맞춘 횟수는 남는다.',
  '삼성부터 역삼까지 다시 신호가 흐른다. 골목의 기록을 모으거나 다른 경로로 복구 작전에 도전해 보자.'
@@ -42,7 +43,7 @@ export function summary(g:Game){
  ${route}
  <div class="actions">
  ${action(g.story?'resume':'story',g.story?'임무 계속하기':k===10?'스토리 다시 시작':'스토리 이어하기','play','primary')}
- ${g.story?action('reset','체크포인트 복귀','back'):action('resume','자유 주행 계속','car')}
+ ${g.story?action('reset',s.rejoin?'07호 동행 재시작':'체크포인트 복귀','back'):action('resume','자유 주행 계속','car')}
  </div>
  </section>
  <section class="box overview">${caption('현장 보고')}
@@ -82,6 +83,7 @@ export function jobs(g:Game){
  ${list('flag','동쪽 급송','예비 시계를 삼성역까지 운반하세요. 115초 이내 도착과 무충격 완주에 각각 배지가 있습니다.<br>최고 기록&nbsp; '+(s.challengeBest?s.challengeBest.toFixed(2)+'초':'—'),action('sprint','역삼에서 출발','arrow'))}
  ${list('target','모의 추격 · 대로 돌파','선릉역에서 회수차와 65m를 벌려 3초간 유지하세요. 회수차가 과열될 때가 기회입니다.<br>최고 기록&nbsp; '+(s.practiceBest[0]?s.practiceBest[0].toFixed(2)+'초':'—'),action('drill-0','대로 훈련','arrow'))}
  ${list('route','모의 추격 · 골목 잠행','22초 안에 두 번째 모퉁이까지 숨어 보세요. 충격 한 번에 3초가 추가됩니다.<br>최고 기록&nbsp; '+(s.practiceBest[1]?s.practiceBest[1].toFixed(2)+'초':'—'),action('drill-1','골목 훈련','arrow'))}
+ ${list('radio','모의 추격 · 명령 반송','시속 60km로 회수차를 유인하세요. 판독률 50%부터 명령을 복사하고 14초 안에 시속 30~78km로 중계기를 통과하세요.<br>최고 기록&nbsp; '+(s.replyBest?s.replyBest.toFixed(2)+'초':'—'),action('drill-2','반송 훈련','arrow'))}
  ${list('chip','숨은 주파수','민트색 표시까지 가서 내려 보세요. 기록 칩에는 정전 당시의 이야기가 남아 있습니다.<br>수집한 기록&nbsp; '+s.collected.length+' / 7',action(s.collected.length===7?'tab-badges':'chips',s.collected.length===7?'기록 읽기':'가까운 칩 찾기','target'))}
  ${list('car','주차 의뢰','25m 앞에서 미니맵이 주차선과 예상 경로를 보여 줍니다. 평행하게 세우고 1.5초간 기다리세요.',`<div class="actions">${parks.map((p,i)=>action('park-'+i,p.name,s.parked.includes(i)?'check':undefined)).join('')}</div>`)}
  </div>
@@ -91,17 +93,18 @@ export const specs=[
  ['민첩한 도심형','3.77초','14.52m','1570kg'],['고속 추격형','2.88초','13.65m','1665kg'],['중량 화물형','5.57초','16.45m','2130kg']
 ]
 export function garage(g:Game){
- const lock=g.challenge==='sprint'&&g.goal>0||g.chase.active||g.move||g.fixing||g.story&&g.state.stage===9
- return `${heading('차량 보관소','테헤란로 차고',lock?'추격, 기록 측정, 현장 작업 중에는 차량을 교체할 수 없습니다.':'차량을 선택하면 현재 위치에서 멈춘 상태로 탑승합니다.')}
+ const lock=g.garageLocked
+ return `${heading('차량 보관소','테헤란로 차고',lock?'추격, 동행, 기록 측정, 현장 작업 중에는 차량을 교체할 수 없습니다.':'차량을 선택하면 현재 위치에서 멈춘 상태로 탑승합니다.')}
  <div class="garage-grid">
  ${CARS.map((car,i)=>`<section class="garage-item box ${i===g.state.kind?'active':''}">
- <button data-act="inspect-${i}" class="car-image"><img src="/garage/${car.id}-front.webp" alt="${car.name} 전면"><span>${svg('camera',17)} 3D로 보기</span></button>
+ <button data-act="inspect-${i}" class="car-image"><img src="/garage/${i===2&&g.state.settings.crewVan?'crew':car.id}-front.webp" alt="${i===2&&g.state.settings.crewVan?'회수반 12호':car.name} 전면"><span>${svg('camera',17)} 3D로 보기</span></button>
  <div class="garage-body">
- <small>${car.type} · ${specs[i][0]}</small><h3>${car.name}</h3>
+ <small>${i===2&&g.state.settings.crewVan?'회수반 12호':car.type} · ${specs[i][0]}</small><h3>${car.name}</h3>
  ${dataRow([['0 → 60 km/h',specs[i][1]],['60 → 0',specs[i][2]]])}
  ${action('drive-'+i,i===g.state.kind?'사용 중':'차량 교체',i===g.state.kind?'check':'arrow',i===g.state.kind?'current':'primary',false,!!lock||i===g.state.kind)}</div>
  </section>`).join('')}
  </div>
+ <section class="box profile"><div>${caption('이음 V  /  특수 사양')}<h3>회수반 12호</h3><p>${g.state.badges.includes('pair')?'센터필드 공동 복구 기념 장비입니다. 전용 도장, 광학 판독기와 경광등을 장착합니다.':'명령 반송 뒤 07호와 함께 센터필드의 전원을 켜면 잠금이 풀립니다.'}</p></div>${g.state.badges.includes('pair')?action('crew',g.state.settings.crewVan?'기본 사양으로':'장착하고 보기','car','',g.state.settings.crewVan):action('tab-badges','배지 보기','badge')}</section>
  <section class="box profile"><div>${caption('현장 복구팀')}<h3>한이솔</h3><p>신호를 수리하고 잠든 거리를 다시 잇는 현장 기사.</p></div>${action('inspect-3','인물과 동작 보기','run')}</section>`
 }
 export function collection(g:Game){
@@ -120,7 +123,7 @@ export function settings(g:Game){
  const s=g.state.settings
  const row=(a:string,b:string,ui:string)=>`<div class="set-row"><div><h4>${a}</h4>${b?'<p>'+b+'</p>':''}</div>${ui}</div>`
  const opt=(k:string,name:string[],v:number)=>`<div class="segments">${name.map((s,i)=>action(k+'-'+i,s,undefined,'',i===v)).join('')}</div>`
- const toggle=(k:string,active:boolean)=>`<button class="switch" data-act="${k}" role="switch" aria-label="${{sound:'전체 소리',music:'음악',assist:'조향 보정',reduced:'움직임 줄이기',ghost:'최고 기록 표시'}[k]}" aria-checked="${active}"><i></i></button>`
+ const toggle=(k:string,active:boolean)=>`<button class="switch" data-act="${k}" role="switch" aria-label="${{sound:'전체 소리',music:'음악',assist:'조향 보정',signals:'수동 방향지시등',reduced:'움직임 줄이기',ghost:'최고 기록 표시'}[k]}" aria-checked="${active}"><i></i></button>`
  const slider=(id:string,aria:string,min:number,max:number,val:number)=>`<div class="range"><input aria-label="${aria}" id="${id}" type="range" min="${min}" max="${max}" value="${Math.round(val*100)}"><output for="${id}">${Math.round(val*100)}%</output></div>`
  return `${heading('기기별 저장','설정')}
  <section class="box switches">
@@ -129,6 +132,7 @@ export function settings(g:Game){
  ${row('움직임 줄이기','화면 흔들림과 자동 회전을 줄이고 엔딩 자동 재생을 끕니다.',toggle('reduced',s.reduced))}
  ${row('최고 기록 표시','동쪽 급송에서 이전 최고 주행을 민트색 잔상으로 표시합니다.',toggle('ghost',s.ghost))}
  ${row('터치 조향 보정','빠르게 달릴 때 직진과 작은 핸들 조작을 돕습니다.',toggle('assist',s.assist))}
+ ${row('수동 방향지시등','좌우 깜빡이를 직접 켭니다. 터치 화면에 방향지시등과 비상등 버튼을 표시합니다.',toggle('signals',s.signals))}
  ${row('조향 감도','낮출수록 같은 입력에서 바퀴가 덜 꺾입니다.',slider('steer','조향 감도',60,140,s.steer))}
  ${row('전체 소리','',toggle('sound',s.sound))}
  ${row('음량','',slider('volume','음량',0,100,s.volume))}
@@ -142,12 +146,14 @@ export function guide(){
  ['S · ↓','제동 · 정차 지점에서 다시 누르면 후진','제동 버튼 길게 누르기'],
  ['B','후진 없는 제동','가속과 제동 동시에 누르기'],
  ['Space','핸드브레이크','미끄러지는 차 아이콘'],
+ [',   .   /','좌 · 우 방향지시등과 비상등','설정에서 수동 방향지시등 켜기'],
  ['F','승차 또는 하차','문 또는 차량 아이콘'],
  ['E','단말 사용 · 기록 칩 회수','화면 안내 또는 손 아이콘'],
  ['Shift','달리기','조이스틱을 끝까지 밀기'],
  ['드래그 · J L','시야 회전','빈 공간을 드래그'],
  ['C · X','시점 변경 · 뒤 보기','카메라 · 거울 아이콘'],
  ['Q','추격 경로 변경','선릉 접근 중 화면 왼쪽 위 경로 선택'],
+ ['E','판독률 50%부터 명령 복사','추격 중 판독률 표시 또는 무전 버튼'],
  ['M · G','지도 · 주행 모드 전환','미니맵 · 본부 메뉴'],
  ['R','체크포인트 복귀','본부의 복귀 버튼'],
  ['H · V','경적 · 소리 켜기와 끄기','속도계 · 소리 아이콘'],
@@ -158,49 +164,57 @@ export function guide(){
  ]
  return `${heading('플레이 안내','조작 방법','차량은 정차 직전 시속 7km 이하에서 내릴 수 있습니다. 도보에서는 C로 목표 쪽을 바라봅니다.')}
  <div class="keys box"><div><b>키보드</b><b>동작</b><b>터치</b></div>${keys.map(([a,b,c])=>`<div><strong>${a}</strong><span>${b}</span><small>${c}</small></div>`).join('')}</div>
- <section class="box explainer"><h3>진행과 저장</h3><p>이 브라우저에 도전 기록, 배지, 차량과 복구 진행을 자동 저장합니다. 평소에는 마지막 주행 또는 도보 위치에서 이어집니다. 추격과 최종 수리는 직전 체크포인트로 돌아갑니다. 동쪽 급송의 시간 측정은 출발점에서 다시 시작합니다. 사진은 촬영한 구도와 배율만 저장해 다시 그립니다. 배지에서 열고 사진 저장을 누르면 PNG 파일을 받을 수 있습니다. 사이트 데이터를 지우면 저장 정보도 사라집니다.</p></section>
+ <section class="box explainer"><h3>차고에서 둘러보기</h3><p>3D로 보기에서 이솔을 태운 뒤 좌우 화살표로 조향하세요. 위쪽 방향키를 누르면 바퀴가 정렬됩니다. F로 승하차하고 C로 실내와 외관을 오갑니다. 조수석에서는 핸들을 잡는 동작을 가까이 볼 수 있습니다.</p></section>
+ <section class="box explainer"><h3>주행 보조</h3><p>옆 차가 가까워지면 속도계와 사이드미러에 주황색 경고가 켜집니다. 기본 설정에서는 큰 조향이나 골목 안내에 맞춰 깜빡이가 작동합니다. 쉼표와 마침표 키로 좌우를 직접 선택할 수 있습니다. 빗금 키는 비상등입니다. 같은 버튼을 다시 누르면 꺼집니다. 앞 버스가 정류장에 접근하면 차간 거리와 왼쪽 차로를 확인하세요. 정차 중에는 출발까지 걸리는 시간을 표시합니다.</p></section>
+ <section class="box explainer"><h3>진행과 저장</h3><p>이 브라우저에 도전 기록, 배지, 차량과 복구 진행을 자동 저장합니다. 평소에는 마지막 주행 또는 도보 위치에서 이어집니다. 추격과 최종 수리는 직전 체크포인트로 돌아갑니다. 07호와 주행할 때는 두 차량의 위치가 저장됩니다. 동행 재시작을 누르면 반송 중계기부터 다시 달립니다. 동쪽 급송의 시간 측정은 출발점에서 다시 시작합니다. 사진은 촬영한 구도와 배율만 저장해 다시 그립니다. 배지에서 열고 사진 저장을 누르면 PNG 파일을 받을 수 있습니다. 사이트 데이터를 지우면 저장 정보도 사라집니다.</p></section>
  <section class="box explainer"><h3>경로와 자료</h3><p>지도에서 점선 안을 이동할 수 있습니다. 실제 지형과 건물 외곽에 가상의 상점과 임무를 더한 게임용 도시입니다. 화면 속 도로 정보는 실제 주행에 사용할 수 없습니다.</p><p>지도 © OpenStreetMap contributors · 서울특별시 · 소상공인시장진흥공단 · Mapzen · USGS</p><a class="external" href="/credits.html" target="_blank" rel="noopener">제작 정보 · 데이터 내려받기 · 이용 조건 ↗</a></section>`
 }
 export function finale(g:Game){
  const win=g.page==='ending',s=g.state
  if(g.training){
-  const route=g.drillOutcome==='corner'?1:g.drillOutcome==='speed'?0:s.practice==='side'?1:0
-  const name=route?'골목 잠행':'대로 돌파'
+  const route=g.drillOutcome==='reply'?2:g.drillOutcome==='corner'?1:g.drillOutcome==='speed'?0:routeIndex(s.practice)
+  const name=names[route],best=route===2?s.replyBest:s.practiceBest[route]
+  const replyTip='판독률 50%부터 명령을 복사하세요. 14초 안에 시속 30~78km로 민트색 중계기를 통과하면 됩니다.'
   const title=win?g.drillBest?'새로운 최고 기록':'훈련 성공':g.drillOutcome==='time'?'훈련 시간 종료':'번호판이 판독됐습니다'
-  const description=win?(route?'두 번이나 시야를 끊고 회수차를 따돌렸습니다.':'65m 이상 거리를 3초 동안 지켰습니다.')+
-   ' 충격 '+g.drillHits+'회로 '+g.drillHits*3+'초가 추가됐습니다.':(route?'선릉역을 지나 오른쪽으로 꺾고 다음 골목에서 왼쪽으로 도세요. 두 모퉁이에서 각 2초씩 시야를 끊어야 합니다.':'붉은 막대가 차기 전에 속도를 높이세요. 회수차가 과열되면 거리를 벌리기 쉬워집니다.')
+  const description=win?(route===2?'오래된 회수 명령을 중계기로 돌려보냈습니다.':route?'두 번이나 시야를 끊고 회수차를 따돌렸습니다.':'65m 이상 거리를 3초 동안 지켰습니다.')+
+   ' 충격 '+g.drillHits+'회로 '+g.drillHits*3+'초가 추가됐습니다.':(route===2?replyTip:route?'선릉역을 지나 오른쪽으로 꺾고 다음 골목에서 왼쪽으로 도세요. 두 모퉁이에서 각 2초씩 시야를 끊어야 합니다.':'붉은 막대가 차기 전에 속도를 높이세요. 회수차가 과열되면 거리를 벌리기 쉬워집니다.')
   return `<div class="result ${win?'success':'failed'}">
    ${svg(win?'flag':'target',52)}
    ${heading('회수반 07  /  '+name,title,description)}
-   ${dataRow([['탈출 시간',g.chase.time.toFixed(2)+'초'],['최대 판독률',Math.round(g.chase.peak*100)+'%'],['최종 기록',win?g.drillTotal.toFixed(2)+'초':'—'],['개인 최고',s.practiceBest[route]?s.practiceBest[route].toFixed(2)+'초':'—']])}
-   <div class="actions">${action('drill-'+route,'다시 도전','back','primary')}${action('drill-'+(1-route),route?'대로 훈련':'골목 훈련','route')}${action('roam','자유 주행','car')}</div>
+   ${dataRow([['탈출 시간',g.chase.time.toFixed(2)+'초'],['최대 판독률',Math.round(g.chase.peak*100)+'%'],['최종 기록',win?g.drillTotal.toFixed(2)+'초':'—'],['개인 최고',best?best.toFixed(2)+'초':'—']])}
+   <div class="actions">${action('drill-'+route,'다시 도전','back','primary')}${[0,1,2].filter(i=>i!==route).map(i=>action('drill-'+i,routeNames[i]+' 훈련','route')).join('')}${action('roam','자유 주행','car')}</div>
   </div>`
  }
  const title=win?'다시 흐르는 도시':'모듈을 빼앗겼습니다'
- const text=win?ending(s.routeWin==='corner',!g.errors):'회수차 가까이에서 너무 오래 포착됐습니다. 선릉역부터 다시 시도할 수 있습니다.'
+ const text=win?ending(s.routeWin==='corner',!g.errors,s.routeWin==='reply'):'회수차 가까이에서 너무 오래 포착됐습니다. 선릉역부터 다시 시도할 수 있습니다.'
  return `<div class="result ${win?'success':'failed'}">
  ${svg(win?'bolt':'target',52)}
  ${heading(win?'전력망 복구  /  5 · 5':'추격 중단  /  선릉역',title,text)}
  ${win&&s.collected.length===7?'<div class="caption">배지 메뉴에 첫 무전 〈두 잔의 커피〉가 복원됐습니다.</div>':''}
- ${win?dataRow([['복구 시간',seconds(s.elapsed)],['추격 경로',s.routeWin==='corner'?'골목':'대로'],['동기화 보너스',s.perfect+' / 3'],['획득한 배지',s.badges.length+'개']]):
- `<div class="route-select">${action('avenue','대로 돌파','arrow','',s.choice==='avenue')}${action('side','골목 잠행','route','',s.choice==='side')}</div>
- <p>${s.choice==='side'?'선릉역을 지난 뒤 오른쪽 골목으로 진입하세요. 서로 다른 두 모퉁이에서 시야를 2초씩 끊으세요.':'대로에서 회수차와 '+(65-6*Math.min(3,s.attempts))+'m 이상 거리를 3초간 유지하세요.'}</p>`}
+ ${win?dataRow([['복구 시간',seconds(s.elapsed)],['추격 경로',s.routeWin==='reply'?'명령 반송':s.routeWin==='corner'?'골목':'대로'],['동기화 보너스',s.perfect+' / 3'],['획득한 배지',s.badges.length+'개']]):
+ `<div class="route-select">${action('avenue','대로 돌파','arrow','',s.choice==='avenue')}${action('side','골목 잠행','route','',s.choice==='side')}${action('reply','명령 반송','radio','',s.choice==='reply')}</div>
+ <p>${s.choice==='reply'?'시속 60km로 유인하세요. 판독률 50%부터 명령을 복사하고 14초 안에 시속 30~78km로 중계기를 통과하세요.':s.choice==='side'?'선릉역을 지난 뒤 오른쪽 골목으로 진입하세요. 서로 다른 두 모퉁이에서 시야를 2초씩 끊으세요.':'대로에서 회수차와 '+(65-6*Math.min(3,s.attempts))+'m 이상 거리를 3초간 유지하세요.'}</p>`}
  <div class="actions">${win?action('after','자유 주행 계속','car','primary')+action('replay','엔딩 다시 보기','play')+action('story','다시 도전','back'):action('retry','다시 시도','back','primary')+action('roam','자유 주행','car')}</div>
  </div>`
 }
 
 export function inspect(g:Game,i:number){
  const actor=i===3,s=g.state.settings
- const colorName=actor?'':colors[s.paints[i]].name
+ const special=i===2&&s.crewVan
+ const colorName=actor?'':special?'회수반 12호':colors[s.paints[i]].name
  return `<div id="turntable" role="img" aria-label="${actor?'한이솔':CARS[i].name} 3D 모형. 드래그로 회전하고 휠이나 두 손가락으로 확대하세요."></div>
  <header class="studio-hd">${action('tab-garage','차고','left')}<div><h3>${actor?'한이솔':CARS[i].name}</h3><small>${actor?'현장 복구팀':CARS[i].type+' · '+specs[i][3]}</small></div></header>
+ ${actor?'':`<div class="seat-controls">${action('seat','이솔 탑승','run')}<div hidden role="group" aria-label="앞바퀴 조향">${iconBtn('turn-0','왼쪽으로 조향','left')}${action('turn-1','정렬')}${iconBtn('turn-2','오른쪽으로 조향','arrow')}</div></div>`}
  <div class="studio-zoom">${iconBtn('in','확대','add')}${iconBtn('out','축소','minus')}${iconBtn('spin','자동 회전','compass')}</div>
- <div class="studio-tools">${actor?`<div class="actions">${['대기','걷기','달리기','수리'].map((s,i)=>action('pose-'+i,s,undefined,'',!i)).join('')}</div>`:`<div class="colors">${colors.map(({name,hex},j)=>`<button aria-label="${name}" data-act="paint-${j}" title="${name}" style="--paint:${hex||CARS[i].color}" class="swatch ${j===s.paints[i]?'chosen':''}"></button>`).join('')}<small>${colorName}</small></div><div class="actions">${action('doors','문 열기','door')}${action('cabin','실내 보기','car')}${action('gallery','사진','camera')}</div>`}</div>`
+ <div class="studio-tools">${actor?`<div class="actions">${['대기','걷기','달리기','수리'].map((s,i)=>action('pose-'+i,s,undefined,'',!i)).join('')}</div>`:`<div class="colors">${special?action('standard','기본 도장 보기','left'):colors.map(({name,hex},j)=>`<button aria-label="${name}" data-act="paint-${j}" title="${name}" style="--paint:${hex||CARS[i].color}" class="swatch ${j===s.paints[i]?'chosen':''}"></button>`).join('')}<small>${colorName}</small></div><div class="actions">${action('doors','문 열기','door')}${action('cabin','실내 보기','car')}${action('gallery','사진','camera')}</div>`}</div>`
 }
-export function gallery(i:number,k:number){
- const car=CARS[i],view=['front','side','door','rim','cab'][k]
+export function gallery(i:number,k:number,crew=false){
+ const special=crew&&i===2,car=CARS[i]
+ const title=special?'회수반 12호':car.name
+ const view=(special?['front','side','back','roof','door','cab']:['front','side','door','rim','cab','hands'])[k]
+ const names=special?['정면','측면','후면','판독기','문','실내']:['정면','측면','문','휠','실내','운전대']
  return `<div class="gallery">
- <div class="actions">${action('return-studio','3D로 돌아가기','left')}<h3>${car.name}</h3></div>
- <img src="/garage/${car.id}-${view}.webp" alt="${car.name} 상세">
- <div class="actions">${['정면','측면','문','휠','실내'].map((v,n)=>action('angle-'+n,v,undefined,'',n===k)).join('')}</div></div>`
+ <div class="actions">${action('return-studio','3D로 돌아가기','left')}<h3>${title}</h3></div>
+ <img src="/garage/${special?'crew':car.id}-${view}.webp" alt="${title} ${names[k]}">
+ <div class="actions">${names.map((v,n)=>action('angle-'+n,v,undefined,'',n===k)).join('')}</div></div>`
 }

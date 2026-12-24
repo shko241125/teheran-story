@@ -1,5 +1,5 @@
 import {type XZ,type Point, Spatial,clamp,extent,len,lerp,inside,segment,yawOf} from './math'
-import {kit,center,yeoksam,inBay} from './content'
+import {kit,center,yeoksam,inBay,mastOffset,repeaterSites} from './content'
 export interface Building {
  id:string;name?:string;k?:string;h:number;l:number;m:string;xy:XZ[]
 }
@@ -84,6 +84,7 @@ export class City {
    this.barrier(rect(x,z,1,0,.32*s,.32*s),3.4,false)
   }
   for(const {x,z} of [kit,center,yeoksam])this.barrier(rect(x,z,0,1,1.53,.997),2.24,true,false,true)
+  for(const {x} of repeaterSites)this.barrier(rect(x,this.center(x)-mastOffset,1,0,.49,.49),7,true)
   for(const piece of data.places||[])this.install(piece)
   const boundary:XZ[]=[]
   for(let i=0;i<=56;i++)boundary.push([1422+300*Math.sin(i*Math.PI/56),-300*Math.cos(i*Math.PI/56)])

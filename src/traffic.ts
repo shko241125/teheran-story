@@ -18,16 +18,16 @@ export function signal(j:Junction,time:number,powered:number,main:boolean):Signa
 export function nearestLight(city:City,x:number){
  return city.junctions.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a)
 }
-export function carOverlap(a:Pose,ka:number,b:Pose,kb:number){
+export function carOverlap(a:Pose,ka:number,b:Pose,kb:number,clearance=0){
  const x=b.x-a.x,z=b.z-a.z
- const limit=ka===BUS||kb===BUS?11.5:6
+ const limit=(ka===BUS||kb===BUS?11.5:6)+clearance
  if(Math.abs(x)>limit||Math.abs(z)>limit)return null
  const dx=Math.sin(a.yaw),dz=Math.cos(a.yaw),bx=Math.sin(b.yaw),bz=Math.cos(b.yaw)
  const wa=VEHICLES[ka].w*.5,wb=VEHICLES[kb].w*.5,ha=VEHICLES[ka].l*.5,hb=VEHICLES[kb].l*.5
  let gap=Infinity,nx=0,nz=0
  for(const [u,v] of [[dx,dz],[dz,-dx],[bx,bz],[bz,-bx]]){
   const axisDist=x*u+z*v
-  const depth=ha*Math.abs(dx*u+dz*v)+wa*Math.abs(dz*u-dx*v)+hb*Math.abs(bx*u+bz*v)+wb*Math.abs(bz*u-bx*v)-Math.abs(axisDist)
+  const depth=clearance+ha*Math.abs(dx*u+dz*v)+wa*Math.abs(dz*u-dx*v)+hb*Math.abs(bx*u+bz*v)+wb*Math.abs(bz*u-bx*v)-Math.abs(axisDist)
   if(depth<0)return null
   if(depth<gap){gap=depth;nx=(axisDist>0?-1:1)*u;nz=(axisDist>0?-1:1)*v}
  }
@@ -163,13 +163,14 @@ export class Traffic {
   if(this.priority.has(j.id))return 31
   return Math.max(1,Math.ceil((along?17:27)-signalClock(j,this.time)))
  }
- private control(power:number,hero?:Pose & {speed:number},emergency=false){
+ private control(power:number,hero?:Pose & {speed:number},emergency=false,escort?:Pose){
   // Reserve the recovered corridor for a marked service vehicle. Cross
   // traffic receives a clearance phase. Lamps and agents read one aspect.
   for(const j of this.city.junctions){
    const current=this.priority.get(j.id)
    const d=hero?(hero.x-j.x)*Math.sin(hero.yaw):Infinity
-   if(emergency&&hero&&j.main&&j.x>=power&&Math.abs(hero.z-j.z)<19&&Math.abs(Math.sin(hero.yaw))>.8&&d<Math.min(410,90+Math.abs(hero.speed)*8.8)&&d> -47){
+   const pair=escort&&escort.x-j.x<87&&escort.x-j.x> -31
+   if(j.main&&j.x>=power&&(pair||emergency&&hero&&Math.abs(hero.z-j.z)<19&&Math.abs(Math.sin(hero.yaw))>.8&&d<Math.min(410,90+Math.abs(hero.speed)*8.8)&&d> -47)){
     if(current)current.last=this.time
     else this.priority.set(j.id,{start:this.time,last:this.time,main:signal(j,this.time,power,true)==='go'})
    }else if(current&&this.time-current.last>3.75)this.priority.delete(j.id)
@@ -185,6 +186,7 @@ export class Traffic {
     if(Math.abs(Math.sin(hero.yaw))>.64)zone.main=true
     else zone.side=true
    }
+   if(escort&&escort.x-zone.center<91&&escort.x-zone.center> -zone.halfX-6)zone.reserve=zone.main=true
    if(hero&&emergency&&Math.abs(hero.z-zone.level)<22){
     const meters=(hero.x-zone.center)*Math.sin(hero.yaw)
     if(meters>0&&meters<Math.min(418,88+Math.abs(hero.speed)*8.95))zone.reserve=zone.main=true
@@ -208,10 +210,10 @@ export class Traffic {
   for(const lane of this.lanes)for(const stop of lane.stops)stop.state=this.aspect(stop.j,power,!lane.idx)
  }
  advance(dt:number,power:number,hero?:Pose & {speed:number},emergency=false,
-   walker?:Pose,pace=0,parked?:ReadonlyArray<Pose & {kind:number;speed?:number}>){
+   walker?:Pose,pace=0,parked?:ReadonlyArray<Pose & {kind:number;speed?:number}>,escort?:Pose){
   this.time+=dt;this.honk=Math.max(0,this.honk-dt)
   this.collisionWait=Math.max(0,this.collisionWait-dt)
-  this.control(power,hero,emergency)
+  this.control(power,hero,emergency,escort)
   const rider=hero?hero.z-this.city.center(hero.x):0
   this.merging.length=0
   for(const v of this.main)if(Math.abs(v.yield)>.001)this.merging.push(v)
@@ -351,6 +353,26 @@ export class Traffic {
       const free=Math.max(0,dx-length-1.32)
       target=Math.min(target,Math.max(0,o.speed*.97+free*.89))
       maxStep=Math.min(maxStep,free)
+     }
+     if(clear&&change&&hero&&Math.abs(hero.x-v.x)<46&&Math.cos(hero.yaw-v.yaw)>.67){
+      // The space in the car's original lane may now belong to the
+      // driver it yielded to. Recheck a returning merge, even when a
+      // third car has occupied the adjacent lane since the manoeuvre.
+      const gap=dir*(v.x-hero.x),closing=hero.speed-v.speed
+      const joining=dir*laneOffset(v.lane)+(v.intent||0)
+      const crowding=Math.abs(rider-joining)<2.51&&Math.abs(rider-future)<Math.abs(rider-current)
+      if(crowding&&gap<7.6+Math.max(0,closing)*1.65&&gap> -7.4+Math.min(0,closing)*1.12)clear=false
+     }
+     if(clear&&change&&parked){
+      for(const o of parked){
+       if(Math.abs(o.x-v.x)>10||Math.abs(o.z-v.z)>6)continue
+       const side=o.z-this.city.center(o.x)
+       if(Math.abs(side-future)>=Math.abs(side-current))continue
+       const u=Math.abs(Math.sin(o.yaw-v.yaw)),w=Math.abs(Math.cos(o.yaw-v.yaw))
+       const pv=VEHICLES[o.kind],ov=VEHICLES[v.kind]
+       if(Math.abs(side-future)<(pv.l*u+pv.w*w+ov.w)*.5+.27&&
+        Math.abs(o.x-v.x)<(pv.l*w+pv.w*u+ov.l)*.5+1.45){clear=false;break}
+      }
      }
      if(clear&&change){
       if(!v.yield)this.merging.push(v)

@@ -30,12 +30,12 @@ export function playerIcon(c:Ctx,x:number,y:number,dir=0,s=1){
  path(c,[0,-12,8.2,9,0,5,-8.2,9],milk,'#0f1c28',2.4)
  c.restore()
 }
-const trace=(c:Ctx,route:XZ[],line:number)=>{
+const trace=(c:Ctx,route:XZ[],line:number,color=acid)=>{
  if(route.length<2)return
  c.lineJoin='round';c.lineCap='round'
  poly(c,route)
  c.strokeStyle='#1c313be8';c.lineWidth=line+line*.72;c.stroke()
- c.strokeStyle=acid;c.lineWidth=line;c.stroke()
+ c.strokeStyle=color;c.lineWidth=line;c.stroke()
 }
 function diamond(c:Ctx,x:number,y:number,r:number,color=acid){
  path(c,[x-r,y,x,y-r,x+r,y,x,y+r],color,ink,1.6)
@@ -95,7 +95,7 @@ export class Atlas{
   c.clip();c.save();c.translate(x,y+offset);c.rotate(rotation)
   c.scale(scale,scale);c.translate(-p.x,-p.z)
   this.drawSheet(c)
-  trace(c,g.route,(compact?3.3:4.3)/scale)
+  trace(c,g.route,(compact?3.3:4.3)/scale,g.receiver?aqua:acid)
   c.restore()
   for(const [a,b] of stations){
    const [u,v]=point({x:a,z:b})
@@ -117,6 +117,13 @@ export class Atlas{
   }
   for(const car of g.parked)dot(car,'#81baff',3.5)
   for(let i=0;i<chips.length;i++)if(!g.state.collected.includes(i))dot(chips[i],aqua,3.2)
+  if(g.escort.visible){
+   const [u,v]=point(g.escort),k=Math.min(1,(r-8)/(Math.hypot(u-x,v-y)||1))
+   const positive=g.escort.status!=='lost'
+   const nx=x+(u-x)*k,ny=y+(v-y)*k
+   disk(c,nx,ny,compact?6.5:8.3,ink,positive?aqua:milk,1.6)
+   glyph(c,'car',nx,ny,compact?10:12,positive?aqua:milk,2)
+  }
   if(g.chase.active){
    const q=g.chase,[u,v]=point(q)
    const rr=Math.min(68*scale,51)
@@ -128,7 +135,7 @@ export class Atlas{
   const t=g.target
   if(t&&dist(p,t)>6){
    const [u,v]=point(t),f=Math.min(1,(r-8)/(Math.hypot(u-x,v-y)||1))
-   diamond(c,x+(u-x)*f,y+(v-y)*f,compact?6.1:8)
+   diamond(c,x+(u-x)*f,y+(v-y)*f,compact?6.1:8,g.receiver?aqua:acid)
   }
   playerIcon(c,x,y+offset,p.yaw-rotation,compact?.79:1.04)
   c.restore()
@@ -142,7 +149,7 @@ export class Atlas{
   const p=(q:Point)=>xy(q.x,q.z)
   c.save();c.translate(w*.5,h*.5);c.scale(zoom,zoom);c.translate(-pan.x,-pan.z)
   this.drawSheet(c)
-  trace(c,g.route,4.3/zoom);c.restore()
+  trace(c,g.route,4.3/zoom,g.receiver?aqua:acid);c.restore()
   const filled: number[][]=[]
   const tag=(x:number,y:number,s:string,color:string)=>{
    const ww=measure(c,s,12,740)+12
@@ -157,7 +164,7 @@ export class Atlas{
    tag(x,y+24,name,milk)
   }
   const t=g.target
-  if(t){const [x,y]=p(t);diamond(c,x,y,10.8);tag(x,y-27,t.name,acid)}
+  if(t){const [x,y]=p(t);diamond(c,x,y,10.8,g.receiver?aqua:acid);tag(x,y-27,t.name,g.receiver?aqua:acid)}
   if(g.waiting&&!g.sampled&&g.state.stage===8&&zoom>.42){
    const [x,y]=p(g.passenger)
    disk(c,x,y,10.8,ink,aqua,1.4);glyph(c,'radio',x,y,14.8,aqua)
@@ -203,6 +210,7 @@ export class Atlas{
     label(c,num,a,b+.3,9.3,milk,750,'center')
    }
   }
+  if(g.escort.visible){const [x,y]=p(g.escort);disk(c,x,y,6.6,aqua,ink)}
   if(g.chase.active){const [x,y]=p(g.chase);disk(c,x,y,6.6,coral,milk)}
   const [a,b]=p(g.player)
   disk(c,a,b,15,'#4bdec455','#88ffcf66')

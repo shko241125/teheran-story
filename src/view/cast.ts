@@ -10,9 +10,11 @@ import {Ghost} from './ghost'
 import {carShade} from './occlusion'
 import {BusView} from './bus'
 import {DriverGrip} from './grip'
+import {Seatbelt} from './restraint'
 import {cockpitActive} from './pilot'
 import {type Pose,dist,clamp,lerp,ease,wrap,yawTo} from '../math'
 import {Recovery} from './recovery'
+import {Bulbs} from './bulbs'
 import type {City} from '../city'
 
 const tmp=new T.Object3D(),color=new T.Color()
@@ -83,7 +85,9 @@ export class Cast {
  readonly ensemble=new T.Group()
  readonly person=new ActorView('isol')
  private grip=new DriverGrip(this.person)
- readonly cars=CARS.map((_,i)=>new CarView(i))
+ private belt=new Seatbelt()
+ readonly cars=CARS.map((_,i)=>i===2?new Recovery(true):new CarView(i))
+ private bulbs=this.cars.map(car=>new Bulbs(car))
  readonly spare:CARS_VIEW[]=[]
  readonly buses=Array.from({length:4},()=>new BusView())
  readonly hunter=new Recovery()
@@ -132,6 +136,8 @@ export class Cast {
   }
   this.grip.restore()
   for(const window of hero.glass)window.opacity=cockpitActive(g)?.087:.77
+  if(hero instanceof Recovery)hero.outfit(g)
+  this.bulbs[k].tick(g)
   hero.color(g.state.settings.paints[k]);hero.drive(g.car,g.city,g.door,g.doorSide)
   if(g.walking||g.move){
    if(this.seat!==-2){
@@ -151,6 +157,7 @@ export class Cast {
    p.setDriver(hero);this.seat=k
   }
   p.mixer.update(dt)
+  this.belt.buckle(hero.root,k,!g.walking&&!g.move)
   if(!g.walking&&!g.move)this.grip.pose(hero)
  }
  private passenger(dt:number){

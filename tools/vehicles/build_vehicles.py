@@ -250,6 +250,14 @@ def box(c,size,m,obj=B,axes=(X,Y,Z),bevel=0):
             for j in (-1,1):
                 for k in (-1,1):
                     poly([corner((i,j,k),f) for f in range(3)],m,a*i+b*j+d*k,obj)
+def upholstery(c,radii,axes,power,longitude,latitude):
+    # Sample the same superellipsoid knots as the seat surface. Piping
+    # follows polygon edges rather than crossing through the foam.
+    u,v,w=axes;rx,ry,rz=radii
+    e=signedpow(cos(latitude),power)
+    return (c+u*rx*signedpow(cos(longitude),power)*e+
+            v*ry*signedpow(sin(longitude),power)*e+w*rz*signedpow(sin(latitude),power))
+
 def oval(c,rx,ry,rz,m,obj=B,n=16,h=6,p=1.,axes=(X,Y,Z)):
     u,v,w=axes
     rows=[]
@@ -366,6 +374,7 @@ def materials(work):
     make_material('Trim','ffffff',.4,.18,vertex=True)
     if LOW:return
     make_material(RUB,'ffffff',.71,.015,vertex=True)
+    make_material('Weave','ffffff',.834,0,vertex=True)
     make_material('Alloy','ffffff',.255,.74,vertex=True)
     make_material(GLASS,'183047',.115,.22,.3,alpha=.645)
     make_material(ROOF,'132030',.135,.35,.56)
@@ -1216,31 +1225,127 @@ def center_mirror():
     height=.819 if van else .746
     return P(-.119 if hatch else -.072,L/2+sz-forward,sy+height)
 
+def footwell(centre,dash,accent):
+    """Closed inner wing, foot mats, passenger pocket and tunnel switchgear."""
+    floor=C['seat'][1]-.311
+    hip=L/2+C['seat'][2]
+    # The high-floor service van carries its seats ahead of the loading
+    # bulkhead. Its front wheel arches cut into the footwell. Form a second
+    # skin facing inwards, with its own rounded rubber edge and inner cap.
+    if van:
+        profile=[(.604,.376),(.606,.397),(.617,.417),(.639,.428),(.9,.428)]
+        arcs=lin(-.04,pi+.04,21)
+        for s in [-1,1]:
+            def ring(side,r):
+                return [P(s*side,ax[0]-r*cos(a),rad+r*sin(a)) for a in arcs]
+            grid([[v-Z*.268 for v in ring(.604,.376)],ring(.604,.376)],SEAT,-s*X)
+            grid([ring(u,v) for u,v in profile],SEAT,Z)
+            grid([ring(.65,.429),ring(.668,.429)],GUN,Z)
+            for k in range(5):
+                q=1.08+.036*k
+                h=rad+math.sqrt(.428**2-(q-ax[0])**2)
+                a=P(s*.752,q,h)
+                beam(a-X*.062,a+X*.062,.009,.007,BLACK)
+            # Lower the side kick panel to meet the top of the wheel tub.
+            box(P(s*.825,1.08,.875),(.071,.489,.463),DARK,bevel=.016)
+    # Soft-touch lower fascia with a passenger storage hatch and a recessed
+    # handhold. A short closed riser joins the centre stack to the tunnel.
+    lower=dash-Z*.166+Y*.016
+    box(lower,(W-.34,.313,.168),DARK,bevel=.027)
+    glove=lower+X*.392-Y*.163
+    box(glove,(.415,.025,.142),GAP,bevel=.011)
+    box(glove-Y*.014,(.406,.013,.132),SEAT,bevel=.006)
+    box(glove+Z*.043-Y*.021,(.112,.007,.019),BLACK,bevel=.003)
+    box(glove+Z*.048-Y*.025,(.093,.003,.005),GUN)
+    stack=centre+Y*.574-Z*.106
+    box(stack,(.259,.239,.404),DARK,bevel=.022)
+    socket=stack-Y*.118+Z*.148
+    box(socket,(.217,.014,.07),BLACK,bevel=.005)
+    for s in [-1,1]:
+        pin=socket+X*s*.072
+        cyl(pin,pin-Y*.019,.022,GUN,n=10)
+        cyl(pin-Y*.019,pin-Y*.021,.016,BLACK,n=10)
+        box(pin-Y*.021,(.016,.003,.003),WHITE)
+        box(socket+X*s*.022-Y*.008,(.023,.005,.009),GUN)
+        box(socket+X*s*.022-Y*.011,(.019,.003,.006),GAP)
+    for s in [-1,1]:
+        mat=P(s*abs(C['seat'][0]),hip-.524,floor-.001)
+        # Raised longitudinal ribs and a stitched hem sit below the shoe
+        # soles. Seat guides remain visible behind the mat.
+        box(mat,(.343,.599,.009),BLACK,bevel=.003)
+        for i in range(-6,7):
+            box(mat+X*(.022*i)+Y*.027+Z*.006,(.009,.446,.004),SEAT)
+        for i in [-1,1]:
+            box(mat+X*.156*i+Z*.006,(.004,.576,.004),BOLSTER)
+        box(mat-Y*.272+Z*.006,(.311,.005,.005),BOLSTER)
+    selector=centre+Y*.341
+    box(selector+Z*.014,(.179,.194,.024),GUN,bevel=.011)
+    box(selector+Z*.026,(.098,.149,.004),GAP)
+    lathe(selector,Z,[(.028,.044),(.032,.045),(.047,.039),(.052,.039),(.063,.029),(.08,.026)],SEAT,n=12)
+    for j in range(4):
+        p=selector+X*.063+Y*(.055-.034*j)+Z*.028
+        box(p,(.027,.022,.005),BLACK)
+        box(p+Z*.003,(.017,.003,.002),accent if j==0 else WHITE)
+    for s in [-1,1]:
+        box(centre+X*.089*s+Y*.063+Z*.029,(.007,.231,.006),GUN)
+
 def cockpit():
     if LOW:return
     sx,sy,sz=C['seat'];seat=P(sx,L/2+sz,sy)
     centre=seat-X*sx
+    # Keep all upholstered surfaces in the same material pass. Colour,
+    # ribs and contrasting seams vary between the three interiors.
+    woven=lambda h:colour(h,'Weave')
+    cloth=woven('212937' if van else '1b2130' if sport else '2e3540')
+    insert=woven('3e4854' if van else '343944' if sport else '515c68')
+    cord=woven('269595' if van else 'bd343b' if sport else 'd89830')
     # The driver and passenger use the same authored human attachment frame.
     for s in (-1,1):
         hip=centre+X*(s*abs(sx))
         h=hip-Z*.096
-        box(h+Y*.073-Z*.059,(.471,.506,.117),SEAT,bevel=.040)
-        box(h+Y*.073-Z*.014,(.302,.486,.035),BOLSTER,bevel=.015)
+        box(h+Y*.073-Z*.059,(.471,.506,.117),cloth,bevel=.040)
+        box(h+Y*.073-Z*.014,(.302,.486,.035),insert,bevel=.015)
         for k in (-1,1):
-            oval(h+Y*.068+X*.191*k,.059,.24,.058,SEAT,n=14,h=7,p=.65)
-            tube([h+X*.159*k+Y*t+Z*.029 for t in lin(-.116,.291,5)],.0033,TEAL if van else INOX,n=5)
+            pad=h+Y*.068+X*.191*k
+            cover=(.059,.058,.24)
+            oval(pad,*cover,cloth,n=12,h=8,p=.65,axes=(X,-Z,Y))
+            tape=[upholstery(pad,cover,(X,-Z,Y),.65,pi*(9-k)/6,b) for b in lin(-pi*.4999,pi*.4999,8)[1:-1]]
+            tube(tape,.0034,cord,n=5)
         tilt=radians(14)
         up=Z*cos(tilt)-Y*sin(tilt);fw=Y*cos(tilt)+Z*sin(tilt)
         axes=(X,fw,up)
         c=h-Y*.191+up*.295
-        box(c,(.452,.143,.581),SEAT,axes=axes,bevel=.065)
-        box(c+fw*.064,(.316,.049,.542),BOLSTER,axes=axes,bevel=.021)
+        oval(c,.226,.073,.295,cloth,n=12,h=7,p=.427,axes=axes)
+        box(c+fw*.064,(.316,.049,.542),insert,axes=axes,bevel=.021)
         for k in (-1,1):
-            box(c+X*k*.176+fw*.068,(.079,.11,.48),SEAT,axes=axes,bevel=.037)
-            tube([c+X*k*.148+fw*.109+up*u for u in [-.208,0,.182]],.004,TEAL if van else INOX,n=5)
+            oval(c+X*k*.177+fw*.068,.042,.057,.246,cloth,axes=axes,n=12,h=8,p=.59)
+            pad=c+X*k*.177+fw*.068
+            tape=[upholstery(pad,(.042,.057,.246),axes,.59,pi*(3+k)/6,b) for b in lin(-pi*.4999,pi*.4999,8)[1:-1]]
+            tube(tape,.0036,cord,n=5)
+        # Quilted channels cross the cushions and backrests. The van
+        # uses wide ribs, while the coupé has narrower transverse panels.
+        for k in range(5 if sport else 4):
+            v=(k-2 if sport else k-1.5)*(.073 if sport else .092)
+            line=[-1,-.87,0,.87,1]
+            grid([[c+X*(u*.142)+fw*(.0885+.006*(1-abs(a))*(1-u*u*.64))+up*(v+.033*a) for u in line] for a in [-1,-.54,0,.54,1]],insert,fw)
+            grid([[h+X*(u*.139)+Z*(.0035+.006*(1-abs(a))*(1-u*u*.63))+Y*(v+.033*a+.074) for u in line] for a in [-1,0,1]],insert,Z)
         head=hip-Y*.349+Z*.596
         for k in (-1,1):cyl(head+X*.068*k-Z*.152,head+X*.068*k,.009,INOX,n=8)
-        box(head,(.275,.144,.186),SEAT,axes=axes,bevel=.064)
+        oval(head,.138,.073,.096,cloth,axes=axes,n=20,h=10,p=.514)
+        tape=[upholstery(head,(.138,.073,.096),axes,.514,a,pi*.4999*.4) for a in lin(0,pi,10)[1:-1]]
+        tube(tape,.00235,cord,n=5)
+        # Pillar mounted belt cassette, flat webbing and sliding tongue.
+        mount=upper(d1,.66,s,-.073)
+        lower=flank(d1,base+.172,s,-.132)
+        waist=flank(d1,belt(d1)-.028,s,-.135)
+        beam(mount+Z*.063,waist,.085,.035,SEAT,up=X)
+        for a,b in [(mount,waist),(waist,lower)]:
+            beam(a-X*.016*s,b-X*.016*s,.045,.004,woven('12181e'),up=X)
+        box(mount-X*.022*s,(.052,.073,.076),SEAT,bevel=.011)
+        tongue=waist*.74+mount*.26-X*.026*s
+        box(tongue,(.023,.071,.035),BLACK)
+        box(tongue+Y*.043,(.006,.038,.026),INOX)
+        box(tongue+Y*.049-X*.004*s,(.003,.013,.012),GAP)
         # Seat belt clasp.
         box(hip-X*s*.254+Z*.014,(.027,.057,.082),BLACK,bevel=.007)
         box(hip-X*s*.254+Z*.059,(.025,.043,.013),REFLECT,bevel=.004)
@@ -1248,9 +1353,14 @@ def cockpit():
         # Low bench and three independently upholstered rear supports.
         cr=P(0,ax[1]-.450,.469 if hatch else .448)
         box(cr,(W-.434,.442,.125),DARK,bevel=.046)
-        box(cr-Y*.272+Z*.222,(W-.412,.15,.506),SEAT,bevel=.063)
+        box(cr-Y*.272+Z*.222,(W-.412,.15,.506),cloth,bevel=.063)
         for x in [-.423,0,.423]:
-            box(cr-Y*.284+Z*.542+X*x,(.257,.124,.165),SEAT,bevel=.041)
+            oval(cr-Y*.284+Z*.542+X*x,.129,.064,.083,cloth,n=16,h=8,p=.55)
+        for s in [-1,1]:
+            # Close the gap beside the rear bench over the tyre.
+            q0=ax[1]-.255
+            box(P((W*.5-.21)*s,q0,.502),(.191,.542,.589),cloth,bevel=.053)
+            box(cr+X*s*.372+Z*.065,(.323,.376,.041),insert,bevel=.018)
         box(P(0,(ax[1]+L-.12)/2,belt(L-.32)-.052),(W-.324,L-ax[1]-.160,.061),DARK,bevel=.012)
     else:
         box(P(0,d1+.128,1.101),(W-.252,.08,1.584),DARK,bevel=.024)
@@ -1286,6 +1396,7 @@ def cockpit():
     # The column and turn-signal stalks stay on the chassis.
     base_axes=(X,axdir,topdir)
     accent=AQUA if van else colour('e83742') if sport else colour('ffbb36')
+    footwell(centre,dash,accent)
     def rim(t,r=.176):
         return sc+(X*cos(t)+topdir*sin(t))*r
     tube([rim(t) for t in lin(0,TAU,64)[:-1]],.0175,BLACK,obj,n=12,closed=True)

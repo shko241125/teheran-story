@@ -165,8 +165,8 @@ input[type=range]{width:clamp(100px,17vw,187px);height:37px;margin:0;accent-colo
 .swatch:hover,.swatch.chosen{background:var(--paint);border-color:white;box-shadow:0 0 0 2px var(--lime)}
 .colors small{width:65px;text-align:center;white-space:nowrap}
 .gallery{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:var(--top) var(--right) var(--base) var(--left);background:#091520e8}
-.gallery img{max-width:100%;max-height:calc(100% - 146px);object-fit:contain;border-radius:15px}
-.gallery .actions{justify-content:center}
+.gallery img{min-height:0;max-width:100%;max-height:calc(100% - 146px);object-fit:contain;border-radius:15px}
+.gallery .actions{flex-shrink:0;justify-content:center}
 @media(max-width:1000px),(max-height:620px){
  :root{--left:max(16px,var(--safe-l));--right:max(16px,var(--safe-r));--top:max(13px,var(--safe-t));--base:max(12px,var(--safe-b))}
  .desk-top{margin-bottom:8px}
@@ -237,6 +237,10 @@ input[type=range]{width:clamp(100px,17vw,187px);height:37px;margin:0;accent-colo
  .range input{width:48vw}
  .studio-tools{flex-direction:column;width:max-content}
  .studio-hd h3{font-size:18px}
+ .gallery .actions{gap:6px}
+ .gallery .actions:last-child{display:grid;grid-template-columns:repeat(3,1fr)}
+ .gallery .actions button{padding:0 10px;font-size:13px;min-height:39px}
+ .gallery .actions h3{font-size:17px}
  .studio-hd .square{height:38px;width:38px}
  .swatch{width:26px;height:26px}
  .colors{gap:6px}
@@ -272,6 +276,7 @@ input[type=range]{width:clamp(100px,17vw,187px);height:37px;margin:0;accent-colo
  .studio-hd small{font-size:12px}
  .colors>button{width:24px;height:24px}
  .gallery{gap:10px}
+ .gallery .actions:last-child{display:flex;flex-wrap:nowrap}
  .gallery img{max-height:calc(100% - 103px)}
  .brief,.job-grid{grid-template-columns:1fr 1fr}
  .garage-grid{grid-template-columns:1fr 1fr 1fr}
@@ -322,3 +327,16 @@ input[type=range]{width:clamp(100px,17vw,187px);height:37px;margin:0;accent-colo
 #lens button:focus-visible{outline:3px solid var(--mint);outline-offset:1px}
 #menu .album{padding:20px;margin:20px 0 0;display:grid;gap:10px}
 #menu .album .actions{flex-wrap:wrap;gap:10px}
+
+.seat-controls{position:absolute;display:flex;align-items:center;flex-wrap:wrap;gap:8px;top:calc(var(--top) + 89px);left:var(--left);max-width:calc(100vw - var(--left) - var(--right) - 56px)}
+.seat-controls>div:not([hidden]){display:flex;align-items:center;gap:5px}
+.seat-controls button{background:#091924ea}
+.seat-controls button.chosen{background:var(--lime);color:var(--abyss)}
+@media(max-width:840px),(max-height:550px){
+ .seat-controls{top:calc(var(--top) + 69px);gap:6px}
+ .seat-controls button{font-size:13px;padding:0 9px;min-height:37px}
+ .seat-controls button.square{width:37px;height:37px}
+}
+@media(max-height:400px){
+ .seat-controls{top:calc(var(--top) + 59px)}
+}

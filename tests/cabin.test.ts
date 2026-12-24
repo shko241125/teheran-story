@@ -74,3 +74,29 @@ test('both wrists follow the tilted wheel at full lock, with no cumulative drift
   }
  }
 })
+
+import {Seatbelt} from '../src/view/restraint'
+import endpoints from '../src/view/restraint.json'
+
+test('fitted 48 mm shoulder and lap straps move to the correct seat, retain their width and unbuckle on exit',()=>{
+ const b=new Seatbelt()
+ const row=16
+ for(let i=0;i<3;i++){
+  const parent=new T.Group()
+  b.buckle(parent,i,true)
+  assert.equal(b.parent,parent)
+  assert.deepEqual(b.position.toArray(),Array.from(CARS[i].seat))
+  const g=b.geometry,p=g.getAttribute('position'),normal=g.getAttribute('normal')
+  const at=(j:number)=>new T.Vector3().fromBufferAttribute(p,j)
+  const mid=(j:number)=>at(j).lerp(at(j+row-1),.5)
+  assert.ok(mid(0).distanceTo(new T.Vector3().fromArray(endpoints.upper[i]).multiplyScalar(.001))<.001)
+  const latch=mid(endpoints.sash.length*4*row)
+  assert.ok(latch.distanceTo(new T.Vector3(.254,.059,0))<.001)
+  for(let j=0;j<p.count;j+=row){
+   assert.ok(Math.abs(at(j).distanceTo(at(j+row-1))-.048)<.00001)
+   assert.ok(new T.Vector3().fromBufferAttribute(normal,j).length()>.9999)
+  }
+  b.buckle(parent,i,false)
+  assert(!b.visible)
+ }
+})

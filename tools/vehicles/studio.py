@@ -46,6 +46,29 @@ if args.driver:
     bpy.data.objects['Backpack'].hide_render=True
     rig.location+=hip-V((0,0,.932))
     scene.frame_set(3)
+    # Created by tools/vehicles/belt.ts from the shipped seat and torso
+    # coordinates. Keep every clip aligned with the interactive game.
+    belt=args.file.parent/'seatbelt.json'
+    if belt.exists():
+        import json
+        data=json.loads(belt.read_text())[k]
+        woven=bpy.data.meshes.new('Webbing')
+        woven.from_pydata(data['points'],[],[f[:3] for f in data['faces']])
+        mesh=linked(woven,'Three point belt',hip)
+        shades={}
+        for face,poly in zip(data['faces'],woven.polygons):
+            key=tuple(face[3])
+            if key not in shades:
+                mat=bpy.data.materials.new('Webbing '+str(len(shades)))
+                mat.use_nodes=True
+                shader=mat.node_tree.nodes.get('Principled BSDF')
+                shader.inputs['Base Color'].default_value=(*key,1)
+                shader.inputs['Roughness'].default_value=.89
+                shades[key]=len(shades)
+                mesh.data.materials.append(mat)
+            poly.material_index=shades[key]
+            poly.use_smooth=True
+        woven.update()
 if args.lineup:
     if args.file.name!='hatch.glb':raise ValueError('Use the uncompressed hatch.glb as the starting file.')
     dirs=[('hatch',(-.04,-1.61,0),-30),('sport',(-4.38,1.63,0),212),('van',(4.31,1.94,0),146)]
@@ -92,10 +115,14 @@ def area(loc,target,size,shape=(1.,1.,1.),power=300):
     a=bpy.data.lights.new('Studio panel','AREA');a.shape='RECTANGLE';a.color=shape
     a.energy=power*(.8 if args.lineup else 1);a.size=size[0];a.size_y=size[1]
     ob=linked(a,'panel',loc);aim(ob,target)
+    return ob
 area((-4.2,2.4,5.9),(0,0,.8),(4.4,3.1),(1,.93,.81),720)
 area((4,.1,3.8),(0,0,1),(2.3,5.7),(.73,.86,1.),460)
 area((-1,-4,3.6),(0,0,.8),(5.,1.9),(1,.96,.86),320)
 area((0,.5,6.4),(0,0,0),(1.1,4.2),(1,.99,.94),300)
+# Fill the otherwise unlit passenger compartment only on close-ups.
+side_fill=area(hip+V((-1.31,.036,.66)),hip+V((0,.1,.26)),(.84,.67),(1,.91,.82),38)
+roof_fill=area(hip+V((.23,.34,.696)),hip+V((0,.23,.31)),(.37,.25),(.82,.91,1.),5.6)
 if args.lineup:
     area((-5.9,-.7,4.5),(-3.5,1,.9),(2.1,5.8),(.68,.79,1),390)
     area((6.3,-.1,5.2),(3,1.5,.8),(2.2,5.9),(1,.89,.73),500)
@@ -129,6 +156,8 @@ pose={
     'bird':((-4.3,3.65,5.05),(0,0,.652),51)}
 shots=[]
 for v in args.views:
+    side_fill.hide_render=v not in ('cab','hands')
+    roof_fill.hide_render=v not in ('cab','hands')
     left=bpy.data.objects.get('door_L')
     if left:
         left.rotation_mode='XYZ'

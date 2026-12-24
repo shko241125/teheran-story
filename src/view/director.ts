@@ -67,7 +67,7 @@ class Goals {
    }
   })
   this.frame.visible=false
-  this.target.visible=!!t&&dist(g.player,t)<160&&!(g.walking&&dist(g.player,t)<1.85)
+  this.target.visible=!!t&&!g.receiver&&dist(g.player,t)<160&&!(g.walking&&dist(g.player,t)<1.85)
   if(t){
    const y=g.city.surface(t.x,t.z)
    this.target.position.set(t.x,y+.065,t.z)

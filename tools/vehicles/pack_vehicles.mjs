@@ -35,7 +35,7 @@ const manifest={
     source:'https://github.com/notofonts/noto-cjk',format:'Embedded original raster artwork, no font files.'},
   materials:{Paint:'body tint',Trim:'fixed vertex colors',Alloy:'machined metal and wheels',
     Brake:'rear stop circuit',Lamp:'front daytime lights',Window:'tinted glass',
-    Obsidian:'gloss black glass and roof',Graphics:'original signage and plate atlas',Rubber:'tyres'},
+    Obsidian:'gloss black glass and roof',Graphics:'original signage and plate atlas',Rubber:'tyres',Weave:'seats, safety belts and piping'},
   vehicles:{}
 };
 const round=a=>a.map(x=>Math.round(x*1e6)/1e6||0);
@@ -65,7 +65,7 @@ for(const model of ['hatch','sport','van']){
         if(mat!=='Graphics')p.setAttribute('TEXCOORD_0',null);
         const tint=p.getAttribute('COLOR_0');
         if(tint){
-          if(!low && !['Trim','Rubber','Alloy'].includes(mat)){
+          if(!low && !['Trim','Rubber','Alloy','Weave'].includes(mat)){
             p.setAttribute('COLOR_0',null);
           }else if(!seen.has(tint)){
             // glTF color channels are linear. Preserve dark paint accents.
@@ -105,7 +105,7 @@ for(const model of ['hatch','sport','van']){
         assert.deepEqual(wheel.listChildren().map(n=>n.getName()),['caliper_'+corner]);
         assert.deepEqual(actualNodes['caliper_'+corner],[0,0,0]);
       }
-      for(const mat of ['Brake','Lamp','Graphics','Window'])assert.ok(active.includes(mat),id+' '+mat);
+      for(const mat of ['Brake','Lamp','Graphics','Window','Weave'])assert.ok(active.includes(mat),id+' '+mat);
       assert.deepEqual(r.listExtensionsRequired().map(x=>x.extensionName),['EXT_meshopt_compression']);
     }
     let tris=0,draws=0,bodyHalfWidth=0;
@@ -115,6 +115,12 @@ for(const model of ['hatch','sport','van']){
       assert.deepEqual(node.getRotation(),[0,0,0,1]);
       for(const p of node.getMesh()?.listPrimitives()||[]){
         const pos=p.getAttribute('POSITION').getArray(),n=p.getAttribute('NORMAL').getArray();
+        if(p.getMaterial().getName()==='Weave'){
+          const colors=p.getAttribute('COLOR_0');
+          assert.ok(colors&&colors.getCount()===pos.length/3,id+' cloth colours');
+          const array=colors.getArray();
+          assert.ok(array.some(v=>v!==array[0]),id+' upholstery variation');
+        }
         const t=node.getWorldTranslation();draws++;tris+=p.getIndices().getCount()/3;
         for(let i=0;i<pos.length;i++){
           assert.ok(Number.isFinite(pos[i])&&Number.isFinite(n[i]));

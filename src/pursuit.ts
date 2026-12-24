@@ -1,10 +1,11 @@
 import type {City} from './city'
+import {readTime} from './reply'
 import {CARS} from './drive'
 import {carOverlap,type TrafficCar} from './traffic'
 import {type Pose,type Point,clamp,dist,lerp,wrap,yawTo,smooth} from './math'
 
 export const SCAN_HALF_ANGLE=.445
-export type ChaseResult='running'|'speed'|'corner'|'caught'
+export type ChaseResult='running'|'speed'|'corner'|'reply'|'caught'
 /** The automated recovery vehicle follows the last observed road trajectory.
  * It has its own acceleration and turning limit, and can lose visual contact. */
 export class Pursuit implements Pose{
@@ -16,13 +17,13 @@ export class Pursuit implements Pose{
  lastBreak=-100;location:Point={x:0,z:0}
  lastYaw=0;lastCorner=0;wait=0
  sensorYaw=0;reacquire=0
- backup=false;authorization=0
+ backup=false;authorization=0;acknowledge=0
  heat=0;cooling=0
  peak=0;spent=false
  get remaining(){return this.breaks===1?Math.max(0,22-(this.time-this.lastBreak)):0}
  trail:Pose[]=[]
  start(hero:Pose & {speed:number},city:City,others:readonly TrafficCar[]=[],backup=false){
-  this.backup=backup;this.authorization=0;this.heat=0;this.cooling=0;this.peak=0;this.spent=false
+  this.backup=backup;this.authorization=0;this.acknowledge=0;this.heat=0;this.cooling=0;this.peak=0;this.spent=false
   this.active=true;this.time=0;this.alert=0;this.escape=0;this.breaks=0;this.hidden=0
   this.lastBreak=-100;this.inSight=true;this.lastCorner=0;this.wait=0
   // Look for a usable merge slot in the traffic stream. A car that is
@@ -41,6 +42,7 @@ export class Pursuit implements Pose{
  }
  step(hero:Pose & {speed:number;kind?:number},city:City,dt:number,attempts:number,others:readonly TrafficCar[]=[],preferCorners=false):ChaseResult{
   if(!this.active)return 'running'
+  this.acknowledge=Math.max(0,this.acknowledge-dt)
   this.time+=dt;this.authorization=Math.max(0,this.authorization-dt)
   const p=this.trail[this.trail.length-1]
   if(!p||dist(p,hero)>1.1)this.trail.push({x:hero.x,z:hero.z,yaw:hero.yaw})
@@ -90,10 +92,10 @@ export class Pursuit implements Pose{
   // Optical range falls off gradually. A clean view at 12 m is useful
   // to the scanner but takes longer than a stopped bumper-to-bumper read.
   const scan=smooth(16.5,7.35,this.gap)
-  if(!this.authorization&&scan>0&&this.inSight&&this.time>3.3)this.alert+=dt*scan
+  if(!this.authorization&&!this.acknowledge&&scan>0&&this.inSight&&this.time>3.3)this.alert+=dt*scan
   else this.alert=Math.max(0,this.alert-dt*1.7)
-  this.peak=Math.max(this.peak,Math.min(1,this.alert/(2.35+.3*difficulty)))
-  if(this.alert>2.35+.3*difficulty){
+  this.peak=Math.max(this.peak,Math.min(1,this.alert/readTime(difficulty)))
+  if(this.alert>readTime(difficulty)){
    if(!this.backup)return 'caught'
    // A complete set of authenticated transmissions buys a single delay.
    // The pursuer has to stop and re-read its stale recovery order.
@@ -121,6 +123,7 @@ export class Pursuit implements Pose{
   }
   const delta=wrap(yawTo(this,aim)-this.yaw)
   const side=Math.abs(this.z-city.center(this.x))>18.6
+  const previousYaw=this.yaw
   const maxTurn=clamp(17.1/Math.max(5,this.speed),.82,2.3)
   this.yaw=wrap(this.yaw+clamp(delta,-maxTurn*dt,maxTurn*dt))
   // A brief charge closes the starting gap. A power-limited scanner
@@ -137,6 +140,7 @@ export class Pursuit implements Pose{
   const threshold=merging?Math.max(5.55,Math.abs(hero.speed)+excess):top
   let target=Math.min(top,threshold)-difficulty*(side?.8:1.6)
   if(!this.inSight)target=Math.min(target,8.3)
+  if(this.acknowledge)target=Math.min(target,13.75)
   target*=clamp(1-Math.abs(delta)*.43,.25,1)
   const spacing=.5*(CARS[hero.kind??0].l+CARS[this.kind].l)+.46
   if(this.inSight&&this.gap<11)target=Math.min(target,Math.max(0,hero.speed)+(this.gap-spacing)*.71)
@@ -148,8 +152,11 @@ export class Pursuit implements Pose{
   // moving vehicle instead of cutting through its tail.
   for(const v of others){
    if(Math.abs(x-v.x)>9.1||Math.abs(z-v.z)>9.1)continue
-   const ahead=(x-v.x)*Math.sin(this.yaw)+(z-v.z)*Math.cos(this.yaw)
-   if(ahead>0&&carOverlap({x,z,yaw:this.yaw},this.kind,v,v.kind)){
+   const margin=carOverlap({x,z,yaw:this.yaw},this.kind,v,v.kind,.19)
+   if(margin&&margin.gap>(carOverlap(this,this.kind,v,v.kind,.19)?.gap??0)){
+    // Changing yaw can push a corner into the next lane even if the
+    // centre stays put. Reject both components of a blocked step.
+    this.yaw=previousYaw
     this.speed=Math.min(this.speed,Math.max(0,v.speed*.82))
     return 'running'
    }

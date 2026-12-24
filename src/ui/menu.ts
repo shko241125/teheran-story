@@ -52,8 +52,12 @@ export class Menu {
     e.preventDefault()
     this.act('hold');return
    }
+   if(this.open&&this.page==='inspect'&&!this.galleryOpen&&this.studio?.seated&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    const dir=['ArrowLeft','ArrowUp','ArrowRight'].indexOf(e.code)
+    if(dir>=0){e.preventDefault();if(!e.repeat)this.act('turn-'+dir);return}
+   }
    if(this.open&&e.code==='Tab'){
-    const focus=[...root.querySelectorAll<HTMLElement>('button:not(:disabled),input,a[href]')].filter(el=>!el.hidden)
+    const focus=[...root.querySelectorAll<HTMLElement>('button:not(:disabled),input,a[href]')].filter(el=>!el.closest('[hidden]'))
     if(!focus.length)return
     const active=document.activeElement,x=focus.indexOf(active as HTMLElement)
     if(e.shiftKey&&x<=0){e.preventDefault();focus.at(-1)?.focus()}
@@ -78,6 +82,10 @@ export class Menu {
   if(this.screening){
    if(key==='pause'||key==='use')this.act('skip')
    return
+  }
+  if(this.open&&this.page==='inspect'&&this.stage<3&&!this.galleryOpen){
+   if(key==='camera'){this.act('cabin');return}
+   if(key==='enter'){this.act('seat');return}
   }
   if(key==='pause'){
    if(!this.open)this.show('story')
@@ -189,15 +197,21 @@ export class Menu {
    if(op==='quality')this.hud.director.district.detail(index)
    this.show('settings');return
   }
-  if(op==='sound'||op==='music'||op==='reduced'||op==='assist'||op==='ghost'){
+  if(op==='sound'||op==='music'||op==='reduced'||op==='assist'||op==='signals'||op==='ghost'){
    const scroll=this.root.querySelector('.page')?.scrollTop||0
    s[op]=!s[op];this.audio.gesture();this.audio.sync(true)
    this.show('settings')
    this.root.querySelector('.page')!.scrollTop=scroll
    return
   }
+  if(op==='crew'&&g.state.badges.includes('pair')){
+   s.crewVan=!s.crewVan;g.save()
+   if(s.crewVan){this.stage=2;this.show('inspect')}
+   else this.show('garage')
+   return
+  }
   if(op==='inspect'){this.stage=index;this.show('inspect');return}
-  if(op==='side'||op==='avenue'){g.state.choice=op;this.show('failed');return}
+  if(op==='side'||op==='avenue'||op==='reply'){g.state.choice=op;this.show('failed');return}
   if(this.page==='inspect'){this.inspectAction(op,index);return}
   switch(op){
    case 'reset':case 'retry':g.reset();break
@@ -216,26 +230,41 @@ export class Menu {
  }
  private inspectAction(op:string,index:number){
   const view=this.studio!,g=this.g
+  if(op==='gallery'||op==='angle'){
+   this.galleryOpen=true
+   this.root.innerHTML=gallery(this.stage,index||0,g.state.settings.crewVan)
+   return
+  }
   const toggle=(act:string,on:boolean,name?:string)=>{
    const btn=this.root.querySelector<HTMLButtonElement>('[data-act="'+act+'"]')!
    btn.classList.toggle('chosen',on)
    if(name)btn.querySelector('span')!.textContent=name
   }
+  const tools=this.root.querySelector<HTMLElement>('.seat-controls>div')
+  const pilot=()=>{
+   toggle('seat',view.seated,view.seated?'이솔 하차':'이솔 탑승')
+   if(tools)tools.hidden=!view.seated
+   for(let i=0;i<3;i++)toggle('turn-'+i,view.steering===i-1)
+   toggle('cabin',view.cabin,view.cabin?'외관 보기':view.seated?'조수석 보기':'실내 보기')
+   toggle('spin',view.spin)
+  }
+  if(op==='seat'&&tools){view.passenger();pilot()}
+  if(op==='turn'&&tools){view.aim(index-1);pilot()}
   if(op==='doors'){view.doors=!view.doors;toggle(op,view.doors,view.doors?'문 닫기':'문 열기')}
-  if(op==='cabin'){view.interior();toggle(op,view.cabin,view.cabin?'외관 보기':'실내 보기');toggle('spin',view.spin)}
+  if(op==='cabin'){view.interior();if(tools)pilot()}
   if(op==='in'||op==='out')view.adjustZoom(op==='in'?1.24:.81)
   if(op==='spin'){view.spin=!view.spin;toggle(op,view.spin)}
   if(op==='pose'){
    const list=['Idle','Walk','Run','Repair']
    view.animate(list[index]);list.forEach((_,i)=>toggle('pose-'+i,index===i))
   }
+  if(op==='standard'&&this.stage===2){
+   g.state.settings.crewVan=false;g.save();this.show('inspect');return
+  }
   if(op==='paint'){
    g.state.settings.paints[this.stage]=index;g.save()
    this.root.querySelector('.colors small')!.textContent=colors[index].name
    colors.forEach((_,i)=>toggle('paint-'+i,i===index))
-  }
-  if(op==='gallery'||op==='angle'){
-   this.galleryOpen=true;this.root.innerHTML=gallery(this.stage,index||0)
   }
   if(op==='return')this.show('inspect')
  }

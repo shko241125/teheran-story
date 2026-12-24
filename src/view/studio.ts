@@ -2,6 +2,10 @@ import * as T from 'three'
 import {clamp,ease,lerp,PI,TAU} from '../math'
 import {CARS} from '../drive'
 import type {Game} from '../game'
+import {Recovery} from './recovery'
+import {ExhibitPanels} from './dashboard'
+import {DriverGrip} from './grip'
+import {Seatbelt} from './restraint'
 import {ActorView,CarView,mats} from './assets'
 import type {District} from './environment'
 import {Draw,lambert} from './mesh'
@@ -26,11 +30,43 @@ function lightRoom(){
  return grid
 }
 
+type Exhibit=Pick<Studio,'subject'|'horizontal'|'elevation'|'seated'|'zoom'|'cabin'>
+export function studioProjection(camera:T.PerspectiveCamera,aspect:number,state:Exhibit){
+  const driver=state.subject===3,info=CARS[state.subject]
+  const h=state.horizontal,v=state.elevation
+  camera.aspect=aspect
+  const portrait=clamp((1.24-aspect)/.79,0,1)
+  const wide=state.seated?portrait*36:0
+  const wanted=(driver?3.79:info.l*1.285)*(driver?Math.max(1,.62/aspect):Math.max(1,1.82/aspect))/state.zoom
+  // The showroom walls are only eight metres from the turntable. For
+  // tall screens keep the lens *inside* and widen its vertical angle.
+  const r=Math.min(7.33,wanted)
+  const framing=360/PI*Math.atan(Math.tan(39*PI/360)*wanted/r)
+  camera.fov=state.cabin?clamp((68+wide)/state.zoom,33,116):framing
+  camera.updateProjectionMatrix()
+  if(state.cabin){
+   const [x,y,z]=info.seat
+   if(state.seated)camera.position.set(-x-.041+portrait*.162,y+.617,z-.17-portrait*.054)
+   else camera.position.set(x+.155,y+.685,z-.018)
+   camera.rotation.set(-v,state.seated?h+portrait*.164:h,0,'YXZ')
+  }else{
+   const y=driver?.91+clamp((state.zoom-1)*.43,0,.66):info.h*.49
+   camera.position.set(Math.sin(h)*Math.cos(v)*r,Math.sin(v)*r+y,Math.cos(h)*Math.cos(v)*r)
+   camera.lookAt(0,y,0)
+  }
+}
+
 export class Studio {
  scene=new T.Scene()
  camera=new T.PerspectiveCamera(38,1,.025,88)
- cars=CARS.map((_,i)=>new CarView(i))
+ private clock=0
+ cars=CARS.map((_,i)=>i===2?new Recovery(true):new CarView(i))
  actor=new ActorView('isol')
+ private readonly belt=new Seatbelt()
+ private readonly grip=new DriverGrip(this.actor)
+ private readonly wheelAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
+ seated=false
+ steering=0
  subject=0
  spin=true
  horizontal=-2.43
@@ -39,6 +75,7 @@ export class Studio {
  focus=0
  doors=false
  cabin=false
+ private readonly panels=new ExhibitPanels()
  private open=0
  private points=new Map<number,[number,number]>()
  constructor(readonly view:District,readonly game:Game){
@@ -79,6 +116,10 @@ export class Studio {
   this.actor.root.position.y=.012;scene.add(this.actor.root)
  }
  select(index:number){
+  this.grip.restore()
+  this.seated=false;this.steering=0;this.belt.visible=false
+  this.scene.add(this.actor.root)
+  this.actor.root.position.set(0,.012,0);this.actor.root.rotation.set(0,0,0)
   this.subject=index
   this.actor.root.visible=index===3
   this.cars.forEach((car,i)=>car.root.visible=i===index)
@@ -86,7 +127,8 @@ export class Studio {
   this.spin=!this.game.state.settings.reduced
   this.horizontal=index===3?-2.94:-2.43;this.elevation=index===3?.1:.27
   this.zoom=1;this.focus=0
-  this.actor.play('Idle')
+  this.actor.play('Idle',1,0)
+  if(index<3)this.turn(this.cars[index],0)
  }
  animate(name:string){this.actor.play(name)}
  control(area:HTMLElement){
@@ -113,34 +155,59 @@ export class Studio {
   area.addEventListener('wheel',e=>{e.preventDefault();this.adjustZoom(Math.exp(-e.deltaY*.0014))},{passive:false})
  }
  adjustZoom(factor:number){this.zoom=clamp(this.zoom*factor,.73,this.subject===3?4.6:2.33)}
- interior(){
-  this.cabin=!this.cabin;this.horizontal=this.cabin?-.31:-2.43;this.elevation=this.cabin?.18:.27
+ private turn(car:CarView,v:number){
+  car.angle=v*.916
+  car.steering.quaternion.setFromAxisAngle(this.wheelAxis,car.angle)
+  for(let j=0;j<2;j++)car.wheels[j].rotation.y=-v*(.5+v*(j?.05:-.05))
+ }
+ passenger(){
+  const car=this.cars[this.subject]
+  if(!car)return
+  this.grip.restore()
+  this.seated=!this.seated;this.steering=0;this.spin=false
+  this.actor.root.visible=this.seated
+  this.belt.buckle(car.root,this.subject,this.seated)
+  if(this.seated)this.actor.setDriver(car)
+  else{
+   this.actor.play('Idle',1,0);this.turn(car,0)
+  }
+  this.composition()
+ }
+ aim(dir:number){
+  if(!this.seated)return
+  this.steering=dir===this.steering?0:dir
+ }
+ private composition(){
   this.zoom=1;this.spin=false
+  this.horizontal=this.cabin?this.seated?1.355:-.31:this.seated?-1.167:-2.43
+  this.elevation=this.cabin?this.seated?.218:.39:this.seated?.155:.27
+  if(!this.cabin&&this.seated)this.zoom=1.198
+ }
+ interior(){
+  this.cabin=!this.cabin
+  this.composition()
  }
  frame(dt:number){
   const {subject:i,camera,scene}=this
-  const driver=i===3,car=this.cars[i],info=CARS[i],aspect=innerWidth/innerHeight
+  const driver=i===3,car=this.cars[i],aspect=innerWidth/innerHeight
   if(this.spin)this.horizontal+=dt*.238
-  const h=this.horizontal,v=this.elevation
-  camera.aspect=aspect
-  camera.fov=this.cabin?clamp(68/this.zoom,33,84):39
-  camera.updateProjectionMatrix()
+  studioProjection(camera,aspect,this)
   if(driver)this.actor.mixer.update(dt)
   else{
+   this.clock+=dt
+   if(this.seated){
+    this.grip.restore()
+    this.actor.mixer.update(dt)
+    const smooth=this.game.state.settings.reduced?1:ease(8.8,dt)
+    this.turn(car,lerp(car.angle/.916,this.steering,smooth))
+    this.grip.pose(car)
+   }
+   if(car instanceof Recovery)car.outfit(this.game,this.clock)
    car.color(this.game.state.settings.paints[i])
+   this.panels.show(car,this.game)
    this.open=lerp(this.open,this.doors?1:0,ease(6,dt))
    if(car.door)car.door.rotation.y=-1.082*this.open
    if(car.rightDoor)car.rightDoor.rotation.y=1.082*this.open
-  }
-  if(this.cabin){
-   const [x,y,z]=info.seat
-   camera.position.set(x+.155,y+.685,z-.018)
-   camera.rotation.set(-v,h,0,'YXZ')
-  }else{
-   const r=(driver?3.79:info.l*1.285)*(driver?Math.max(1,.62/aspect):Math.max(1,1.82/aspect))/this.zoom
-   const y=driver?.91+clamp((this.zoom-1)*.43,0,.66):info.h*.49
-   camera.position.set(Math.sin(h)*Math.cos(v)*r,Math.sin(v)*r+y,Math.cos(h)*Math.cos(v)*r)
-   camera.lookAt(0,y,0)
   }
   this.view.renderer.render(scene,camera)
  }

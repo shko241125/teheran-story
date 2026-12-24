@@ -2,28 +2,32 @@ import {lensPose,type FramePose} from './lens'
 import {readPace,type PaceRecord} from './trial'
 import {restoreMessages,type Dispatch} from './radio'
 import {type Pose,wrap,type Point} from './math'
+import {readConvoy,type ConvoySave} from './escort'
+import {parseRoute,stations,type RouteChoice} from './reply'
 export type GameMode='story'|'roam'
-export type RouteChoice='avenue'|'side'
-export type Settings={ghost:boolean;quality:number;sound:boolean;music:boolean;steer:number;assist:boolean;reduced:boolean;view:number;volume:number;paints:number[]}
+export type {RouteChoice} from './reply'
+export type Settings={ghost:boolean;signals:boolean;crewVan:boolean;quality:number;sound:boolean;music:boolean;steer:number;assist:boolean;reduced:boolean;view:number;volume:number;paints:number[]}
 export type Progress={
  version:number;mode:GameMode;stage:number;choice:RouteChoice;kind:number;
- car?:Pose;walk?:Pose;spares?:(Pose&{kind:number})[];corner?:number
+ convoy?:ConvoySave;rejoin?:{index:number;lane:number};car?:Pose;walk?:Pose;spares?:(Pose&{kind:number})[];corner?:number
  photos:(FramePose|null)[];pace?:PaceRecord;activity?:'park'|'chips'|'sprint'|'drill'|'survey';bay?:number;destination?:Point
  received:Dispatch[];badges:string[];collected:number[];best:number;bestRun:number;challengeBest:number;
  sync:number;perfect:number;attempts:number;elapsed:number;distance:number;routeWin:string;
- practice:RouteChoice;practiceBest:[number,number]
+ practice:RouteChoice;replyBest:number;practiceBest:[number,number]
  parked:number[];settings:Settings;zone:number
 }
 export const defaults=():Progress=>({
  version:1,mode:'story',stage:0,choice:'avenue',kind:0,photos:[null,null,null],received:[],badges:[],collected:[],best:0,bestRun:0,challengeBest:0,
- sync:0,perfect:0,attempts:0,elapsed:0,distance:0,routeWin:'',parked:[],zone:0,practice:'avenue',practiceBest:[0,0],
- settings:{ghost:true,quality:2,sound:true,music:true,steer:1,assist:true,reduced:false,view:0,volume:.72,paints:[0,0,0]}
+ sync:0,perfect:0,attempts:0,elapsed:0,distance:0,routeWin:'',parked:[],zone:0,practice:'avenue',replyBest:0,practiceBest:[0,0],
+ settings:{ghost:true,signals:false,crewVan:false,quality:2,sound:true,music:true,steer:1,assist:true,reduced:false,view:0,volume:.72,paints:[0,0,0]}
 })
 export const awards:Record<string,[string,string]>={
  field:['현장 기사','삼성역에서 첫 모듈을 회수하세요.'],
  green:['그린 웨이브','송신점 세 곳을 정확히 통과해 예비 인증을 받으세요.'],
  posco:['신호를 잇는 사람','포스코사거리의 신호를 켜세요.'],
  speed:['시야 밖으로','회수차와 거리를 벌려 추격에서 벗어나세요.'],
+ pair:['두 대의 전원','반송 뒤 지원차 07호와 함께 센터필드의 예비 전원을 켜세요. 이음 V의 회수반 사양이 열립니다.'],
+ reply:['발신인에게','판독률 50%부터 회수 명령을 복사하고 반송 중계기를 통과하세요.'],
  corner:['골목 설계자','서로 다른 두 모퉁이에서 시야를 끊으세요.'],
  sample:['같은 주파수','역삼역 건널목에서 민서의 녹음을 받으세요.'],
  backup:['예비 전원','센터필드의 대체 전원을 켜세요.'],
@@ -52,7 +56,7 @@ export function copyState(input:unknown):Progress{
  // be interpreted as HTML or an arbitrary resource or array index.
  p.stage=integer(s.stage,10)
  p.mode=s.mode==='roam'||p.stage===10?'roam':'story'
- p.choice=s.choice==='side'?'side':'avenue'
+ p.choice=parseRoute(s.choice)
  p.kind=integer(s.kind,2)
  p.car=pose(s.car)
  p.walk=pose(s.walk)
@@ -70,10 +74,18 @@ export function copyState(input:unknown):Progress{
  p.elapsed=finite(s.elapsed);p.challengeBest=finite(s.challengeBest)
  p.pace=readPace(s.pace,p.challengeBest)
  p.distance=finite(s.distance);p.bestRun=finite(s.bestRun)
- p.routeWin=s.routeWin==='speed'||s.routeWin==='corner'?s.routeWin:''
+ p.routeWin=s.routeWin==='speed'||s.routeWin==='corner'||s.routeWin==='reply'?s.routeWin:''
+ if(p.stage===7&&p.routeWin==='reply'){
+  if(p.mode==='story')p.convoy=readConvoy(s.convoy)
+  if(s.rejoin){
+   const index=integer(s.rejoin.index,stations.length-1,-1),lane=integer(s.rejoin.lane,3)
+   if(index>=0&&lane>0)p.rejoin={index,lane}
+  }
+ }
  p.corner=integer(s.corner,4)
  if(s.activity==='park'||s.activity==='sprint'||s.activity==='chips'||s.activity==='drill'||s.activity==='survey')p.activity=s.activity
- p.practice=s.practice==='side'?'side':'avenue'
+ p.practice=parseRoute(s.practice)
+ p.replyBest=finite(s.replyBest,0,1,1200)
  if(Array.isArray(s.practiceBest))p.practiceBest=[finite(s.practiceBest[0],0,1,1200),finite(s.practiceBest[1],0,1,1200)]
  p.bay=integer(s.bay,2)
  if(s.destination&&Number.isFinite(s.destination.x)&&Number.isFinite(s.destination.z)){
@@ -82,11 +94,12 @@ export function copyState(input:unknown):Progress{
  }
  const m=s.settings
  if(m&&typeof m==='object'){
+  p.settings.crewVan=m.crewVan===true&&p.badges.includes('pair')
   p.settings.view=integer(m.view,3);p.settings.quality=integer(m.quality,2,2)
   p.settings.steer=finite(m.steer,1,.6,1.4)
   p.settings.volume=finite(m.volume,.72,0,1)
   p.settings.paints=[0,1,2].map(i=>integer(m.paints?.[i],6))
-  for(const key of ['sound','assist','music','reduced','ghost'] as const)
+  for(const key of ['sound','assist','music','reduced','ghost','signals'] as const)
    if(typeof m[key]==='boolean')p.settings[key]=m[key]
  }
  return p

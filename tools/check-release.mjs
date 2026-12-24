@@ -36,6 +36,9 @@ for(const name of files){
   const header=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)))
   const nodes=new Set(header.nodes.map(node=>node.name))
   if(/^models\/(hatch|sport|van)\.glb$/.test(name)){
+   const weave=header.materials.findIndex(material=>material.name==='Weave')
+   const cloth=header.meshes.flatMap(mesh=>mesh.primitives).filter(p=>p.material===weave)
+   assert.ok(weave>=0&&cloth.length===1&&'COLOR_0' in cloth[0].attributes,name+' upholstery')
    for(const key of ['seat_driver','steering','mirror_surface','wing_L','wing_R','door_L','door_R','wheel_FL','wheel_FR','wheel_RL','wheel_RR'])assert.ok(nodes.has(key),name+' → '+key)
   }
   if(name==='models/shadows.glb'||name==='models/trees.glb'){
@@ -81,8 +84,9 @@ for(const name of files){
 const required=['models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','index.html','arrival.webp','arrival-vertical.webp']
 for(const asset of ['city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch','cane','crosswalk','shuttle','reprise'])required.push('audio/'+asset+'.mp3')
 for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','stone-n','iron','iron-n','grass','bark0','bark1','spray','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station'])required.push('textures/'+asset+'.webp')
+for(const shot of ['front','side','back','roof','door','cab'])required.push('garage/crew-'+shot+'.webp')
 for(const id of ['hatch','van','sport']){
- for(const shot of ['front','side','door','cab','rim'])required.push('garage/'+id+'-'+shot+'.webp')
+ for(const shot of ['front','side','door','cab','rim','hands'])required.push('garage/'+id+'-'+shot+'.webp')
  required.push('models/'+id+'.glb','models/'+id+'-low.glb')
 }
 for(const f of [...required,'city/walk.bin','models/minseo.glb','models/taeseong.glb','models/traffic.glb','models/haru.glb','models/haru-low.glb','models/isol.glb','models/citizen.glb','models/citizen_f.glb','models/courier.glb'])assert.ok(has.has(f),f)

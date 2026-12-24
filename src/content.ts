@@ -23,6 +23,11 @@ export const sync:Objective[]=[
 // The stop bar spans x = 834.24–834.25. Keep a vehicle-length buffer
 // beyond the first queuing position for longer support vans.
 export const posco:Objective={x:849,z:-11.7,name:'포스코사거리',action:'신호 전송'}
+// Kerbside masts keep the carriageway and the refuge clear.
+export const mastOffset=17.43
+export const repeaterSites=[
+ {x:-41,lane:1},{x:-188,lane:3},{x:-302,lane:1},{x:-433,lane:3}
+] as const
 export const seolleung:Objective={x:97,z:-9.64,name:'선릉역'}
 export const center:Objective={x:-584,z:-23,name:'센터필드',action:'전원 연결'}
 export const yeoksam:Objective={x:-1109,z:-26,name:'역삼역 5번 출구',action:'단말 수리'}

@@ -28,6 +28,8 @@ for(const model of models){
   const t=node.getWorldTranslation(),w=wheels.indexOf(node.getName())+1
   assert.ok(Math.abs(node.getWorldRotation()[3])>.99999)
   for(const p of group.listPrimitives()){
+   // This LOD has opaque glazing. Upholstery has no exposed surface.
+   if(p.getMaterial().getName()==='Weave')continue
    const mat=p.getMaterial(),id=materials.indexOf(mat.getName())
    assert.ok(id!==-1,mat.getName())
    const pos=p.getAttribute('POSITION').getArray(),norm=p.getAttribute('NORMAL')

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {clamp,dist} from '../math'
 import type {Game} from '../game'
+import {CARS} from '../drive'
 import {signalAhead} from '../advice'
 import type {Atlas} from '../ui/map'
 import {type Ctx,acid,aqua,coral,milk,label,disk,path,round,linear,lengthLabel} from '../ui/paint'
@@ -23,10 +24,24 @@ class Display {
  }
 }
 
+function sideGlyph(){
+ const g=new T.BufferGeometry()
+ const vertices:number[]=[]
+ const bar=(x0:number,y0:number,x1:number,y1:number,width:number)=>{
+  const d=Math.hypot(y1-y0,x1-x0),dx=(y1-y0)/d*width*.5,dy=(x0-x1)/d*width*.5
+  vertices.push(x0+dx,y0+dy,0,x1+dx,y1+dy,0,x1-dx,y1-dy,0,
+   x1-dx,y1-dy,0,x0-dx,y0-dy,0,x0+dx,y0+dy,0)
+ }
+ bar(-10,-8,0,10,2.55);bar(0,10,10,-8,2.55)
+ bar(-11,-8,11,-8,2.55);bar(0,-1,0,4.35,2.38);bar(0,-5.39,0,-3.05,2.38)
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ return new T.Mesh(g,new T.MeshBasicMaterial({color:0xffb820,side:T.DoubleSide,fog:false,toneMapped:false}))
+}
 const accent=['#ffbb32','#ff414b','#60f6d9']
 function instruments(c:Ctx,g:Game){
  const car=g.car,speed=car.kmh,kind=g.state.kind
- const col=accent[kind],reverse=car.speed<-.24
+ const crew=kind===2&&g.state.settings.crewVan
+ const col=crew?'#ff7f32':accent[kind],reverse=car.speed<-.24
  c.fillStyle=linear(c,0,0,0,160,'#0b1728','#06101e','#0d1c2c')
  c.fillRect(0,0,640,160)
  const ratio=clamp(speed/[167,223,137][kind],0,1)
@@ -54,7 +69,17 @@ function instruments(c:Ctx,g:Game){
   c.fillStyle=ratio>i/14?col:'#233854'
   c.fillRect(x,12,9,7)
  }
- label(c,['ONSAE  EV','SEONYUL  GT','IEUM  V'][kind],320,42,25,'#c4daed',750,'center',168)
+ label(c,['ONSAE  EV','SEONYUL  GT',crew?'CREW  12':'IEUM  V'][kind],320,42,25,'#c4daed',750,'center',168)
+ for(const i of [0,1]){
+  const s=i?1:-1,x=320+s*288
+  if(g.indicators.phase(g.time,s)){
+   path(c,[x+s*23,45,x+s*4,25,x+s*4,37,x-s*18,37,x-s*18,53,x+s*4,53,x+s*4,65],aqua)
+  }
+  if(g.blind&(i+1)){
+   path(c,[x-15,134,x,107,x+15,134],undefined,'#ffab34',3.7)
+   label(c,'!',x,124,15,'#ffca58',900,'center')
+  }
+ }
  const light=signalAhead(g)
  if(light&&light.meters<=110){
   const tint=light.state==='stop'?coral:light.state==='go'?aqua:'#ffb531'
@@ -79,19 +104,20 @@ function navigation(c:Ctx,g:Game,map:Atlas){
   c.moveTo(car.x,car.z)
   for(const [a,b] of g.route)c.lineTo(a,b)
   c.strokeStyle='#162c33';c.lineWidth=16/scale;c.stroke()
-  c.strokeStyle=acid;c.lineWidth=9/scale;c.stroke()
+  c.strokeStyle=g.receiver?aqua:acid;c.lineWidth=9/scale;c.stroke()
  }
  if(t){
   const a=t.x,b=t.z,r=12/scale
-  path(c,[a-r,b,a,b-r,a+r,b,a,b+r],acid,'#08101c',4/scale)
+  path(c,[a-r,b,a,b-r,a+r,b,a,b+r],g.receiver?aqua:acid,'#08101c',4/scale)
  }
+ if(g.escort.visible)disk(c,g.escort.x,g.escort.z,10/scale,aqua,'#c1f7ef',4/scale)
  if(g.chase.active)disk(c,g.chase.x,g.chase.z,10/scale,coral,'#ffded3',4/scale)
  c.restore()
  path(c,[x,y-21,x+18,y+17,x,y+10,x-18,y+17],milk,'#122735',5)
  round(c,10,10,146,43,8,'#05111eed')
  label(c,g.area,83,33,26,milk,800,'center',120)
  c.fillStyle='#08101d';c.fillRect(350,0,162,256)
- c.fillStyle=accent[k];c.fillRect(348,0,4,256)
+ c.fillStyle=k===2&&g.state.settings.crewVan?'#ff8032':accent[k];c.fillRect(348,0,4,256)
  const a=g.approach,dir=a?.turn==='left'?-1:a?.turn==='right'?1:0
  c.save()
  c.translate(431,66)
@@ -146,12 +172,14 @@ export class Dashboard {
  private camera=new T.PerspectiveCamera(34,512/144,.28,323)
  private front=new T.Mesh(surface(.219,.056,.5,.561,.57,.543,.16),this.material)
  private sides=[0,1].map(()=>new T.Mesh(undefined,this.material))
+ private warning=[sideGlyph(),sideGlyph()]
  private wing=[false,true].map(van=>[-1,1].map(s=>surface(van?.173:.158,van?.181:.086,.5+s*.294,.46,van?.226:.324,van?.837:.633,.58)))
  private volume=new T.Frustum()
  private current?:CarView
  private refresh=false
  private skipped=true
  constructor(private district:District,private atlas:Atlas){
+  this.warning.forEach((led,i)=>this.sides[i].add(led))
   this.group.add(this.cluster.mesh,this.map.mesh,this.front,...this.sides)
  }
  private attach(v:CarView,g:Game){
@@ -165,6 +193,9 @@ export class Dashboard {
    o.position.copy(v.visual.getObjectByName(i?'wing_R':'wing_L')!.position)
    o.rotation.y=i?-.226:.226
    o.geometry=this.wing[v.kind===2?1:0][i]
+   const led=this.warning[i]
+   led.scale.setScalar(v.kind===2?.00157:.00124)
+   led.position.set(i?.042:-.042,v.kind===2?.048:.014,.004)
   })
  }
  // Update the flat panels independently of the 60 Hz physics step.
@@ -186,6 +217,8 @@ export class Dashboard {
    return limit.intersectsSphere(cut)
   }
   const t=g.time
+  this.warning[0].visible=!!(g.blind&1)
+  this.warning[1].visible=!!(g.blind&2)
   if((reset||t-this.panel>=.063)&&visible(this.cluster.mesh,.17)){
    instruments(this.cluster.c,g)
    this.cluster.texture.needsUpdate=true;this.panel=t
@@ -227,5 +260,57 @@ export class Dashboard {
    renderer.shadowMap.autoUpdate=update
    car.visible=show
   }
+ }
+}
+
+/** A parked vehicle in the garage has its own instrument state. Keep
+ * the live road camera, actual speed and navigation on the road vehicle. */
+export class ExhibitPanels {
+ private cluster=new Display(640,160,.321,.081)
+ private center=new Display(512,256,.287,.147)
+ private key=''
+ show(v:CarView,g:Game){
+  const k=v.kind,model=CARS[k],crew=k===2&&g.state.settings.crewVan
+  const key=model.id+(crew?'12':'')
+  if(this.key===key)return
+  this.key=key
+  v.root.add(this.cluster.mesh,this.center.mesh)
+  const [x,y,z]=model.seat
+  this.cluster.mesh.position.set(x,y+.351,z-.601)
+  this.center.mesh.position.set(0,y+.359,z-.572)
+  const c=this.cluster.c,b=this.center.c,col=crew?'#ff8131':accent[k]
+  const trim=crew?'CREW   /   12':['ONSAE   /   EV','SEONYUL   /   GT','IEUM   /   V'][k]
+  c.fillStyle=linear(c,0,0,0,160,'#0a1c32','#05101d','#0a1c32')
+  c.fillRect(0,0,640,160)
+  for(const p of [118,522]){
+   for(let j=0;j<=40;j++){
+    const a=-3.38+j*.091
+    const l=j%5?90:79,u=Math.cos(a),w=Math.sin(a)
+    path(c,[p+l*u,103+l*w,p+99*u,103+99*w],undefined,j<5?col:'#7189a2',5,false)
+   }
+  }
+  label(c,'0',118,74,86,milk,900,'center',140,true)
+  label(c,'km/h',118,128,24,'#a0b4cc',760,'center')
+  label(c,'P',522,74,71,col,870,'center')
+  label(c,'PARK',522,128,24,'#c8dbe9',740,'center')
+  label(c,trim,320,52,28,milk,790,'center',184)
+  label(c,'대기',320,105,31,aqua,800,'center',166)
+  this.cluster.texture.needsUpdate=true
+  b.fillStyle=linear(b,0,0,512,256,'#142d47','#06111e','#152c42')
+  b.fillRect(0,0,512,256)
+  b.fillStyle=col;b.fillRect(24,31,6,58)
+  label(b,trim,52,58,35,milk,770,'left',311)
+  label(b,'P',460,58,32,aqua,790,'right')
+  // Simple diagnostic trace and the three zones served by the team.
+  for(let i=0;i<47;i++){
+   const h=5+14*(1+Math.cos(.49*i))*(.5+.5*Math.cos(.18*i))
+   b.fillStyle=i%2?col:col+'b0';b.fillRect(25+10*i,140-h,5,h*2)
+  }
+  const labels=crew?['판독기','지원 모드','연결됨']:['삼성','선릉','역삼']
+  for(let i=0;i<3;i++){
+   round(b,23+i*160,189,145,45,8,'#263b52')
+   label(b,labels[i],95+i*160,212,26,crew&&i===2?aqua:milk,760,'center',129)
+  }
+  this.center.texture.needsUpdate=true
  }
 }

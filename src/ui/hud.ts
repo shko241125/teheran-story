@@ -2,9 +2,11 @@ import {clamp,dist,TAU,PI} from '../math'
 import {duration,passage} from '../coda'
 import type {Game} from '../game'
 import {awards} from '../state'
+import {range as convoyRange,tolerance as grace} from '../escort'
+import {names,routeIndex,routeNames,threshold,validity} from '../reply'
 import type {Director} from '../view/director'
 import type {TouchKey,Controls} from '../controls'
-import {followingAlert,signalAhead,type FollowingAlert} from '../advice'
+import {busAhead,followingAlert,signalAhead,type FollowingAlert} from '../advice'
 import {parkingCamera} from './parking'
 import {Atlas} from './map'
 import {cockpitActive} from '../view/pilot'
@@ -25,6 +27,8 @@ export class HUD {
  private hint=''
  private warning:FollowingAlert|null=null
  private goalBox=0
+ private goalRight=0
+ private selectionRight=0
  constructor(readonly canvas:HTMLCanvasElement,readonly g:Game,readonly director:Director,readonly controls:Controls){
   this.c=canvas.getContext('2d')!
   this.atlas=director.atlas=new Atlas(g.city)
@@ -145,6 +149,7 @@ export class HUD {
   const imminent=!!a&&(!a.turn?a.ahead-a.range<Math.max(6,g.car.speed*.97)&&a.ahead>0&&g.car.speed>4:a.ahead<50)
   const show=a&&(slowing||past||steering||imminent)&&!g.prompt
   const light=!g.story&&!g.training&&g.challenge!=='sprint'&&g.driveStarted&&Math.abs(g.camLook)<.58&&!g.behind?signalAhead(g):null
+  const bus=g.driveStarted&&!g.prompt&&!g.receiver&&!show?busAhead(g):null
   const hold=light?.stop&&(light.meters<65||light.brake)&&!g.prompt&&!(next||slowing&&a&&a.ahead<light.meters)
   const w=m?Math.min(274,this.end-x-(p?94:156)):322,h=m?77:112
   const col=alert?coral:g.story?acid:aqua
@@ -171,7 +176,9 @@ export class HUD {
    label(c,caption,w-(m?12:18),iy+.45,m?12:14,milk,750,'right')
   }
   const tx=m?13:18
-  label(c,g.taskName,tx,m?41:59,m?19.5:27,milk,840,'left',w-2*tx)
+  const missed=g.chase.active?g.reply.feedback(g.chase.time):''
+  const ended=missed&&!g.receiver
+  label(c,ended?missed:g.taskName,tx,m?41:59,m?19.5:27,ended?'#ffbd59':milk,840,'left',w-2*tx)
   if(this.warning&&!(a?.brake||next)){
    const {car,gap,braking}=this.warning
    const text=(car.transit?'버스 ':'앞차 ')+Math.max(1,Math.round(gap))+' m  ·  '+(braking?'감속 중':this.touch?'제동하세요':'S 키로 제동')
@@ -194,6 +201,13 @@ export class HUD {
    disk(c,tx+sz*.63,cy,sz*.48,color)
    disk(c,tx+sz*.63,cy,sz*.69,undefined,color,1.1)
    label(c,heading,tx+sz*1.65,cy,sz,color,770,'left',w-2*tx-sz*1.65)
+  }else if(bus){
+   const cy=m?63:89,sz=m?13.2:16.6
+   const advise=bus.merge&&bus.gap>g.car.speed*1.48+2.1&&g.car.kmh>7
+   const color=advise?aqua:'#ffc167'
+   const text=advise?'정류장 앞 · 왼쪽 차로 확인':bus.wait?'버스 정차 중 · '+bus.wait+'초':'버스 감속 중 · 거리 유지'
+   glyph(c,advise?'left':'slow',tx+sz*.64,cy,sz*1.2,color,2.2)
+   label(c,text,tx+sz*1.65,cy,sz,color,770,'left',w-2*tx-sz*1.65)
   }else if(show){
    const color=slowing&&!a.pressing?'#ffb058':a.pressing||next?aqua:acid
    const arrow=a.turn==='left'?'좌회전':'우회전'
@@ -207,11 +221,37 @@ export class HUD {
    label(c,heading,tx+sz*1.65,cy,sz,color,760,'left',w-2*tx-sz*1.65)
   }else label(c,g.instructions,tx,m?63:89,m?13.2:16.6,'#e2e9ed',565,'left',w-2*tx)
   c.restore()
-  this.goalBox=y+h
-  if(g.story&&(stage===5||stage===6)){
+  this.goalBox=y+h;this.goalRight=x+w;this.selectionRight=0
+  if(g.escort.linked){
+   const v=g.escort,by=y+h+(m?5:8),bh=m?36:43
+   const weak=v.gap>=convoyRange,arrived=v.status==='ready'
+   const width=Math.min(w,m?240:291)
+   const gauge=weak?1-v.separation/grace:arrived?1:clamp(1-v.gap/convoyRange,0,1)
+   const color=arrived?aqua:weak?coral:v.gap>56?'#ffb152':aqua
+   const header=arrived?'07호 도착':weak?'감속 · 07호 대기':v.gap>56?'07호 · 속도 낮추기':'07호 동행'
+   const suffix=arrived?'공동 복구 대기':weak?(grace-v.separation).toFixed(1)+'초':Math.round(v.gap)+' / '+convoyRange+' m'
+   round(c,x,by,width,bh,9,panel,edge)
+   glyph(c,arrived?'check':'car',x+19,by+bh*.45,17,color)
+   label(c,header,x+35,by+bh*.45,m?12.9:15,milk,760,'left',width-122)
+   label(c,suffix,x+width-12,by+bh*.45,m?12.5:14.7,color,760,'right',86)
+   round(c,x+11,by+bh-7,width-22,3,1.5,'#526675')
+   round(c,x+11,by+bh-7,Math.max(1,(width-22)*gauge),3,1.5,color)
+   this.goalBox=by+bh;this.selectionRight=x+width
+  }else if(g.receiver){
+   const t=g.receiver,by=y+h+(m?5:8),bh=m?32:38
+   const width=m?Math.min(w,224):267,left=g.reply.remaining
+   const tone=missed||left<3.6?'#ffad60':aqua
+   round(c,x,by,width,bh,9,panel,edge)
+   glyph(c,'radio',x+20,by+bh/2,18,tone)
+   const message=missed||t.name
+   label(c,message,x+36,by+bh/2+.5,m?13:15,missed?tone:milk,740,'left',width-98)
+   label(c,left.toFixed(1)+'초',x+width-12,by+bh/2+.5,m?13.5:16,tone,800,'right')
+   round(c,x+9,by+bh-3,Math.max(1,(width-18)*left/validity),2.4,1,tone)
+   this.goalBox=by+bh;this.selectionRight=x+width
+  }else if(g.story&&(stage===5||stage===6)){
    const by=y+h+(m?5:8),bh=m?32:38
-   const title=g.state.choice==='avenue'?'대로 돌파':'골목 잠행'
-   const rest=g.state.choice==='avenue'?'골목으로 변경':'대로로 변경'
+   const title=names[routeIndex(g.escapeChoice)]
+   const rest=routeNames[routeIndex(g.nextEscape)]+(g.nextEscape==='avenue'?'로 변경':'으로 변경')
    const width=m?217:249
    round(c,x,by,width,bh,9,panel,edge)
    glyph(c,'route',x+20,by+bh/2,17,acid)
@@ -219,7 +259,7 @@ export class HUD {
    if(!this.touch){round(c,x+(m?97:112),by+bh*.5-11,23,22,4,milk);label(c,'Q',x+(m?108.5:123.5),by+bh*.5+.5,14,ink,800,'center')}
    label(c,rest,x+width-12,by+bh/2+.5,m?12.5:14,acid,720,'right')
    this.area(x+width*.5,by+bh*.5,width,bh+4,'route')
-   this.goalBox=by+bh
+   this.goalBox=by+bh;this.selectionRight=x+width
   }
   if(!this.touch&&!this.small&&g.story&&stage===3){
    const s=g.state.sync
@@ -264,9 +304,31 @@ export class HUD {
    disk(c,ux,uy,15.8,panel,'#cad7dfc9',1)
    glyph(c,'map',ux,uy,17,milk)
    this.area(ux,uy,34,34,'map')
-  }else{
+  }else if(!this.touch||g.walking||!g.state.settings.signals||z+13<this.base-245){
    round(c,x-37,z-10,74,20,10,glass)
    label(c,g.area,x,z+.5,12.3,milk,700,'center',69)
+  }
+ }
+ private flanks(cx:number,y:number,span:number){
+  const c=this.c,g=this.g,m=this.small
+  for(const side of [-1,1] as const){
+   const blind=g.blind&(side<0?1:2),lit=g.indicators.phase(g.time,side)
+   if(!blind&&!lit)continue
+   const x=cx+span*side
+   c.save();c.translate(x,y);c.scale(side,1)
+   if(blind){
+    shade(c,.85,5,1)
+    round(c,-1,m?-6:-13,m?3.4:5,m?21:27,2,'#ffab31')
+    shade(c,0)
+   }
+   if(lit){
+    const cy=m?-18:-26
+    const col=g.indicators.signal===2?'#ff9e4a':aqua
+    const r=m?.72:1
+    c.translate(0,cy);c.scale(r,r)
+    path(c,[8,0,-1,-8,-1,-4,-9,-4,-9,4,-1,4,-1,8],col,ink,1.4)
+   }
+   c.restore()
   }
  }
  private speed(){
@@ -289,6 +351,7 @@ export class HUD {
    label(c,String(speed),right-49,y-1,43,milk,800,'right',56,true)
    label(c,'km/h',right-38,y+8,12.8,milk,750)
    label(c,gear,right-38,y-10,13,acid,840)
+   this.flanks(right-56.5,y,51.5)
    if(this.touch){
     glyph(c,'horn',right-15,y-10,16,milk,1.78)
     this.area(right-56,y,113,55,'horn')
@@ -297,6 +360,7 @@ export class HUD {
   }
   c.save()
   c.translate(right,y)
+  this.flanks(-107,-36,112)
   const W=213
   const a=speed>125?coral:g.boost>0?aqua:acid
   const font=88
@@ -343,6 +407,14 @@ export class HUD {
    else if(x<this.edge+121){x=this.edge+136;y=clamp(y,this.h*.4,this.h*.49)}
   }
   if(!side&&m&&this.portrait&&x<this.edge+116&&y<this.goalBox+150)y=this.goalBox+150
+  // Wide, short phones put the pursuit selector right under the pin.
+  // A horizontal label keeps its whole hit area below the two buttons.
+  const stack=m&&!this.portrait&&x<this.goalRight+37&&x>this.edge+110
+  const floor=this.selectionRight&&x<this.selectionRight+36?this.goalBox:this.top+77
+  const across=stack&&y<floor+49&&x<this.end-216
+  if(across)y=Math.max(y,floor+23)
+  else if(stack)y=Math.max(y,floor+49)
+  if(m&&this.portrait&&g.chase.active&&x>this.end-219)y=Math.max(y,this.top+304)
   if(g.waiting&&!g.sampled&&!g.canTalk&&g.state.stage===8&&d<70&&g.walking){
    const p=this.director.projection(g.passenger,2.27)
    const u=p.x*this.w,v=p.y*this.h
@@ -360,26 +432,28 @@ export class HUD {
   c.translate(x,y)
   if(!side){
    const v=(m?45:62)
-   c.fillStyle=linear(c,0,14,0,v,'#ecff64fe','#e3ff5533')
+   c.fillStyle=g.receiver?linear(c,0,14,0,v,aqua,aqua+'33'):linear(c,0,14,0,v,'#ecff64fe','#e3ff5533')
    c.fillRect(-1,13,2,v-13)
   }
   shade(c,.47,7,2)
-  c.save();c.rotate(PI*.25);round(c,-r*.8,-r*.8,r*1.6,r*1.6,5,acid,'#091724',1.65);c.restore()
-  glyph(c,side?(x<this.w/2?'left':'arrow'):g.story?'bolt':g.challenge==='chips'?'chip':g.challenge==='survey'?'camera':'flag',0,0,r*1.28,ink,2.35)
+  c.save();c.rotate(PI*.25);round(c,-r*.8,-r*.8,r*1.6,r*1.6,5,g.receiver?aqua:acid,'#091724',1.65);c.restore()
+  glyph(c,side?(x<this.w/2?'left':'arrow'):g.receiver?'radio':g.story?'bolt':g.challenge==='chips'?'chip':g.challenge==='survey'?'camera':'flag',0,0,r*1.28,ink,2.35)
   const value=lengthLabel(d),bw=measure(c,value,m?12.5:15,760)+20
-  round(c,-bw*.5,-r-29,bw,23,8,panel)
+  const lx=across?r+5+bw*.5:0,ly=across?0:-r-17
+  round(c,lx-bw*.5,ly-12,bw,23,8,panel)
   shade(c,0,0)
-  label(c,value,0,-r-17,m?12.5:15,milk,760,'center')
-  this.area(x,y,49,66,'map')
+  label(c,value,lx,ly,m?12.5:15,milk,760,'center')
+  this.area(across?x+bw*.5:x,y,across?bw+45:49,across?38:66,'map')
   c.restore()
  }
  private hints(){
   const c=this.c,g=this.g
   if(this.touch||this.small||g.listening||g.radioTime>0||g.prompt||g.fixing||g.move)return
-  const tip=g.driveStarted?(g.walking?'walk':g.story?'run':'free'):'start'
+  const tip=g.driveStarted?(g.walking?'walk':g.chase.active?'pursuit':g.story?'run':'free'):'start'
   if(this.hint!==tip){this.hint=tip;this.timeTip=g.time}
   if(g.driveStarted&&g.time-this.timeTip>7)return
-  const list=g.walking?[['WASD','이동'],['Shift','달리기'],['F','탑승'],['E','사용'],['M','지도']]:[['WASD','운전'],['F','승하차'],['C','시점'],['M','지도'],['G',g.story?'자유 주행':'스토리']]
+  const list=g.chase.active?[['WASD','운전'],['X','뒤 보기'],['C','시점'],...(g.canListen?[['E','판독률 50%부터 복사']]:[])]
+   :g.walking?[['WASD','이동'],['Shift','달리기'],['F','탑승'],['E','사용'],['M','지도']]:[['WASD','운전'],['F','승하차'],['C','시점'],['M','지도'],['G',g.story?'자유 주행':'스토리']]
   const widths=list.map(([k,s])=>measure(c,k,13.5,780)+measure(c,s,15,660)+21)
   const w=widths.reduce((a,b)=>a+b)+(list.length-1)*21
   const y=this.base-8
@@ -508,21 +582,29 @@ export class HUD {
   if(!q.active)return
   const f=g.readProgress,v=q.inSight,side=g.escapeChoice==='side',cool=q.cooling>0&&!side
   const u=clamp(side?q.breaks*.5+Math.min(1,q.hidden/2)*.5:q.escape/3,0,1)
-  const col=f>0&&v?coral:q.authorization>0||cool?aqua:v?'#ffbd59':aqua
+  const ready=g.canReply,can=g.canListen
+  const col=ready?acid:f>0&&v?coral:q.authorization>0||cool||q.acknowledge?aqua:v?'#ffbd59':aqua
   const h=m?55:67,w=m?185:288
   const x=m&&p?this.end-w:this.w/2-w/2,y=m?(p?this.top+201:this.base-h-2):this.top
   c.save();c.translate(x,y)
-  round(c,0,0,w,h,m?12:15,panel,edge)
-  glyph(c,'target',m?18:24,h*.37,m?17:21,col)
+  round(c,0,0,w,h,m?12:15,panel,ready?acid:edge,ready?2:1)
+  glyph(c,ready||q.acknowledge?'radio':'target',m?18:24,h*.37,m?17:21,col)
+  if(can)this.area(x+w*.5,y+h*.5,w+3,h+4,'use')
   const read=f>0&&v
-  const message=q.authorization>0?'인증 · 가속!':read?(f>.75?'포착 임박':'판독 중'):cool?'회수차 과열':v?'추적 중':'시야 차단'
-  const text=q.authorization>0?Math.ceil(q.authorization)+'초':read?Math.floor(f*100)+'%':side&&q.remaining>0?'1/2 · '+Math.ceil(q.remaining)+'초':Math.ceil(q.gap)+' m'+(side?'   '+q.breaks+'/2':'')
+  const message=ready?this.touch?'눌러서 복사':'E · 명령 복사':
+   q.acknowledge>0?'복사 완료':q.authorization>0?'인증 · 가속!':read?(f>.75?'포착 임박':can?'판독 중':'재판독 중'):cool?'회수차 과열':v?'추적 중':'시야 차단'
+  const text=q.authorization>0?Math.ceil(q.authorization)+'초':read?Math.floor(f*100)+'%':side&&q.remaining>0?'1/2 · '+Math.ceil(q.remaining)+'초':(g.receiver?'07호 ':'')+Math.ceil(q.gap)+' m'+(side?'   '+q.breaks+'/2':'')
   const textW=measure(c,text,m?14:17,820)
   label(c,message,m?33:43,h*.38,m?13.6:16,col,780,'left',w-textW-(m?56:68)-(q.backup?20:0))
   if(q.backup)glyph(c,'bolt',w-22-textW,h*.38,m?14:19,acid,2.4)
   label(c,text,w-15,h*.38,m?14:17,milk,820,'right')
   round(c,15,h-20,w-30,6,3,'#526675')
   if(f||u||q.authorization>0)round(c,15,h-20,Math.max(1,(w-30)*clamp(q.authorization/4.2||f||u,0,1)),6,3,f?coral:aqua)
+  if(can){
+   const mark=15+(w-30)*threshold
+   round(c,mark-1.1,h-23,2.2,12,1,acid)
+   if(ready)path(c,[mark+4,h-17,w-17,h-17],undefined,acid,1.75,false)
+  }
   if(f>0){
    c.restore();c.save()
    const p=clamp(f*.37,0,.37)
@@ -606,16 +688,28 @@ export class HUD {
    this.button(r-30,b-155,28,'hand','use',acid,filling)
    this.button(r-103,b-86,22,'car','enter',milk,filling)
   }else{
+   if(g.state.settings.signals){
+    const dx=this.edge+25,dy=b-215
+    for(const side of [-1,0,1] as const){
+     const lit=side?g.indicators.phase(g.time,side):g.indicators.signal===2&&g.indicators.phase(g.time,1)
+     const active=side?g.indicators.signal===side:g.indicators.signal===2
+     const color=side?aqua:'#ff956c'
+     this.button(dx+50*(side+1),dy,20,side<0?'left':side>0?'arrow':'alert',side<0?'leftLamp':side>0?'rightLamp':'hazard',
+      lit?ink:active?color:milk,lit?color:filling)
+    }
+   }
    pedal(r-34,b-65,65,116,'gas','accelerator','가속',true)
    pedal(r-109,b-47,65,82,'slow','slow',g.car.kmh>3&&g.car.speed>=0?'제동':'후진')
    this.button(r-112,b-129,24,'drift','drift',milk,filling)
-   if(!g.training)this.button(r-30,b-166,24,'door','enter',milk,filling)
+   if(g.canListen)this.button(r-30,b-166,25,'radio','use',g.canReply?ink:milk,g.canReply?acid:filling)
+   else if(!g.training&&!g.chase.active)this.button(r-30,b-166,24,'door','enter',milk,filling)
    this.button(bx,b-164,21,'rear','back',milk,filling)
   }
   this.button(bx+56,b-164,21,'camera','camera',milk,filling)
   if(!g.driveStarted&&p&&!g.walking){
-   round(c,(this.w-262)*.5,b-246,262,33,11,panel)
-   label(c,'왼쪽 스틱으로 조향 · 오른쪽 페달로 가속',this.w*.5,b-229,12.3,milk,620,'center')
+   const tipY=b-(g.state.settings.signals?274:229)
+   round(c,(this.w-262)*.5,tipY-17,262,33,11,panel)
+   label(c,'왼쪽 스틱으로 조향 · 오른쪽 페달로 가속',this.w*.5,tipY,12.3,milk,620,'center')
   }
  }
  draw(){
