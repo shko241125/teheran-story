@@ -38,7 +38,7 @@ def _png(rgb):
     chunk(b'IEND',b'')
     return b'\x89PNG\r\n\x1a\n'+b''.join(chunks)
 
-def painted_skin(passerby=None):
+def painted_skin(passerby=None,role=None):
     rng=np.random.default_rng(752)
     h,w=(1024,512) if passerby is None else (512,256)
     x,z=np.meshgrid((np.arange(w)+.5)/w*200-100,(np.arange(h)+.5)/h*300-60+1475)
@@ -126,7 +126,26 @@ def painted_skin(passerby=None):
         brush(np.clip((21-abs(x))*.43,0,.83)*ga(z,sep,1.),[94,41,41])
     else:
         c+=rng.normal(0,.24,(h,w,1))*((xx<67)&(z>1486)&(z<1648))[...,None]
+    if role=='taeseong':
+        # Sun around the upper cheeks, trimmed beard shadow and smile lines.
+        brush(.25*ga(z,1572,54),[170,106,81])
+        beard=np.clip((1550-z+.09*xx)/18,0,1)*np.clip((xx-8-17*ga(z,1528,11))/16,0,1)
+        beard=np.maximum(beard,.67*ga(z,1503,13))
+        brush(beard*(xx<68)*(z>1485)*rng.uniform(.068,.28,(h,w)),[53,44,44])
+        brush(.58*ga(z,1530,5)*ga(x,0,20),[171,96,74])
+        brush(.28*ga(z,1606-.012*(xx-31)**2,3)*ga(xx,32,15),[53,36,31])
+        for i in range(3):
+            brush(.25*ga(z,1588-(xx-47)*(.25*i),.56)*ga(xx,50,6),[94,50,38])
+            brush(.21*ga(z,1614+6*i+.0021*x*x,.58)*ga(x,0,26),[130,73,52])
+        brush(.29*ga(z,1539,12)*ga(xx,22-(z-1532)*.55,1.22),[103,64,45])
+    if role=='minseo':
+        brush(ga(z,1560,38)*.13,[251,195,160])
+        brush(.84*g(-29,1556,.76,.65),[92,42,33])
+        brush(.64*sym(31,1572,17,11),[211,126,126])
+        brush(.37*lip_mask,[182,41,65])
+        brush(.43*sym(35,1607,35,11),[175,111,101])
     raw=_png(c.clip(0,255).astype('uint8'))
+    passerby=role or passerby
     img=bpy.data.images.new((passerby or "Isol")+" complexion",width=w,height=h,alpha=False)
     img.filepath_raw='//'+(passerby or 'isol')+'_complexion.png'
     img.pack(data=raw,data_len=len(raw));img.source='FILE'
@@ -168,7 +187,7 @@ def face(x,z):
 def skin_uv(x,z):
     return (x/200+.5,(z-1475+60)/300)
 
-def head(mesh):
+def head(mesh,field=True):
     zs=[1486,1489,1493,1498,1504,1510,1517,1521,1524,1527,1529,1532,1535,1539,
         1544,1548,1550,1552,1555,1558,1561,1565,1570,1575,1580,1584,1588,1592,
         1596,1600,1605,1610,1618,1627,1637,1649,1661,1673,1686,1694]
@@ -193,7 +212,7 @@ def head(mesh):
               (79,-11,1585),(78,-5,1591),(77,4,1591),(76,10,1587),(76,11,1578)]]
         mesh.tube(rim,2.9,HN,'dfa185',5,'Skin',guide=Y)
         mesh.ell((s*78,9,1567),(3.5,4.4,6.2),HN,SKIN,7,4,'Skin')
-        mesh.ell((s*78,6,1548),(2.7,2.6,3.2),HN,'d9b380',7,4,'Metal')
+        if field:mesh.ell((s*78,6,1548),(2.7,2.6,3.2),HN,'d9b380',7,4,'Metal')
         # Small nostril under the tip, slightly inclined.
         mesh.ell((s*8.35,face(s*8.35,1551.4)+.2,1551.4),
                  (2.95,1.35,1.05),HN,'673c37',9,4,'Skin',rot=axisrot(Y,-s*10))
@@ -204,6 +223,7 @@ def head(mesh):
         z=1528+.78*cos(x*.27)+1.85*(abs(x)/19)**3
         line.append((x,face(x,z)+.39,z))
     mesh.tube(line,[.28+.43*sin(i/16*pi) for i in range(17)],HN,'6c3738',5,'Skin',guide=Z)
+    if not field:return
     # Earpiece with a recessed indicator and loop.
     mesh.ell((-81,3,1569),(6,9,12),HN,'222c33',9,5,'Tech')
     mesh.ell((-86,3,1569),(1.8,6,8),HN,'567176',8,4,'Metal')

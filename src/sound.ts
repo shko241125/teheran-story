@@ -1,9 +1,10 @@
 import {clamp} from './math'
 import type {Effect,Game} from './game'
+import {cues,duration,extras,type SceneClip} from './coda'
 type Layer='drive'|'pursuit'|'motor'|'electric'|'tire'|'city'
-type Sample=Effect|Layer
+type Sample=Effect|Layer|SceneClip
 type Loop={track:AudioBufferSourceNode;channel:GainNode}
-const vol={door:.83,foot:.68,horn:.55,impact:.85,relay:.94,tire:.25,radio:.36,sensor:.64,breaker:.73,air:.85,latch:.86}
+const vol={crosswalk:1.21,door:.83,foot:.68,horn:.55,impact:.85,relay:.94,tire:.25,radio:.36,sensor:.64,breaker:.73,air:.85,latch:.86}
 const layers:Layer[]=['motor','electric','city','tire','drive','pursuit']
 const samples:Sample[]=['foot','door','relay','impact','horn','radio','sensor','breaker','air','latch',...layers]
 /** Playback and mixing only. All sources are decoded audio files. */
@@ -16,6 +17,10 @@ export class Mixer{
  private paused=false
  private initialized=false
  private previous=0
+ private preloaded=false
+ private scene=false
+ private epoch=-99
+ private scheduled=new Map<number,Loop>()
  constructor(readonly g:Game){g.sound=(e,p)=>this.effect(e,p)}
  gesture(){
   if(!this.g.state.settings.sound||typeof AudioContext==='undefined')return
@@ -36,6 +41,11 @@ export class Mixer{
   }
   this.sync(true)
  }
+ preload(){
+  if(!this.ctx||this.preloaded)return
+  this.preloaded=true
+  for(const name of extras)void this.load(this.ctx,name)
+ }
  private async load(ctx:AudioContext,name:Sample){
   try{
    const res=await fetch('/audio/'+name+'.mp3')
@@ -54,7 +64,7 @@ export class Mixer{
  }
  private effect(name:Effect,power=1){
   const ctx=this.ctx,buffer=this.samples.get(name)
-  if(!ctx||!buffer||this.paused||!this.g.state.settings.sound)return
+  if(!ctx||!buffer||this.scene||this.paused||!this.g.state.settings.sound)return
   const t=ctx.currentTime
   if(t-(this.last.get(name)??-1)<(name==='horn'?.42:name==='impact'?.24:.087))return
   this.last.set(name,t)
@@ -66,8 +76,65 @@ export class Mixer{
   s.onended=()=>{s.disconnect();node.disconnect()}
   s.start()
  }
+ private unschedule(){
+  const t=this.ctx?.currentTime??0
+  for(const {track,channel} of this.scheduled.values()){
+   channel.gain.cancelScheduledValues(t)
+   channel.gain.setTargetAtTime(0,t,.009)
+   try{track.stop(t+.045)}catch{}
+  }
+  this.scheduled.clear()
+  this.epoch=-99
+ }
  pause(value:boolean){
+  if(this.scene&&value)this.unschedule()
   this.paused=value;this.sync(true)
+ }
+ endFilm(){
+  this.unschedule()
+  this.scene=false
+  this.pause(true)
+ }
+ film(time:number){
+  const first=!this.scene||this.paused
+  this.scene=true;this.paused=false
+  const ctx=this.ctx,out=this.out
+  if(!ctx||!out)return
+  if(first)this.sync(true)
+  const s=this.g.state.settings
+  if(!s.sound){
+   if(this.scheduled.size)this.unschedule()
+   return
+  }
+  this.preload()
+  const now=ctx.currentTime
+  if(Math.abs(now-this.epoch-time)>.17){
+   this.unschedule()
+   this.epoch=now-time
+  }
+  for(let i=0;i<cues.length;i++){
+   if(this.scheduled.has(i))continue
+   const [start,name,gain,trim=0,span=duration]=cues[i]
+   if(!s.music&&name==='reprise')continue
+   const sample=this.samples.get(name)
+   if(!sample)continue
+   const offset=Math.max(0,now-this.epoch-start)
+   const length=Math.min(span,sample.duration-trim,duration-start)-offset
+   if(length<.023)continue
+   const track=ctx.createBufferSource(),channel=ctx.createGain()
+   track.buffer=sample
+   track.connect(channel);channel.connect(out)
+   const at=Math.max(now,this.epoch+start)
+   channel.gain.value=0
+   channel.gain.setValueAtTime(0,at)
+   channel.gain.linearRampToValueAtTime(gain,at+.009)
+   const fade=Math.min(length*.36,name==='shuttle'?.33:.068)
+   channel.gain.setValueAtTime(gain,at+length-fade)
+   channel.gain.linearRampToValueAtTime(0,at+length)
+   this.scheduled.set(i,{track,channel})
+   track.onended=()=>{track.disconnect();channel.disconnect()}
+   track.start(at,trim+offset,length)
+  }
  }
  sync(force=false){
   const g=this.g,c=this.ctx
@@ -86,6 +153,10 @@ export class Mixer{
    if(!l)return
    target(l.channel.gain,volume,fade)
    if(name==='electric'||name==='motor'||name==='tire')target(l.track.playbackRate,rate,.055)
+  }
+  if(this.scene){
+   for(const k of layers)loop(k,k==='city'?.087:0,1,.055)
+   return
   }
   const a=g.car,n=Math.abs(a.speed),ev=g.state.kind===0
   const rpm=clamp(n/38,0,1),load=Math.abs(a.snap[15])

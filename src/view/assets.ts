@@ -11,7 +11,7 @@ export const cache=new Map<string,GLTF>()
 const pending=new Map<string,Promise<GLTF>>()
 export async function model(id:string){
  if(!pending.has(id)){
-  const job=loader.loadAsync('/models/'+id+'.glb')
+  const job=loader.loadAsync('/models/'+id+'.glb').catch(e=>{pending.delete(id);throw e})
   pending.set(id,job)
  }
  const gltf=await pending.get(id)!

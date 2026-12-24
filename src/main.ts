@@ -5,6 +5,7 @@ import {compileDrive} from './drive'
 import {District} from './view/environment'
 import {Director} from './view/director'
 import {loadFleet} from './view/cast'
+import {cast217} from './view/crossing'
 import {Game,DT} from './game'
 import {Controls} from './controls'
 import {Menu} from './ui/menu'
@@ -69,32 +70,39 @@ async function start(){
   game.teleport(game.spawnAt(x,lane))
   game.updateRoute(true)
  }
- window.addEventListener('resize',()=>{district.resize();hud.resize();director.frame(0,true);hud.draw()})
+ const resized=()=>{
+  district.resize();hud.resize()
+  if(menu.screening||menu.open&&menu.page==='inspect'){menu.frame(0);return}
+  director.frame(0,true);hud.draw()
+ }
+ window.addEventListener('resize',resized)
  progress('서울의 첫 장면을 그리는 중',94)
  await nextTask()
  render()
  canvas.addEventListener('webglcontextlost',e=>{
-  e.preventDefault();game.save()
+  e.preventDefault();game.save();menu.hold()
   if(!menu.open)menu.show('story')
   recovery('그래픽 연결이 끊겼습니다. 진행 상황을 저장했습니다.')
  })
  canvas.addEventListener('webglcontextrestored',()=>{
   boot.hidden=true
-  district.resize();director.frame(0,true);hud.draw()
+  resized()
  })
  window.addEventListener('pagehide',()=>game.save())
  let last=performance.now(),budget=0
  menu.resuming=()=>{last=performance.now();budget=0}
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
-   controls.clear();game.save()
+   controls.clear();game.save();menu.hold()
    if(!menu.open&&game.driveStarted)menu.show('story')
    audio.pause(true)
   }else if(!menu.open)audio.pause(false)
  })
  window.addEventListener('blur',()=>{
+  menu.hold()
   if(game.driveStarted&&!menu.open){controls.clear();menu.show('story')}
  })
+ let endingRequested=false
  const raf=(now:number)=>{
   const elapsed=Math.min(.12,(now-last)/1000)
   last=now
@@ -105,7 +113,12 @@ async function start(){
    budget-=DT
   }
   director.frame(elapsed);hud.draw();audio.sync()
-  if(game.page)menu.show(game.page)
+  if(game.story&&game.state.stage>=7){
+   if(!endingRequested){endingRequested=true;void cast217()}
+   audio.preload()
+  }
+  if(game.page==='ending'&&!game.training&&!game.state.settings.reduced)void menu.playEnding('ending')
+  else if(game.page)menu.show(game.page)
   requestAnimationFrame(raf)
  }
  if(import.meta.env.DEV)Object.assign(window,{qa:{game,district,car,city,render,spawn,controls,director,hud,menu,audio}})

@@ -108,6 +108,13 @@ export class Atlas{
   const ghost=g.ghost
   if(ghost)dot(ghost,aqua,5.2)
   if(g.walking)dot(g.car,milk,4.2)
+  if(g.waiting&&!g.sampled&&g.state.stage===8){
+   const [u,v]=point(g.passenger)
+   if(Math.hypot(u-x,v-y)<r-7){
+    disk(c,u,v,compact?6.1:8.1,ink,aqua,1.4)
+    glyph(c,'radio',u,v,compact?8.5:12.5,aqua)
+   }
+  }
   for(const car of g.parked)dot(car,'#81baff',3.5)
   for(let i=0;i<chips.length;i++)if(!g.state.collected.includes(i))dot(chips[i],aqua,3.2)
   if(g.chase.active){
@@ -151,6 +158,11 @@ export class Atlas{
   }
   const t=g.target
   if(t){const [x,y]=p(t);diamond(c,x,y,10.8);tag(x,y-27,t.name,acid)}
+  if(g.waiting&&!g.sampled&&g.state.stage===8&&zoom>.42){
+   const [x,y]=p(g.passenger)
+   disk(c,x,y,10.8,ink,aqua,1.4);glyph(c,'radio',x,y,14.8,aqua)
+   tag(x,y+28,'민서의 녹음',aqua)
+  }
   if(zoom>.32){
    for(const [i,ch] of chips.entries()){
     if(g.state.collected.includes(i)||ch===t)continue

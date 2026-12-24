@@ -1,3 +1,4 @@
+import {rendezvous} from './coda'
 import type {Footpath} from './footpath'
 import {Trial,playback} from './trial'
 import {parkingPosition,HOLD_SECONDS} from './parking'
@@ -15,7 +16,7 @@ import {chapters,kit,sync,posco,seolleung,alley,center,yeoksam,chips,pullovers,p
 
 export const DT=1/60
 export type Notice={head:string;body:string;time:number;good:boolean}
-export type Effect='tire'|'impact'|'door'|'horn'|'foot'|'relay'|'radio'|'sensor'|'breaker'|'air'|'latch'
+export type Effect='crosswalk'|'tire'|'impact'|'door'|'horn'|'foot'|'relay'|'radio'|'sensor'|'breaker'|'air'|'latch'
 export interface Vehicle extends Pose {kind:number}
 export type Challenge='sprint'|'park'|'chips'|'drill'|''
 type Transfer={from:Point;to:Point;enter:boolean;elapsed:number}
@@ -24,6 +25,8 @@ export class Game {
  readonly car:Drive
  readonly traffic:Traffic
  readonly people:FootTraffic
+ readonly passenger:Point
+ responding=0
  readonly chase=new Pursuit()
  readonly trial=new Trial()
  readonly nav:Navigation
@@ -97,6 +100,7 @@ export class Game {
  constructor(readonly city:City,instance:WebAssembly.Instance,public state:Progress,readonly footpaths?:Footpath){
   this.car=new Drive(city,instance)
   this.nav=new Navigation(city)
+  this.passenger=rendezvous(city)
   this.traffic=new Traffic(city);this.people=new FootTraffic(city)
   this.parked=parks.map(p=>({x:p.x+p.side*8.6,z:p.z,yaw:p.yaw,kind:p.kind}))
   this.traffic.onBusDoor=(p,open)=>{
@@ -232,10 +236,24 @@ export class Game {
   const all=[{...current,kind:this.state.kind},...this.parked]
   return all.sort((a,b)=>dist(a,this.player)-dist(b,this.player))[0]
  }
+ get waiting(){return this.story&&this.state.stage>=8}
+ get listening(){
+  return this.waiting&&this.walking&&this.state.stage===8&&this.responding>0&&!this.state.settings.reduced
+ }
+ get clockMinutes(){
+  if(this.story)return 14*60+17
+  const repaired=this.state.stage===10
+  return (14*60+(repaired?18:17)+Math.floor((this.time-(repaired?Math.max(0,this.restoredAt):0))/60))%1440
+ }
+ get sampled(){return this.state.received.includes('sample')}
+ get canTalk(){
+  return this.waiting&&this.state.stage===8&&!this.sampled&&this.walking&&dist(this.person,this.passenger)<3.23
+ }
  get prompt(){
   if(this.move||this.fixing||this.page)return null
   const t=this.target
   if(this.story&&this.state.stage===9)return {key:'E',msg:'동기화'}
+  if(this.canTalk)return {key:'E',msg:'민서의 녹음 받기'}
   if(this.walking&&this.nearChip>=0)return {key:'E',msg:'기록 칩 회수'}
   if(t&&this.story&&t.action&&this.canUse(t))return {key:'E',msg:t.action}
   if(this.walking){
@@ -246,7 +264,7 @@ export class Game {
   return null
  }
  get pulseDistance(){return Math.abs(this.pulse-.5)}
- get tolerance(){return Math.min(.27,.112+this.errors*.03)}
+ get tolerance(){return Math.min(.27,(this.sampled?.174:.112)+this.errors*.03)}
  get homePose(){
   const x=this.story?[1488,1344,1344,1243,851,194,194,-575,-1098,-1098,-1110][this.state.stage]:1488
   return this.spawnAt(x,this.story&&[1,2,7,8].includes(this.state.stage)?3:2)
@@ -492,6 +510,15 @@ export class Game {
    }
    return
   }
+  if(this.canTalk){
+   this.responding=4.85;this.footSpeed=0;this.focus=0
+   this.transmit('sample',6.6)
+   this.sound('crosswalk',.81)
+   this.award('sample')
+   this.person.yaw=yawTo(this.person,this.passenger)
+   this.message('녹음 받음','동기화할 때 초록색 구간이 넓어집니다',true,6.1)
+   this.save();return
+  }
   const collect=this.nearChip
   if(this.walking&&collect>=0){
    const c=chips[collect];this.state.collected.push(collect)
@@ -548,6 +575,13 @@ export class Game {
   nearBody(this.person,this.car,this.state.kind,.26,true)
   for(const v of this.parked)nearBody(this.person,v,v.kind,.27,true)
   for(const v of this.traffic.all)nearBody(this.person,v,v.kind,.29,true)
+  if(this.waiting){
+   const p=this.person,q=this.passenger,r=dist(p,q)
+   if(r<.69){
+    if(r<.001)p.x=q.x+.69
+    else {p.x=q.x+(p.x-q.x)*.69/r;p.z=q.z+(p.z-q.z)*.69/r}
+   }
+  }
   if(this.city.blocked(this.person.x,this.person.z,.302))Object.assign(this.person,before)
   this.footCycle+=dist(before,this.person)
   const stride=input.sprint?1.42:.74
@@ -786,6 +820,9 @@ export class Game {
   this.quiet-=DT;this.boost=Math.max(0,this.boost-DT)
   if(this.notice&&(this.notice.time-=DT)<0)this.notice=null
   this.radioTime=Math.max(0,this.radioTime-DT)
+  const dismiss=this.listening&&input.tap.has('use')
+  if(dismiss)this.radioTime=0
+  this.responding=input.throttle||input.turn||input.lookX||input.lookY||input.tap.size?0:Math.max(0,this.responding-DT)
   if(this.badgeTime>0&&(this.badgeTime-=DT)<=0){this.badgeQueue.shift();this.badgeTime=this.badgeQueue.length?3.8:0}
   if(input.turn||input.throttle||input.tap.has('enter')||input.tap.has('use'))this.firstMotion()
   if(input.tap.has('reset')){this.reset();return}
@@ -802,7 +839,7 @@ export class Game {
   }
   if(input.tap.has('horn')&&!this.walking){this.sound('horn');this.traffic.honk=2.8}
   if(input.tap.has('enter'))this.board()
-  else if(input.tap.has('use'))this.interact()
+  else if(input.tap.has('use')&&!dismiss)this.interact()
   this.behind=input.back
   if(input.lookX||input.lookY){
    this.focus=0

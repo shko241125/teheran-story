@@ -38,7 +38,7 @@ export class Ghost{
    }
   `
  })
- constructor(private scene:T.Scene){}
+ constructor(private scene:T.Object3D){}
  update(g:Game){
   if(this.active)this.active.visible=false
   const p=g.ghost

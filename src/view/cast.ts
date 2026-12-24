@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {cache,model,mats,CarView,ActorView,contact} from './assets'
 import type {Game} from '../game'
+import {walkScale} from '../coda'
 import type {District} from './environment'
 import {CARS} from '../drive'
 import {BUS,VEHICLES} from '../transit'
@@ -9,7 +10,7 @@ import {Ghost} from './ghost'
 import {BusView} from './bus'
 import {DriverGrip} from './grip'
 import {cockpitActive} from './pilot'
-import {type Pose,dist,clamp,lerp,ease} from '../math'
+import {type Pose,dist,clamp,lerp,ease,wrap,yawTo} from '../math'
 import {Recovery} from './recovery'
 import type {City} from '../city'
 
@@ -23,7 +24,7 @@ export async function loadFleet(){
 class Stream {
  meshes:{mesh:T.InstancedMesh;paint:boolean}[]=[]
  count=0
- constructor(kind:number,cap:number,scene:T.Scene){
+ constructor(kind:number,cap:number,scene:T.Object3D){
   const source=cache.get(VEHICLES[kind].id+'-low')!.scene
   source.updateMatrixWorld()
   mats(source,(o,mat)=>{
@@ -61,7 +62,7 @@ class CrowdSlot {
  shirt?:T.MeshStandardMaterial
  pants?:T.MeshStandardMaterial
  last=-1
- constructor(readonly variant:number,scene:T.Scene){
+ constructor(readonly variant:number,scene:T.Object3D){
   const person=this.person=new ActorView(npcNames[variant])
   mats(person.skin,(o,m)=>{
    if(m.name==='Citizen_Shirt')o.material=this.shirt=m.clone()
@@ -78,6 +79,7 @@ const groundRotation=(c:City,p:Pose)=>{
  return tmp.matrix
 }
 export class Cast {
+ readonly ensemble=new T.Group()
  readonly person=new ActorView('isol')
  private grip=new DriverGrip(this.person)
  readonly cars=CARS.map((_,i)=>new CarView(i))
@@ -87,6 +89,7 @@ export class Cast {
  readonly streams:Stream[]=[]
  readonly shadows:T.InstancedMesh
  readonly crowd:CrowdSlot[][]=[[],[],[]]
+ private minseo?:ActorView
  readonly ghost:Ghost
  readonly commute:CityCars
  private viewVolume=new T.Frustum()
@@ -97,7 +100,8 @@ export class Cast {
  private seat=-1
  private lastCar=-1
  constructor(private district:District,private game:Game){
-  const scene=district.scene
+  const scene=this.ensemble
+  district.scene.add(scene)
   this.ghost=new Ghost(scene)
   this.commute=new CityCars(scene,game.traffic.all)
   for(let i=0;i<3;i++){
@@ -123,7 +127,7 @@ export class Cast {
   hero.color(g.state.settings.paints[k]);hero.drive(g.car,g.city,g.door,g.doorSide)
   if(g.walking||g.move){
    if(this.seat!==-2){
-    this.district.scene.add(p.root);this.seat=-2
+    this.ensemble.add(p.root);this.seat=-2
    }
    p.root.position.set(g.person.x,g.city.surface(g.person.x,g.person.z)+.014,g.person.z)
    p.root.rotation.set(0,g.person.yaw,0)
@@ -141,6 +145,28 @@ export class Cast {
   p.mixer.update(dt)
   if(!g.walking&&!g.move)this.grip.pose(hero)
  }
+ private passenger(dt:number){
+  const g=this.game,p=g.passenger
+  const active=g.waiting&&dist(g.player,p)<89
+  if(!active||!cache.has('minseo')){
+   if(this.minseo)this.minseo.root.visible=false
+   return
+  }
+  if(!this.minseo){
+   const o=this.minseo=new ActorView('minseo')
+   this.ensemble.add(o.root)
+   this.district.lighting.bind(o.root)
+   o.root.scale.setScalar(walkScale)
+   o.root.position.set(p.x,g.city.surface(p.x,p.z)+.005,p.z)
+   o.root.rotation.y=Math.PI
+  }
+  const actor=this.minseo,reply=g.responding>0,root=actor.root
+  root.visible=true
+  const offset=reply?clamp(wrap(yawTo(p,g.player)-Math.PI),-.73,.73):0
+  root.rotation.y=lerp(root.rotation.y,Math.PI+offset,ease(4.2,dt))
+  actor.play(reply&&g.responding>1.88?'Answer':'Idle',1,.21)
+  actor.mixer.update(dt)
+ }
  private parked(){
   const g=this.game
   for(let i=0;i<g.parked.length;i++){
@@ -149,10 +175,10 @@ export class Cast {
    if(d>210)continue
    if(d<45){
     if(!this.spare[i]||this.spare[i].kind!==v.kind){
-     if(this.spare[i])this.district.scene.remove(this.spare[i].root)
+     if(this.spare[i])this.ensemble.remove(this.spare[i].root)
      this.spare[i]=new CarView(v.kind)
      this.district.lighting.bind(this.spare[i].root)
-     this.district.scene.add(this.spare[i].root)
+     this.ensemble.add(this.spare[i].root)
     }
     this.spare[i].root.visible=true;this.spare[i].color(g.state.settings.paints[v.kind]);this.spare[i].park(g.city,v)
    }else{
@@ -164,7 +190,7 @@ export class Cast {
  }
  update(dt:number,rear?:T.Frustum){
   const g=this.game
-  this.setPlayer(dt);this.parked();this.ghost.update(g)
+  this.setPlayer(dt);this.passenger(dt);this.parked();this.ghost.update(g)
   this.hunter.follow(g,dt)
   const range=[120,185,238][this.district.quality]
   const cam=this.district.camera,forward=cam.getWorldDirection(this.forward)
@@ -205,6 +231,7 @@ export class Cast {
   near.sort((a,b)=>dist(a,g.player)-dist(b,g.player))
   for(const v of near){
    const k=v.type,d=dist(g.player,v)
+   if(g.waiting&&dist(v,g.passenger)<1.64)continue
    if(d>98||n[k]>=this.crowd[k].length||this.district.quality===0&&n[k]>2)continue
    if(d>9&&(v.x-cam.position.x)*forward.x+(v.z-cam.position.z)*forward.z<0)continue
    const obj=this.crowd[k][n[k]++],p=obj.person

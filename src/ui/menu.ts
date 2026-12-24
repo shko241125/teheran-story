@@ -1,5 +1,6 @@
 import type {Game} from '../game'
 import type {Save} from '../state'
+import {duration,passage} from '../coda'
 import type {Objective} from '../content'
 import {stationAccess} from '../content'
 import {colors} from '../drive'
@@ -12,6 +13,7 @@ import {svg,lengthLabel} from './paint'
 import {Studio} from '../view/studio'
 import {tabs,action,iconBtn,mapPanel,summary,jobs,garage,collection,settings,guide,finale,inspect,gallery,type Page} from './panels'
 
+type Showing={back:'ending'|'badges';ready:boolean;t:number;paused:boolean;said:string}
 const layouts={story:summary,map:mapPanel,jobs,garage,badges:collection,settings,help:guide}
 export class Menu {
  open=false
@@ -20,6 +22,7 @@ export class Menu {
  chosen?:Objective
  studio?:Studio
  galleryOpen=false
+ screening?:Showing
  private stage=0
  resuming=()=>{}
  constructor(readonly root:HTMLElement,readonly g:Game,readonly hud:HUD,readonly audio:Mixer,readonly save:Save,readonly controls:Controls){
@@ -43,6 +46,10 @@ export class Menu {
   })
   root.addEventListener('change',()=>g.save())
   window.addEventListener('keydown',e=>{
+   if(this.screening&&e.code==='Space'&&!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
+    e.preventDefault()
+    this.act('hold');return
+   }
    if(this.open&&e.code==='Tab'){
     const focus=[...root.querySelectorAll<HTMLElement>('button:not(:disabled),input,a[href]')]
     if(!focus.length)return
@@ -57,6 +64,10 @@ export class Menu {
    this.g.state.settings.sound=!this.g.state.settings.sound
    this.audio.gesture();this.audio.sync(true);this.g.save()
    if(this.open&&this.page==='settings')this.show('settings')
+   return
+  }
+  if(this.screening){
+   if(key==='pause'||key==='use')this.act('skip')
    return
   }
   if(key==='pause'){
@@ -132,6 +143,15 @@ export class Menu {
  act(key:string){
   const g=this.g,s=g.state.settings
   const [op,str]=key.split('-'),index=Number(str)
+  if(this.screening){
+   if(op==='skip')this.exitFilm()
+   if(op==='hold')this.hold(!this.screening.paused)
+   return
+  }
+  if(op==='replay'){
+   if(!g.training&&g.state.badges.includes('clear'))void this.playEnding(g.page==='ending'?'ending':'badges')
+   return
+  }
   if(op==='tab'){this.show(str as Page);return}
   if(op==='plus'||op==='minus'){this.chart?.magnify(op==='plus'?1.48:1/1.48);return}
   if(op==='me'){this.chart?.follow();return}
@@ -192,7 +212,74 @@ export class Menu {
   }
   if(op==='return')this.show('inspect')
  }
+ async playEnding(back:Showing['back']){
+  if(this.screening)return
+  const state:Showing={back,t:0,paused:document.hidden,ready:false,said:''}
+  this.screening=state;this.open=true;this.page=back
+  this.controls.paused=true;this.controls.clear()
+  this.g.save();this.audio.pause(true);this.audio.preload()
+  this.hud.canvas.hidden=true
+  const root=this.root
+  root.hidden=false
+  root.classList.remove('finale','room');root.classList.add('screening')
+  root.innerHTML=`<div class="film-wait" role="status">역삼역 장면을 준비하고 있습니다</div>
+   <div class="film-tools">${iconBtn('hold','일시 정지','pause')}${action('skip','건너뛰기','arrow')}</div>
+   <div class="film-lines" aria-live="polite" aria-atomic="true"></div>`
+  root.focus({preventScroll:true})
+  let ok=false
+  try{ok=await this.hud.director.prepareEnding()}catch(e){console.warn('장면 로드 실패',e)}
+  if(this.screening!==state)return
+  if(!ok){this.exitFilm(true);return}
+  this.hud.canvas.hidden=false
+  root.querySelector('.film-wait')?.remove()
+  state.ready=true
+  this.hold(state.paused)
+  this.frame(0)
+ }
+ hold(value=true){
+  const scene=this.screening
+  if(!scene)return
+  scene.paused=value
+  if(value)this.audio.pause(true)
+  else if(scene.ready)this.audio.film(scene.t)
+  const button=this.root.querySelector<HTMLButtonElement>('[data-act="hold"]')!
+  button.innerHTML=svg(value?'play':'pause',22)
+  button.title=value?'재생':'일시 정지'
+  button.setAttribute('aria-label',button.title)
+  this.root.classList.toggle('held',value)
+ }
+ private exitFilm(failed=false){
+  const state=this.screening
+  if(!state)return
+  this.screening=undefined
+  this.audio.endFilm()
+  this.root.classList.remove('screening','held')
+  this.hud.director.film?.stop()
+  this.hud.director.frame(0,true)
+  this.hud.draw()
+  this.show(state.back)
+  if(failed){
+   const retry=this.root.querySelector('[data-act="replay"]')
+   retry?.parentElement?.insertAdjacentHTML('beforebegin','<p role="status">영상 자료를 불러오지 못했습니다. 진행 상황은 저장됐습니다. 다시 보기를 눌러 재시도하세요.</p>')
+  }
+ }
  frame(dt:number){
+  const scene=this.screening
+  if(scene){
+   if(!scene.ready||scene.paused&&dt>0)return
+   scene.t+=dt
+   if(scene.t>=duration){this.exitFilm();return}
+   this.hud.director.film!.render(scene.t)
+   this.hud.subtitles(scene.t)
+   if(!scene.paused)this.audio.film(scene.t)
+   const subtitle=passage(scene.t,this.g.sampled)
+   const text=subtitle?subtitle[2]+' · '+subtitle[3]:''
+   if(scene.said!==text){
+    scene.said=text
+    this.root.querySelector('.film-lines')!.textContent=text
+   }
+   return
+  }
   if(this.page==='inspect'&&!this.galleryOpen)this.studio?.frame(dt)
  }
 }

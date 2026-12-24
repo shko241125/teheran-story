@@ -1,9 +1,10 @@
 import {clamp,dist,TAU,PI} from '../math'
+import {duration,passage} from '../coda'
 import type {Game} from '../game'
 import {awards} from '../state'
 import type {Director} from '../view/director'
 import type {TouchKey,Controls} from '../controls'
-import {followingAlert,type FollowingAlert} from '../advice'
+import {followingAlert,signalAhead,type FollowingAlert} from '../advice'
 import {parkingCamera} from './parking'
 import {Atlas} from './map'
 import {cockpitActive} from '../view/pilot'
@@ -51,6 +52,70 @@ export class HUD {
   this.controls.stickCX=(this.edge+69)*this.scale
   this.controls.stickCY=(this.base-69)*this.scale
  }
+ subtitles(time:number){
+  const c=this.c,{w,h}=this
+  const t=clamp(time,0,duration),subtitle=passage(t,this.g.sampled)
+  this.hits.length=0
+  c.setTransform(this.ratio,0,0,this.ratio,0,0)
+  c.clearRect(0,0,w,h)
+  c.save()
+  const tiny=h<475,small=this.small,portrait=this.portrait
+  const pad=tiny?16:small?24:42
+  const size=tiny?17.2:small?19.4:24.5
+  const line=size*1.35,cap=size*.747
+  const last=this.base-(tiny?21:portrait?46:small?34:23)
+  const x=(this.edge+this.end)/2
+  const safe=this.end-this.edge
+  const soft=c.createLinearGradient(0,h,0,Math.min(last-4.3*line,h*(tiny?.65:.74)))
+  soft.addColorStop(0,'#020e1bed')
+  soft.addColorStop(.39,'#020e1bbb')
+  soft.addColorStop(1,'#020e1b00')
+  c.fillStyle=soft;c.fillRect(0,0,w,h)
+  if(t<5.89){
+   c.globalAlpha=Math.min(1,t*4,(5.89-t)*3)
+   const left=this.l+pad,top=this.t+pad
+   const wide=w>530
+   round(c,left-3,top-4,wide?173:96,33,8,'#07121edb')
+   path(c,[left+10,top+20,left+14,top+5,left+19,top+5,left+15,top+20],acid)
+   label(c,wide?'역삼역   /   5번 출구':'역삼역',left+29,top+13,wide?15.7:15,milk,790)
+   c.globalAlpha=1
+  }
+  if(subtitle){
+   const [from,to,who,str]=subtitle
+   const rows:string[]=[]
+   for(const word of str.split(' ')){
+    const prev=rows.at(-1)
+    if(!prev||measure(c,prev+' '+word,size,720)>safe-12)rows.push(word)
+    else rows[rows.length-1]=prev+' '+word
+   }
+   if(rows.length===2){
+    const words=str.split(' ')
+    let best=Infinity
+    for(let i=1;i<words.length;i++){
+     const a=words.slice(0,i).join(' '),b=words.slice(i).join(' ')
+     const mx=Math.max(measure(c,a,size,720),measure(c,b,size,720))
+     if(mx<best){rows[0]=a;rows[1]=b;best=mx}
+    }
+   }
+   c.globalAlpha=Math.min(1,(t-from)*10,(to-t)*14)
+   const top=last-line*(rows.length-1)
+   const col=who==='이솔'?acid:who==='민서'?'#ffcb8f':aqua
+   shade(c,.97,6,1.2)
+   label(c,who,x,top-line,cap,col,800,'center')
+   for(const [i,row] of rows.entries()){
+    label(c,row,x,top+line*i,size,milk,720,'center',safe-8)
+   }
+   shade(c,0,0)
+   c.globalAlpha=1
+  }
+  const n=clamp(t/duration,0,1)
+  c.fillStyle='#e6f2fb2a';c.fillRect(this.l,h-3-this.b,w-this.l-this.r,3)
+  c.fillStyle=acid;c.fillRect(this.l,h-3-this.b,(w-this.l-this.r)*n,3)
+  if(t>duration-.37){
+   c.globalAlpha=(t-duration+.37)/.37;c.fillStyle=ink;c.fillRect(0,0,w,h)
+  }
+  c.restore()
+ }
  private area(x:number,y:number,w:number,h:number,key:TouchKey){
   this.hits.push({x,y,w,h,key})
  }
@@ -79,6 +144,8 @@ export class HUD {
   const next=steering&&a&&a.ahead<13&&!a.past
   const imminent=!!a&&(!a.turn?a.ahead-a.range<Math.max(6,g.car.speed*.97)&&a.ahead>0&&g.car.speed>4:a.ahead<50)
   const show=a&&(slowing||past||steering||imminent)&&!g.prompt
+  const light=!g.story&&!g.training&&g.challenge!=='sprint'&&g.driveStarted&&Math.abs(g.camLook)<.58&&!g.behind?signalAhead(g):null
+  const hold=light?.stop&&(light.meters<65||light.brake)&&!g.prompt&&!(next||slowing&&a&&a.ahead<light.meters)
   const w=m?Math.min(274,this.end-x-(p?94:156)):322,h=m?77:112
   const col=alert?coral:g.story?acid:aqua
   c.save()
@@ -111,6 +178,16 @@ export class HUD {
    const cy=m?63:89,size=m?13.2:16.6,color=braking?aqua:'#ffb058'
    glyph(c,'slow',tx+size*.64,cy,size*1.26,color,2.2)
    label(c,text,tx+size*1.65,cy,size,color,780,'left',w-2*tx-size*1.65)
+  }else if(hold){
+   const cy=m?63:89,sz=m?13.2:16.6
+   const color=light.state==='stop'?'#ff8870':'#ffc050'
+   const near=light.meters<4&&g.car.kmh<6
+   const kind=light.state==='dark'?'교차 차량':light.state==='amber'?'황색 신호':'적색 신호'
+   const tip=near?(light.cross?'교차 차량 통과 중':'신호 대기'):light.brake&&!light.pressing?(this.touch?'제동':'S 키로 제동'):light.pressing?'감속 중':light.name
+   const heading=kind+(near?'':'  '+Math.round(light.meters)+' m')+'  ·  '+tip
+   disk(c,tx+sz*.63,cy,sz*.48,color)
+   disk(c,tx+sz*.63,cy,sz*.69,undefined,color,1.1)
+   label(c,heading,tx+sz*1.65,cy,sz,color,770,'left',w-2*tx-sz*1.65)
   }else if(show){
    const color=slowing&&!a.pressing?'#ffb058':a.pressing||next?aqua:acid
    const arrow=a.turn==='left'?'좌회전':'우회전'
@@ -151,7 +228,7 @@ export class HUD {
   this.button(x,y,r,'pause','pause')
   this.button(x-sp,y,r,g.state.settings.sound?'sound':'mute','mute')
   if(!m||(!p&&this.w>780&&!cockpitActive(g))){
-   const min=Math.floor((14*60+17+g.time/60)%1440)
+   const min=g.clockMinutes
    const z=x-2*sp-(m?26:33)
    round(c,z-(m?46:56),y-r,m?92:112,r*2,r,glass,edge)
    glyph(c,'sun',z-(m?26:31),y,m?19:23,acid,2.1)
@@ -240,7 +317,7 @@ export class HUD {
 
  private marker(){
   const g=this.g,t=g.target,c=this.c,m=this.small
-  if(!t||g.move||g.fixing||g.state.stage===9&&g.story)return
+  if(!t||g.move||g.fixing||g.listening||g.state.stage===9&&g.story)return
   const d=dist(g.player,t)
   if(d<(g.walking?2.87:4.4))return
   const projected=this.director.projection(t,clamp(1.9+d*.025,1.9,6.4))
@@ -260,6 +337,19 @@ export class HUD {
    else if(x<this.edge+121){x=this.edge+136;y=clamp(y,this.h*.4,this.h*.49)}
   }
   if(!side&&m&&this.portrait&&x<this.edge+116&&y<this.goalBox+150)y=this.goalBox+150
+  if(g.waiting&&!g.sampled&&!g.canTalk&&g.state.stage===8&&d<70&&g.walking){
+   const p=this.director.projection(g.passenger,2.27)
+   const u=p.x*this.w,v=p.y*this.h
+   if(!p.behind&&u>this.edge+49&&u<this.end-49&&v>this.top+83&&v<this.h*.63&&Math.hypot(u-x,v-y)>97){
+    c.save()
+    c.translate(u,v)
+    round(c,-45,-14,90,29,12,panel,aqua)
+    glyph(c,'radio',-29,0,17,aqua)
+    label(c,'민서',7,.5,14,milk,730,'center')
+    path(c,[-6,15,0,21,6,15],aqua)
+    c.restore()
+   }
+  }
   c.save()
   c.translate(x,y)
   if(!side){
@@ -279,7 +369,7 @@ export class HUD {
  }
  private hints(){
   const c=this.c,g=this.g
-  if(this.touch||this.small||g.radioTime>0||g.prompt||g.fixing||g.move)return
+  if(this.touch||this.small||g.listening||g.radioTime>0||g.prompt||g.fixing||g.move)return
   const tip=g.driveStarted?(g.walking?'walk':g.story?'run':'free'):'start'
   if(this.hint!==tip){this.hint=tip;this.timeTip=g.time}
   if(g.driveStarted&&g.time-this.timeTip>7)return
@@ -400,7 +490,7 @@ export class HUD {
   const c=this.c,g=this.g,w=Math.min(this.small?288:404,this.w-100)
   c.save();c.translate(x-w/2,y)
   round(c,-17,-39,w+34,83,14,panel,edge)
-  label(c,'위상 동기화',1,-17,15.5,milk,720)
+  label(c,g.sampled?'녹음으로 동기화':'위상 동기화',1,-17,15.5,g.sampled?aqua:milk,720)
   for(let i=0;i<3;i++)disk(c,w-46+i*20,-17,6,i<g.count?aqua:edge)
   round(c,0,5,w,18,5,'#536977')
   round(c,w*(.5-g.tolerance),5,2*g.tolerance*w,18,2,'#46eba2')
@@ -453,6 +543,10 @@ export class HUD {
   let x=m?(p?this.end-w:this.edge+146):this.end-w
   if(m&&p)y=Math.max(this.goalBox+71,this.top+195)
   if(m&&!p&&this.w<716)y=this.goalBox+6
+  if(g.listening){
+   x=this.edge;y=this.top
+   if(this.end-x-w<102)y+=53
+  }
   const duration=badge?g.badgeTime:n!.time
   c.save()
   c.globalAlpha=clamp(duration*3.5,0,1)
@@ -497,6 +591,10 @@ export class HUD {
    label(c,txt,cx,cy+19,13,col,750,'center')
    this.area(cx,cy,w+7,h+9,key)
   }
+  if(g.listening){
+   this.button(r-33,b-60,28,'close','use',milk,filling)
+   return
+  }
   if(g.walking){
    this.button(r-33,b-60,32,'run','sprint',milk,filling)
    this.button(r-30,b-155,28,'hand','use',acid,filling)
@@ -526,6 +624,11 @@ export class HUD {
   c.fillRect(0,h-k,w,k)
   c.fillStyle=linear(c,0,0,0,this.h*.21,'#07182b45','#07182b00')
   c.fillRect(0,0,w,h*.21)
+  if(g.listening){
+   this.utility();this.alerts();this.subtitle()
+   if(this.touch)this.buttons()
+   return
+  }
   this.warning=followingAlert(g)
   this.mission();this.mini();this.speed();this.utility()
   this.marker();this.hints()

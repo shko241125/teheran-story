@@ -107,3 +107,31 @@ export function followingAlert(g:Game):FollowingAlert|null{
  }
  return nearest
 }
+
+/** Match the survey stop line for the direction of travel on Teheran-ro.
+ * Distance is measured from the driver's front bumper. This is a display
+ * and a test-driver input. No change to a player's controls is made here. */
+export function signalAhead(g:Game){
+ const car=g.car
+ if(g.walking||g.move||g.fixing||g.page||car.speed<-.35||Math.abs(Math.sin(car.yaw))<.89)return null
+ const dir=Math.sin(car.yaw)>0?-1:1
+ const side=dir*(car.z-g.city.center(car.x))
+ if(side<1||side>17.8)return null
+ const stops=g.traffic.lanes.find(l=>l.idx===0&&l.dir===dir)?.stops
+ if(!stops)return null
+ let target,meters=154
+ for(const st of stops){
+  const d=(st.at-car.x)*dir-g.vehicle.l*.5
+  if(d<-.7||d>=meters)continue
+  target=st;meters=d
+ }
+ if(!target)return null
+ const state=g.traffic.aspect(target.j,g.voltage,true)
+ const v=Math.max(0,car.speed),pitch=g.city.grade(car.x,car.z,car.yaw).pitch
+ const min=brakingRange(car.kind,v,pitch,0,0,.13)
+ const range=brakingRange(car.kind,v,pitch,car.snap[15],0,.53)+1.25
+ const cross=!!target.zone?.side
+ const red=state==='stop'||state==='amber'&&meters>min||state==='dark'&&cross
+ return {state,name:target.j.name,meters:Math.max(0,meters),stop:red,cross,
+   brake:red&&v>1.1&&meters<=range,pressing:car.snap[27]===1}
+}

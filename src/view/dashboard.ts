@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {clamp,dist} from '../math'
 import type {Game} from '../game'
+import {signalAhead} from '../advice'
 import type {Atlas} from '../ui/map'
 import {type Ctx,acid,aqua,coral,milk,label,disk,path,round,linear,lengthLabel} from '../ui/paint'
 import type {District} from './environment'
@@ -54,7 +55,15 @@ function instruments(c:Ctx,g:Game){
   c.fillRect(x,12,9,7)
  }
  label(c,['ONSAE  EV','SEONYUL  GT','IEUM  V'][kind],320,42,25,'#c4daed',750,'center',168)
- label(c,g.area,320,108,27,aqua,800,'center',147)
+ const light=signalAhead(g)
+ if(light&&light.meters<=110){
+  const tint=light.state==='stop'?coral:light.state==='go'?aqua:'#ffb531'
+  for(let i=0;i<3;i++){
+   const active=i===0?light.state==='stop':i===2?light.state==='go':light.state==='amber'||light.state==='dark'&&g.time%1.45<.52
+   disk(c,283+37*i,81,13,active?tint:'#294056')
+  }
+  label(c,light.state==='dark'?'점멸':Math.ceil(light.meters)+' m',320,124,35,tint,850,'center',157)
+ }else label(c,g.area,320,108,27,aqua,800,'center',147)
 }
 function navigation(c:Ctx,g:Game,map:Atlas){
  const car=g.car,t=g.target,k=g.state.kind

@@ -115,13 +115,13 @@ export class Relay {
    mat.customProgramCacheKey=()=> 'clear-relay-1'
   })
  }
- update(){
+ update(film?:number){
   const g=this.game,i=this.index,p=cabinets[i]
-  const d=dist(g.player,p)
+  const d=film!==undefined?i===2?0:Infinity:dist(g.player,p)
   this.group.visible=d<170
   if(!this.group.visible)return
   this.coverage.value=1
-  if(g.walking&&d<6){
+  if(film===undefined&&g.walking&&d<6){
    const camera=this.district.camera.position,player=g.player
    const dx=camera.x-player.x,dz=camera.z-player.z,r=Math.hypot(dx,dz)||1
    const u=((p.x-player.x)*dx+(p.z-player.z)*dz)/r
@@ -130,7 +130,7 @@ export class Relay {
    const fade=smooth(-.15,.4,u)*smooth(-.86,.21,r-u)*smooth(radius+.47,Math.max(0,radius-.13),lateral)
    this.coverage.value=clamp(1-fade,0,1)
   }
-  const done=g.state.stage>=[2,8,10][i]
+  const done=film!==undefined||g.state.stage>=[2,8,10][i]
   const use=g.fixing?.target===p?g.fixing.elapsed/g.fixing.total:0
   const sync=i===2&&g.story&&g.state.stage===9
   const on=done||use>.8||sync
@@ -140,7 +140,8 @@ export class Relay {
   this.cover.scale.y=1-.98*raised
   this.cover.position.y=1.121*(1-this.cover.scale.y)
   if(d>25&&this.tag)return
-  const tag=[done,Math.floor(use*18),sync&&g.count,sync&&Math.floor(g.pulse*32)].join(':')
+  const stamp=film!==undefined?(film<1.03?'14:17':'14:18'):''
+  const tag=[done,stamp,Math.floor(use*18),sync&&g.count,sync&&Math.floor(g.pulse*32)].join(':')
   if(tag===this.tag)return
   this.tag=tag
   const c=this.canvas.getContext('2d')!,color=done||sync?'#58f3da':'#ffbd53'
@@ -150,7 +151,7 @@ export class Relay {
   c.fillText(names[i],26,48)
   c.fillStyle='#9bcae0';c.fillText(ids[i],352,48)
   c.fillStyle=color;c.font='800 54px THRKR, sans-serif'
-  const main=done?'정상 운전':sync?'동기화 '+g.count+' / 3':tasks[i]+(use?' 연결':'')
+  const main=stamp?stamp+'  '+(stamp==='14:18'?'정상':'동기화'):done?'정상 운전':sync?'동기화 '+g.count+' / 3':tasks[i]+(use?' 연결':'')
   c.fillText(main,25,151,456)
   c.fillStyle='#2b5362';c.fillRect(24,182,464,32)
   c.fillStyle=color

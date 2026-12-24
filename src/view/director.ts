@@ -3,11 +3,12 @@ import {inCabin,cockpitActive} from './pilot'
 import {Dashboard} from './dashboard'
 import type {Atlas} from '../ui/map'
 import {Game} from '../game'
-import {type Point, type XZ, clamp,dist,ease,lerp,smooth,wrap,blendAngle,len} from '../math'
+import {type Point, type XZ, clamp,dist,ease,lerp,smooth,wrap,blendAngle,len,yawTo} from '../math'
 import {type Objective,chips,kit,posco,sync,yeoksam,center,parks} from '../content'
 import {District} from './environment'
 import {Cast} from './cast'
 import {Street} from './street'
+import {Crossing,cast217,castReady} from './crossing'
 import {Draw} from './mesh'
 const lime=0xe6fa4b,cyan=0x57f4db
 const solid=(color:number,opacity=1)=>new T.MeshBasicMaterial({color,toneMapped:false,side:T.DoubleSide,transparent:opacity<1,opacity,depthWrite:opacity>=1})
@@ -26,12 +27,14 @@ function signalRing(){
  return obj
 }
 class Goals {
+ readonly group=new T.Group()
  private target=signalRing()
  private records:T.Group[]=[]
  private arrows:T.InstancedMesh
  private frame=new T.Group()
  constructor(private view:District,private g:Game){
-  const scene=view.scene
+  const scene=this.group
+  view.scene.add(scene)
   scene.add(this.target,this.frame)
   const outer=solid(0x12242e),inner=solid(cyan)
   for(const p of chips){
@@ -122,13 +125,41 @@ export class Director {
   this.goals=new Goals(district,game)
   district.lighting.bind(district.scene)
  }
+ private angleToRecorder=0
+ private frameRecorder(enter:boolean){
+  const g=this.game,p=g.passenger,cam=this.district.camera
+  const ground=g.city.surface(p.x,p.z)
+  const target=clamp(wrap(yawTo(p,g.person)-Math.PI),-.73,.73)
+  if(enter){
+   // Remain on the pavement even with a bus in the passing lane.
+   // Prefer a view with clear space between the two faces.
+   let best=-Infinity
+   for(const angle of [.71,-.71,.88,-.88,1.04,-1.04]){
+    const x=Math.sin(angle),z=Math.cos(angle)
+    const a=g.person.x-p.x,b=g.person.z-p.z
+    const separation=clamp(a*z-b*x,-1,1)
+    const side=a*x+b*z
+    const clear=side<0||side>2||Math.abs(separation)>.54
+    const ray=g.city.ray(p.x,p.z,p.x+1.32*x,p.z+1.32*z,ground+1.54,.03,true)
+    const score=(clear?2.2:0)-Math.abs(angle-target)+ray*3
+    if(score>best){best=score;this.angleToRecorder=angle}
+   }
+  }
+  const phi=this.angleToRecorder
+  cam.position.set(p.x+Math.sin(phi)*1.32,ground+1.57,p.z+Math.cos(phi)*1.32)
+  cam.near=.045;cam.fov=cam.aspect<.93?59:40
+  cam.lookAt(p.x,ground+1.442,p.z);cam.updateProjectionMatrix()
+  this.cast.person.root.visible=false
+  this.last={x:p.x,z:p.z}
+ }
  private camera(dt:number,reset:boolean){
   const g=this.game,p=g.player,v=g.vehicle,city=g.city
   const cam=this.district.camera,walk=g.walking
   const view=g.state.settings.view
-  const current=cockpitActive(g)?3:walk?4:g.behind?5:g.move?6:view
+  const current=g.listening&&castReady()?7:cockpitActive(g)?3:walk?4:g.behind?5:g.move?6:view
   if(this.previousCamera!==current)reset=true
   this.previousCamera=current
+  if(current===7){this.frameRecorder(reset);return}
   if(cockpitActive(g)){
    inCabin(g,cam)
    this.cast.cars[g.state.kind].root.visible=true
@@ -206,6 +237,15 @@ export class Director {
   this.cast.cars[g.state.kind].root.visible=!nearMode||!g.behind
   this.cast.person.root.visible=!walk||Math.hypot(cam.position.x-p.x,cam.position.z-p.z)>.91
   this.last={x:p.x,z:p.z}
+ }
+ film?:Crossing
+ async prepareEnding(){
+  if(!castReady()&&!await cast217())return false
+  this.film??=new Crossing(this)
+  return true
+ }
+ showFilm(value:boolean){
+  this.cast.ensemble.visible=this.goals.group.visible=!value
  }
  frame(dt:number,reset=false){
   const g=this.game

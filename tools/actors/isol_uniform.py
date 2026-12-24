@@ -41,7 +41,7 @@ def leg_pt(s,a,z,offset=0):
     relief=wrinkles(a,z,s)*(.23+.77*smooth(-1,-.4,sin(a)))+offset
     return V((s*(x+(rx+relief)*sgnpow(sin(a),.935)),y+(ry+relief)*sgnpow(cos(a),.87),z))
 
-def pants(mesh,s):
+def pants(mesh,s,cloth=CLOTH,field=True):
     n=24;rows=[]
     # Vertices begin at the inseam; both legs share the same central motion.
     for z,*_ in LEG:
@@ -53,7 +53,7 @@ def pants(mesh,s):
             v=.91+.073*sin(a)+.053*cos(a)+.032*sin(7*a+s*.1*z)
             v+=clamp(wrinkles(a,z,s)*.027,-.19,.12)
             v-=.12*gauss(z,207,17)+.09*gauss(z,489,28)
-            row.append(mesh.pt(p,leg_w(s,z,p.x),shade(CLOTH,v)))
+            row.append(mesh.pt(p,leg_w(s,z,p.x),shade(cloth,v)))
         rows.append(row)
     mesh.grid(rows,flip=s<0,caps=(True,False))
     hips=[rows[-1]+[rows[-1][0]]]
@@ -72,13 +72,14 @@ def pants(mesh,s):
             if j in (0,n):x=0
             y+=3*cos(a)*gauss(z,892,64)*sin(5*a+.06*z)**2*sin(a)**2
             v=.91+.032*cos(9*a+.03*z)+.024*cos(19*a-.02*z)-.23*gauss(z,965,17)
-            row.append(mesh.pt((s*x,y,z),leg_w(s,z,x),shade(CLOTH,v)))
+            row.append(mesh.pt((s*x,y,z),leg_w(s,z,x),shade(cloth,v)))
         hips.append(row)
     mesh.grid(hips,False,flip=s<0)
     def lw(p):return leg_w(s,p.z,p.x)
     levels=[200,218,243,270,310,355,390,418,440,462,480,501,520,544,570,610,649,680,708,749,781,813]
     for a,col in [(1.35,INK),(1.413,HEM)]:
         soft_panel(mesh,levels,lambda u,z:leg_pt(s,a+u*.033,z,2.7),lw,col,1,flip=s<0)
+    if not field:return
     # Abrasion-resistant knee insert with articulated pleats and a raised perimeter.
     def edge(z):return .82+.42*gauss(z,510,52)
     knee=[409,430,455,477,502,523,540,557,573,584]

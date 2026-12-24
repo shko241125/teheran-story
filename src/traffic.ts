@@ -6,10 +6,12 @@ import {type Point,type Pose,type XZ,clamp,lerp,rng,extent,dist,wrap} from './ma
 export type Signal='go'|'amber'|'stop'|'dark'
 export type TrafficCar=Pose & {transit?:Service;kind:number;tint:number;speed:number;idx:number;direction:number;coord:number;lane:number;desired:number;slow:number;yield:number;stop:boolean;timer:number;phase:number;swerve:number;intent?:number}
 export const paints=[0xe8e9e6,0x454f58,0xf8fbfd,0x284266,0x262a31,0xc4cbcc,0xc8d3da,0x762728,0x556065,0xd54a21,0xff8522,0xa9c1be]
+export function signalClock(j:Junction,time:number){
+ return (time+((j.x-185)*.066+180)%30)%30
+}
 export function signal(j:Junction,time:number,powered:number,main:boolean):Signal{
  if(j.x<powered)return 'dark'
- const offset=((j.x-185)*.066+180)%30
- const q=(time+offset)%30
+ const q=signalClock(j,time)
  if(main)return q<17?'go':q<19?'amber':'stop'
  return q<20?'stop':q<27?'go':q<29?'amber':'stop'
 }
@@ -140,6 +142,10 @@ export class Traffic {
  aspect(j:Junction,power:number,main:boolean):Signal{
   const normal=signal(j,this.time,power,main)
   if(normal==='dark')return normal
+  // Display exactly the same clearance that holds the stop bar. A long
+  // queue can still be crossing after the scheduled all-red interval.
+  const zone=this.byJunction.get(j.id)
+  if(zone&&(main?zone.side:zone.main))return 'stop'
   const active=this.priority.get(j.id)
   if(!active)return normal
   const age=this.time-active.start,absent=this.time-active.last
@@ -147,6 +153,15 @@ export class Traffic {
   if(absent>1)return main?'amber':'stop'
   if(active.main||age>2.6)return main?'go':'stop'
   return !main&&age<1.2?'amber':'stop'
+ }
+ // Negative is dark, zero is a red person, 31 indicates a permissive
+ // phase without a fixed end. A priority request can cut a cycle short.
+ pedestrian(j:Junction,power:number,along:boolean){
+  const parallel=this.aspect(j,power,along)
+  if(parallel==='dark')return -1
+  if(parallel!=='go'||this.aspect(j,power,!along)!=='stop')return 0
+  if(this.priority.has(j.id))return 31
+  return Math.max(1,Math.ceil((along?17:27)-signalClock(j,this.time)))
  }
  private control(power:number,hero?:Pose & {speed:number},emergency=false){
   // Reserve the recovered corridor for a marked service vehicle. Cross
@@ -177,7 +192,6 @@ export class Traffic {
   }
   for(const lane of this.lanes){
    for(const stop of lane.stops){
-    stop.state=this.aspect(stop.j,power,!lane.idx)
     const zone=stop.zone
     if(!zone||lane.idx&&zone.side||!lane.idx&&zone.main)continue
     const end=(lane.idx?zone.level:zone.center)+(lane.idx?zone.halfZ:zone.halfX)*lane.dir
@@ -190,6 +204,8 @@ export class Traffic {
     }
    }
   }
+  // Resolve all occupancy first, independent of lane iteration order.
+  for(const lane of this.lanes)for(const stop of lane.stops)stop.state=this.aspect(stop.j,power,!lane.idx)
  }
  advance(dt:number,power:number,hero?:Pose & {speed:number},emergency=false,
    walker?:Pose,pace=0,parked?:ReadonlyArray<Pose & {kind:number;speed?:number}>){

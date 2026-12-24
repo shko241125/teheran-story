@@ -63,7 +63,7 @@ class ModelGroup{
  private ride:T.InstancedBufferAttribute
  private option:T.InstancedBufferAttribute
  count=0
- constructor(private kind:number,private limit:number,scene:T.Scene,maps:Decals){
+ constructor(private kind:number,private limit:number,scene:T.Object3D,maps:Decals){
   const src=cache.get('traffic')!.scene.getObjectByName(CARS[kind].id) as T.Mesh
   const geo=src.geometry.clone()
   geo.setAttribute('partID',geo.getAttribute('uv1'))
@@ -147,13 +147,14 @@ function signbox(){
 export function isCab(v:TrafficCar){
  return v.kind===1&&(v.tint===0xff8522||v.tint===0xd54a21||v.tint===0xa9c1be)
 }
+let sharedDecals:Decals|undefined
 export class CityCars{
  readonly groups:ModelGroup[]
  private cabs:T.InstancedMesh[]=[]
  private total=0
  private index=new WeakMap<TrafficCar,number>()
- constructor(scene:T.Scene,all:TrafficCar[]){
-  const atlas=labels()
+ constructor(scene:T.Object3D,all:TrafficCar[]){
+  const atlas=sharedDecals??=labels()
   this.groups=CARS.map((_,i)=>new ModelGroup(i,32,scene,atlas))
   const g=signbox()
   const foot=new T.InstancedMesh(g.base,new T.MeshStandardMaterial({vertexColors:true,roughness:.47}),24)

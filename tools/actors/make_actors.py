@@ -17,6 +17,9 @@ import actor_portrait as portrait
 
 def new_cast(name,partial):
     hero=name=='isol'
+    if name in ('minseo','taeseong'):
+        from cast217 import create
+        return create(name,partial)
     woman=name in ('isol','citizen_f')
     table=rest_skeleton(hero,hero)
     rig=build_rig(name,table)
@@ -118,6 +121,7 @@ def inspect(name,dsc,rig,actions,objects,out,samples,width, imported=False):
         for obj in objects:
             if obj.name.startswith('Backpack'):obj.hide_render=clip in ('Drive','Enter','Exit')
         zones={
+           'cane':(2.48,.51,.90,.818),'wrist':(.53,.34,.92,1),
            'face':(.353,.008,1.588,1),'head':(.443,-.030,1.56,1.02),
            'bust':(.843,-.02,1.33,1.14),'kit':(.687,-.04,1.29,1.06),
            'boot':(.615,.055,.252,1.04),'hip':(.761,-.01,.819,1.1),
@@ -138,7 +142,7 @@ def inspect(name,dsc,rig,actions,objects,out,samples,width, imported=False):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('--actor',choices=['isol','citizen','citizen_f','courier'],default='isol')
+    parser.add_argument('--actor',choices=['isol','citizen','citizen_f','courier','minseo','taeseong'],default='isol')
     parser.add_argument('--partial',action='store_true')
     parser.add_argument('--save',action='store_true')
     parser.add_argument('--export',action='store_true')
@@ -151,6 +155,10 @@ def main():
     out=args.out.resolve()
     out.mkdir(exist_ok=True,parents=True)
     names=TIMINGS if args.actor=='isol' else ('Idle','Walk')
+    performance=pose
+    if args.actor in ('minseo','taeseong'):
+        from cast217 import motions
+        names,performance=motions(args.actor)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if args.reload:
         bpy.context.scene.render.fps=HZ
@@ -162,7 +170,7 @@ def main():
         print('reopened',[(ac.name,tuple(ac.frame_range)) for ac in acts.values()],flush=True)
     else:
         rig,table,objects=new_cast(args.actor,args.partial)
-        acts=animate(rig,table,names)
+        acts=animate(rig,table,names,performance)
         for ob in bpy.context.selected_objects:ob.select_set(False)
         rig.select_set(True)
         bpy.context.view_layer.objects.active=rig

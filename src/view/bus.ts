@@ -31,17 +31,19 @@ export class BusView {
   root.visible=false
  }
  pose(city:City,v:TrafficCar){
-  const {pitch,roll}=city.grade(v.x,v.z,v.yaw),root=this.root
+  this.stage(city,v.x,v.z,v.yaw,v.direction*v.coord,v.transit!.doors,v.stop)
+ }
+ stage(city:City,x:number,z:number,yaw:number,distance:number,u:number,brake:boolean){
+  const {pitch,roll}=city.grade(x,z,yaw),root=this.root
   root.visible=true
-  root.position.set(v.x,city.height(v.x,v.z)+.009,v.z)
-  root.rotation.set(pitch,v.yaw,roll,'YXZ')
-  const u=v.transit!.doors
-  for(const wheel of this.wheels)wheel.rotation.x=-v.direction*v.coord/HARU.r
+  root.position.set(x,city.height(x,z)+.009,z)
+  root.rotation.set(pitch,yaw,roll,'YXZ')
+  for(const wheel of this.wheels)wheel.rotation.x=-distance/HARU.r
   for(const {leaf,origin,span} of this.doors){
    leaf.position.copy(origin)
    leaf.position.x+=.13*smooth(0,.37,u)
    leaf.position.z+=span*smooth(.21,1,u)
   }
-  for(const m of this.brakes)m.emissiveIntensity=v.stop?3.25:.46
+  for(const m of this.brakes)m.emissiveIntensity=brake?3.25:.46
  }
 }

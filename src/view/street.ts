@@ -9,6 +9,7 @@ import {Signs} from './signs'
 import type {District} from './environment'
 import {parks} from '../content'
 import {Relay} from './relay'
+import {WalkLights} from './walklights'
 const metal=0x839099,dark=0x2a3a42,light=0xc5cccd,white=0xffffff
 const streetNames=['테헤란로','영동대로','삼성로','선릉로','언주로','논현로','선릉로93길']
 type Lamp={j:Junction;main:boolean;matrices:T.Matrix4[];x:number;z:number}
@@ -22,6 +23,7 @@ export class Street {
  private glass=new Pool(91)
  private far=new Pool(172)
  private relays:Relay[]
+ private walk:WalkLights
  private lamps:Lamp[]=[]
  private lampsMesh:T.InstancedMesh
  private rd=rng(8932)
@@ -34,6 +36,7 @@ export class Street {
   this.exits()
   this.bus()
   this.overhead()
+  this.walk=new WalkLights(game,district.scene,this.solids,this.details)
   this.lights()
   this.relays=[0,1,2].map(i=>new Relay(this.district,this.game,this.signs,i))
   this.avenue()
@@ -47,14 +50,15 @@ export class Street {
   lights.frustumCulled=false;lights.instanceMatrix.setUsage(T.DynamicDrawUsage)
   district.scene.add(lights)
  }
- update(){
-  for(const r of this.relays)r.update()
-  const v=this.game.player,mesh=this.lampsMesh
+ update(film?:{x:number;z:number;open:boolean;t:number}){
+  this.walk.update(film)
+  for(const r of this.relays)r.update(film?.t)
+  const v=film||this.game.player,mesh=this.lampsMesh
   let k=0
   const color=new T.Color()
   for(const p of this.lamps){
    if(Math.hypot(p.x-v.x,p.z-v.z)>242)continue
-   const state=this.game.traffic.aspect(p.j,this.game.voltage,p.main)
+   const state=film?(p.main===film.open?'go':'stop'):this.game.traffic.aspect(p.j,this.game.voltage,p.main)
    const flash=state==='dark'&&(this.game.time%1.45)<.52
    const current=state==='go'?2:state==='stop'?0:state==='amber'||flash?1:-1
    for(let i=0;i<3;i++){
@@ -235,15 +239,6 @@ export class Street {
     for(let i=0;i<2;i++)f.box(small,mast,.45+i*.34,0,.456,.17,.44,i?0x292927:0xe9b137)
     // The signal poles are reproportioned to the game's lane width.
    }
-  }
-  for(const [x,z] of this.city.data.signals){
-   if(this.city.onRoad(x,z,.52)||this.city.blocked(x,z,.52))continue
-   const d=this.solids.at(x,z)
-   const y=this.city.height(x,z)
-   d.pole(x,y,z,3.02,.08,.058,metal)
-   d.box(x,y+2.64,z,.47,.86,.36,dark)
-   d.box(x,y+2.83,z,.28,.25,.398,0xd6634f)
-   d.box(x,y+2.46,z,.26,.24,.398,0x2b513e)
   }
  }
  private lights(){

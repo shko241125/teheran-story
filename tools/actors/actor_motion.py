@@ -272,7 +272,7 @@ def pose(table,action,t):
         f.set('Tips'+e,f.q['Hand'+e]@rot(0,s*curl*1.9,0))
     return f
 
-def animate(arm,table,clips):
+def animate(arm,table,clips,performance=pose):
     """Bake local joint quaternions with stable signs and one root translation."""
     anim=arm.animation_data_create()
     inits={name:arm.data.bones[name].matrix_local.to_quaternion() for name in table}
@@ -287,7 +287,7 @@ def animate(arm,table,clips):
         samples=TIMINGS[action]*density
         for frame in range(samples+1):
             t=frame/samples
-            f=pose(table,action,t)
+            f=performance(table,action,t)
             for name,(head,_,parent) in table.items():
                 q=f.q[name]
                 if parent:q=f.q[parent].inverted()@q
@@ -307,7 +307,7 @@ def animate(arm,table,clips):
             for kp in fc.keyframe_points:kp.interpolation='LINEAR'
         clips_baked[action]=act
         if action in ['Drive','Run','Walk','Repair']:
-            s=pose(table,action,0)
+            s=performance(table,action,0)
             print('motion',action, {name:tuple(round(i,1) for i in s.j[name]) for name in ('Hips','Head','Calf.R','Foot.R','Hand.R')},flush=True)
     anim.action=clips_baked['Idle']
     bpy.context.scene.frame_start=0

@@ -1,9 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFile} from 'node:fs/promises'
+import {readRig} from '../tools/read-rig'
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {freshGame} from '../tools/driver'
 import {neutral} from '../src/controls'
 import {copyState} from '../src/state'
@@ -43,23 +41,8 @@ test('the fourth view is saved, clamps a long drag and releases for exit and rea
  assert(g.walking&&!cockpitActive(g))
 })
 
-// Read the exact exported skeleton and Drive clip. The test needs neither a
-// DOM nor an image decoder because material and mesh references are removed.
-async function skeleton(){
- const bytes=await readFile('public/models/isol.glb')
- const size=bytes.readUInt32LE(12),doc=JSON.parse(bytes.toString('utf8',20,20+size))
- for(const node of doc.nodes){delete node.mesh;delete node.skin}
- for(const k of ['meshes','materials','textures','images','skins'])delete doc[k]
- doc.animations=doc.animations.filter((clip:{name:string})=>clip.name==='Drive')
- const chunk=Buffer.from(JSON.stringify(doc))
- const pad=Buffer.alloc((4-chunk.length%4)%4,32)
- const data=Buffer.concat([bytes.subarray(0,20),chunk,pad,bytes.subarray(20+size)])
- data.writeUInt32LE(data.length,8);data.writeUInt32LE(chunk.length+pad.length,12)
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
- return loader.parseAsync(Uint8Array.from(data).buffer,'')
-}
 test('both wrists follow the tilted wheel at full lock, with no cumulative drift',async()=>{
- const rig=await skeleton()
+ const rig=await readRig('isol','Drive',false)
  const person={skin:rig.scene} as ActorView
  const mixer=new T.AnimationMixer(person.skin)
  mixer.clipAction(rig.animations[0]).play()

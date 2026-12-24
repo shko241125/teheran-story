@@ -46,6 +46,12 @@ for(const name of files){
     for(const attr of ['TEXCOORD_0','TEXCOORD_1','COLOR_0','POSITION','NORMAL'])assert.ok(attr in p[0].attributes,id+' → '+attr)
    }
   }
+  if(name==='models/minseo.glb'||name==='models/taeseong.glb'){
+   const listener=name.endsWith('minseo.glb')
+   assert.ok(header.skins.length)
+   if(listener)assert(nodes.has('Cane'))
+   for(const act of ['Idle','Walk','Answer',listener?'Board':'Drive'])assert.ok(header.animations.some(a=>a.name===act),name+' → '+act)
+  }
   if(name==='models/isol.glb'){
    for(const side of ['.L','.R'])for(const bone of ['Clavicle','Arm','Forearm','Hand','Digits'])assert.ok(nodes.has(bone+side),name+' → '+bone+side)
    for(const act of ['Idle','Drive','Enter','Exit','Walk','Run','Repair'])assert.ok(header.animations.some(a=>a.name===act),act)
@@ -61,13 +67,13 @@ for(const name of files){
  }
 }
 const required=['fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','index.html','arrival.webp','arrival-vertical.webp']
-for(const asset of ['city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch'])required.push('audio/'+asset+'.mp3')
+for(const asset of ['city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch','cane','crosswalk','shuttle','reprise'])required.push('audio/'+asset+'.mp3')
 for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station'])required.push('textures/'+asset+'.webp')
 for(const id of ['hatch','van','sport']){
  for(const shot of ['front','side','door','cab','rim'])required.push('garage/'+id+'-'+shot+'.webp')
  required.push('models/'+id+'.glb','models/'+id+'-low.glb')
 }
-for(const f of [...required,'city/walk.bin','models/traffic.glb','models/haru.glb','models/haru-low.glb','models/isol.glb','models/citizen.glb','models/citizen_f.glb','models/courier.glb'])assert.ok(has.has(f),f)
+for(const f of [...required,'city/walk.bin','models/minseo.glb','models/taeseong.glb','models/traffic.glb','models/haru.glb','models/haru-low.glb','models/isol.glb','models/citizen.glb','models/citizen_f.glb','models/courier.glb'])assert.ok(has.has(f),f)
 const wasm=await WebAssembly.instantiate(await open('drive.wasm'))
 for(const entry of ['reserve','ground','scenery','place','drive','deflect'])assert.equal(typeof wasm.instance.exports[entry],'function')
 const ground=await open('city/ground.bin')

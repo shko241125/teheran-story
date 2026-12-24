@@ -29,7 +29,7 @@ const help=[
  '무인 회수차가 정전 직전의 회수 명령을 반복하고 있다. 선릉역을 지나기 전에 빠른 대로와 두 번 꺾는 골목 중 한 곳을 고르자.',
  '회수차는 뒷번호판을 읽는다. 대로에서 거리를 벌리거나 골목 모퉁이를 두 번 꺾자. 번개가 있으면 포착을 한 번 막아 준다.',
  '회수차가 멈춘 틈에 예비 전원을 연결해야 한다. 센터필드 앞 단말로 걸어가자.',
- '역삼역 건널목에서 217번 버스 기사가 승객과 함께 신호를 기다린다. 5번 출구 옆 단말의 시계를 바로잡자.',
+ '역삼역 건널목 양편에서 승객과 217번 기사가 신호를 기다린다. 5번 출구 옆 단말의 시계를 바로잡자. 건널목의 민서에게 녹음을 받아 두면 동기화가 쉬워진다.',
  '초록색 구간을 지나는 순간 신호를 세 번 맞춘다. 틀려도 맞춘 횟수는 남는다.',
  '삼성부터 역삼까지 다시 신호가 흐른다. 골목의 기록을 모으거나 다른 경로로 복구 작전에 도전해 보자.'
 ]
@@ -107,6 +107,7 @@ export function collection(g:Game){
  return `${heading('현장 기록','배지  '+s.badges.length+' / '+total)}
  ${dataRow([['최고 속도',Math.round(s.best)+' km/h'],['누적 주행',(s.distance/1000).toFixed(2)+' km'],['최단 복구',statTime(s.bestRun)],['최단 급송',statTime(s.challengeBest)]])}
  <div class="collection">${Object.entries(awards).map(([id,[name,desc]])=>`<div class="achievement box ${s.badges.includes(id)?'won':''}">${svg('badge',28)}<div><h4>${name}</h4><p>${desc}</p></div></div>`).join('')}</div>
+ ${s.badges.includes('clear')?'<div class="actions">'+action('replay','엔딩 다시 보기','play')+'</div>':''}
  ${heading('무전 기록','기록 칩  '+s.collected.length+' / 7')}
  ${s.collected.length===7&&(s.received.includes('echo')||s.stage===10)?'<section class="box coda">'+caption('복원한 첫 무전  /  14시 16분 48초')+'<h3>두 잔의 커피</h3><p>'+epilogue+'</p></section>':'<p>일곱 개의 칩을 모으고 복구를 완료하면 정전 직전의 첫 무전이 복원됩니다.</p>'}
  <div class="records">${chips.map((c,i)=>`<article><small>${decimal(i+1)}</small><div><h4>${s.collected.includes(i)?c.name:'아직 찾지 못한 기록'}</h4>${s.collected.includes(i)?'<p>'+c.text+'</p>':''}</div></article>`).join('')}</div>`
@@ -121,7 +122,7 @@ export function settings(g:Game){
  <section class="box switches">
  ${row('그래픽 품질','고급에서 외벽, 가로수와 그림자를 가장 멀리 표시합니다.',opt('quality',['절전','균형','고급'],s.quality))}
  ${row('운전 카메라','주행 중 C 키로도 바꿀 수 있습니다.',opt('view',['추적','원거리','보닛','운전석'],s.view))}
- ${row('움직임 줄이기','충격에 따른 화면 흔들림과 전시실 자동 회전을 줄입니다.',toggle('reduced',s.reduced))}
+ ${row('움직임 줄이기','화면 흔들림과 자동 회전을 줄이고 엔딩 자동 재생을 끕니다.',toggle('reduced',s.reduced))}
  ${row('최고 기록 표시','동쪽 급송에서 이전 최고 주행을 민트색 잔상으로 표시합니다.',toggle('ghost',s.ghost))}
  ${row('터치 조향 보정','빠르게 달릴 때 직진과 작은 핸들 조작을 돕습니다.',toggle('assist',s.assist))}
  ${row('조향 감도','낮출수록 같은 입력에서 바퀴가 덜 꺾입니다.',slider('steer','조향 감도',60,140,s.steer))}
@@ -146,6 +147,7 @@ export function guide(){
  ['M · G','지도 · 주행 모드 전환','미니맵 · 본부 메뉴'],
  ['R','체크포인트 복귀','본부의 복귀 버튼'],
  ['H · V','경적 · 소리 켜기와 끄기','속도계 · 소리 아이콘'],
+ ['Space · E','엔딩 일시 정지와 재생 · 건너뛰기','화면 위 일시 정지 · 건너뛰기'],
  ['Esc · P','일시 정지','오른쪽 위 일시 정지']
  ]
  return `${heading('플레이 안내','조작 방법','차량은 정차 직전 시속 7km 이하에서 내릴 수 있습니다. 도보에서는 C로 목표 쪽을 바라봅니다.')}
@@ -177,7 +179,7 @@ export function finale(g:Game){
  ${win?dataRow([['복구 시간',seconds(s.elapsed)],['추격 경로',s.routeWin==='corner'?'골목':'대로'],['동기화 보너스',s.perfect+' / 3'],['획득한 배지',s.badges.length+'개']]):
  `<div class="route-select">${action('avenue','대로 돌파','arrow','',s.choice==='avenue')}${action('side','골목 잠행','route','',s.choice==='side')}</div>
  <p>${s.choice==='side'?'선릉역을 지난 뒤 오른쪽 골목으로 진입하세요. 서로 다른 두 모퉁이에서 시야를 2초씩 끊으세요.':'대로에서 회수차와 '+(65-6*Math.min(3,s.attempts))+'m 이상 거리를 3초간 유지하세요.'}</p>`}
- <div class="actions">${win?action('after','자유 주행 계속','car','primary')+action('story','다시 도전','back'):action('retry','다시 시도','back','primary')+action('roam','자유 주행','car')}</div>
+ <div class="actions">${win?action('after','자유 주행 계속','car','primary')+action('replay','엔딩 다시 보기','play')+action('story','다시 도전','back'):action('retry','다시 시도','back','primary')+action('roam','자유 주행','car')}</div>
  </div>`
 }
 
