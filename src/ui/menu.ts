@@ -10,6 +10,7 @@ import type {Controls,Tap} from '../controls'
 import type {HUD} from './hud'
 import {Chart} from './chart'
 import {svg,lengthLabel} from './paint'
+import {Viewfinder} from './viewfinder'
 import {Studio} from '../view/studio'
 import {tabs,action,iconBtn,mapPanel,summary,jobs,garage,collection,settings,guide,finale,inspect,gallery,type Page} from './panels'
 
@@ -23,6 +24,7 @@ export class Menu {
  studio?:Studio
  galleryOpen=false
  screening?:Showing
+ camera?:Viewfinder
  private stage=0
  resuming=()=>{}
  constructor(readonly root:HTMLElement,readonly g:Game,readonly hud:HUD,readonly audio:Mixer,readonly save:Save,readonly controls:Controls){
@@ -51,7 +53,7 @@ export class Menu {
     this.act('hold');return
    }
    if(this.open&&e.code==='Tab'){
-    const focus=[...root.querySelectorAll<HTMLElement>('button:not(:disabled),input,a[href]')]
+    const focus=[...root.querySelectorAll<HTMLElement>('button:not(:disabled),input,a[href]')].filter(el=>!el.hidden)
     if(!focus.length)return
     const active=document.activeElement,x=focus.indexOf(active as HTMLElement)
     if(e.shiftKey&&x<=0){e.preventDefault();focus.at(-1)?.focus()}
@@ -63,7 +65,14 @@ export class Menu {
   if(key==='mute'){
    this.g.state.settings.sound=!this.g.state.settings.sound
    this.audio.gesture();this.audio.sync(true);this.g.save()
-   if(this.open&&this.page==='settings')this.show('settings')
+   if(this.open&&!this.camera&&!this.screening&&this.page==='settings')this.show('settings')
+   return
+  }
+  if(this.camera){
+   if(key==='pause'||key==='map')this.camera.action('exit')
+   if(key==='use')this.camera.action('shot')
+   if(key==='camera')this.camera.action('origin')
+   if(key==='route')this.camera.action('cycle')
    return
   }
   if(this.screening){
@@ -82,6 +91,19 @@ export class Menu {
    else this.show('map')
   }else if(!this.open)this.controls.taps.add(key)
   else if(key==='reset'&&this.page==='failed')this.act('retry')
+ }
+ lookout(index:number,replay=false,free=false){
+  if(free&&(!replay||this.g.photoCount<3))return
+  if(this.camera||!Number.isInteger(index)||index<0||index>2||this.g.page)return
+  if(replay?!this.g.state.photos[index]:this.g.viewfinder!==index)return
+  this.open=true;this.controls.paused=true;this.controls.clear()
+  this.g.save()
+  this.audio.pause(true)
+  this.camera=new Viewfinder(this.root,this.hud,index,replay,()=>{
+   this.camera?.dispose();this.camera=undefined
+   if(replay){this.hud.director.frame(0,true);this.show('badges')}
+   else this.close()
+  },free)
  }
  show(page:Page){
   const g=this.g
@@ -143,6 +165,11 @@ export class Menu {
  act(key:string){
   const g=this.g,s=g.state.settings
   const [op,str]=key.split('-'),index=Number(str)
+  if(this.camera){
+   if(op==='lens')this.camera.action(str)
+   return
+  }
+  if(op==='photo'||op==='vista'){this.lookout(index,true,op==='vista');return}
   if(this.screening){
    if(op==='skip')this.exitFilm()
    if(op==='hold')this.hold(!this.screening.paused)
@@ -181,7 +208,7 @@ export class Menu {
    case 'story':g.mode(true);break
    case 'drive':if(!g.change(index))return;break
    case 'goto':if(this.chosen)g.setMarker(this.chosen);break
-   case 'chips':case 'sprint':g.sideJob(op);break
+   case 'survey':case 'chips':case 'sprint':g.sideJob(op);break
    case 'park':g.sideJob('park',index);break
    default:return
   }
@@ -207,7 +234,7 @@ export class Menu {
    this.root.querySelector('.colors small')!.textContent=colors[index].name
    colors.forEach((_,i)=>toggle('paint-'+i,i===index))
   }
-  if(op==='gallery'||op==='photo'){
+  if(op==='gallery'||op==='angle'){
    this.galleryOpen=true;this.root.innerHTML=gallery(this.stage,index||0)
   }
   if(op==='return')this.show('inspect')
@@ -264,6 +291,7 @@ export class Menu {
   }
  }
  frame(dt:number){
+  if(this.camera){this.camera.frame(dt);return}
   const scene=this.screening
   if(scene){
    if(!scene.ready||scene.paused&&dt>0)return

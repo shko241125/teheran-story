@@ -2,6 +2,7 @@ import {svg,type Icon,decimal,seconds,lengthLabel} from './paint'
 import {type Game} from '../game'
 import {CARS,colors} from '../drive'
 import {CHAPTERS,chapters,chips,parks,run} from '../content'
+import {lookouts} from '../lens'
 import {awards} from '../state'
 import {radio,ending,epilogue} from '../radio'
 import {dist} from '../math'
@@ -77,6 +78,7 @@ export function jobs(g:Game){
  return `${heading('테헤란로 전 구간','자유 주행',g.story?'스토리 진행은 저장됩니다. 본부에서 이어갈 수 있어요.':g.challenge?'진행 중인 의뢰 · '+g.taskName:'지도에서 목적지를 찍거나 의뢰를 고르세요.')}
  <div class="job-grid">
  ${list('compass','도시 탐색','차에서 내려 골목까지 걸어 보세요. 파란 점으로 표시된 지원 차량에 올라탈 수도 있습니다.',action('roam',g.story?'주행 시작':g.challenge?'의뢰 종료':'계속 주행','play','primary'))}
+ ${list('camera','세 장의 서울','삼성·선릉·역삼역에서 내려 보도 단말을 찾고 옥상 카메라로 세 건물을 찍으세요.<br>촬영한 사진&nbsp; '+g.photoCount+' / 3',action(g.photoCount===3?'tab-badges':'survey',g.photoCount===3?'사진첩과 자유 촬영':'단말 찾기','camera'))}
  ${list('flag','동쪽 급송','예비 시계를 삼성역까지 운반하세요. 115초 이내 도착과 무충격 완주에 각각 배지가 있습니다.<br>최고 기록&nbsp; '+(s.challengeBest?s.challengeBest.toFixed(2)+'초':'—'),action('sprint','역삼에서 출발','arrow'))}
  ${list('target','모의 추격 · 대로 돌파','선릉역에서 회수차와 65m를 벌려 3초간 유지하세요. 회수차가 과열될 때가 기회입니다.<br>최고 기록&nbsp; '+(s.practiceBest[0]?s.practiceBest[0].toFixed(2)+'초':'—'),action('drill-0','대로 훈련','arrow'))}
  ${list('route','모의 추격 · 골목 잠행','22초 안에 두 번째 모퉁이까지 숨어 보세요. 충격 한 번에 3초가 추가됩니다.<br>최고 기록&nbsp; '+(s.practiceBest[1]?s.practiceBest[1].toFixed(2)+'초':'—'),action('drill-1','골목 훈련','arrow'))}
@@ -106,6 +108,8 @@ export function collection(g:Game){
  const s=g.state,total=Object.keys(awards).length
  return `${heading('현장 기록','배지  '+s.badges.length+' / '+total)}
  ${dataRow([['최고 속도',Math.round(s.best)+' km/h'],['누적 주행',(s.distance/1000).toFixed(2)+' km'],['최단 복구',statTime(s.bestRun)],['최단 급송',statTime(s.challengeBest)]])}
+ ${g.photoCount?'<section class="box album"><h3>세 장의 서울</h3><p>촬영한 구도를 이 기기에서 다시 열고 사진을 저장하세요.</p><div class="actions">'+lookouts.map((view,i)=>s.photos[i]?action('photo-'+i,view.shot,'camera'):'').join('')+'</div></section>':''}
+ ${g.photoCount===3?'<section class="box album"><h3>옥상 자유 촬영</h3><p>복구팀의 카메라가 열렸습니다. 구도를 골라 셔터를 누르면 PNG 사진을 내려받습니다. 임무 사진은 그대로 남아요.</p><div class="actions">'+lookouts.map((view,i)=>action('vista-'+i,view.station+'역','compass')).join('')+'</div></section>':''}
  <div class="collection">${Object.entries(awards).map(([id,[name,desc]])=>`<div class="achievement box ${s.badges.includes(id)?'won':''}">${svg('badge',28)}<div><h4>${name}</h4><p>${desc}</p></div></div>`).join('')}</div>
  ${s.badges.includes('clear')?'<div class="actions">'+action('replay','엔딩 다시 보기','play')+'</div>':''}
  ${heading('무전 기록','기록 칩  '+s.collected.length+' / 7')}
@@ -148,12 +152,14 @@ export function guide(){
  ['R','체크포인트 복귀','본부의 복귀 버튼'],
  ['H · V','경적 · 소리 켜기와 끄기','속도계 · 소리 아이콘'],
  ['Space · E','엔딩 일시 정지와 재생 · 건너뛰기','화면 위 일시 정지 · 건너뛰기'],
+ ['방향키 · + −','옥상 카메라 조준 · 확대와 축소','드래그 · 두 손가락으로 벌리거나 모으기'],
+ ['E · C','셔터 누르기 · 처음 구도','셔터 · 되돌리기 버튼'],
  ['Esc · P','일시 정지','오른쪽 위 일시 정지']
  ]
  return `${heading('플레이 안내','조작 방법','차량은 정차 직전 시속 7km 이하에서 내릴 수 있습니다. 도보에서는 C로 목표 쪽을 바라봅니다.')}
  <div class="keys box"><div><b>키보드</b><b>동작</b><b>터치</b></div>${keys.map(([a,b,c])=>`<div><strong>${a}</strong><span>${b}</span><small>${c}</small></div>`).join('')}</div>
- <section class="box explainer"><h3>진행과 저장</h3><p>이 브라우저에 도전 기록, 배지, 차량과 복구 진행을 자동 저장합니다. 평소에는 마지막 주행 또는 도보 위치에서 이어집니다. 추격과 최종 수리는 직전 체크포인트로 돌아갑니다. 동쪽 급송의 시간 측정은 출발점에서 다시 시작합니다. 사이트 데이터를 지우면 저장 정보도 사라집니다.</p></section>
- <section class="box explainer"><h3>경로와 자료</h3><p>지도에서 점선 안을 이동할 수 있습니다. 실제 지형과 건물 외곽에 가상의 상점과 임무를 더한 게임용 도시입니다. 화면 속 도로 정보는 실제 주행에 사용할 수 없습니다.</p><p>지도 © OpenStreetMap contributors · 서울특별시 · 소상공인시장진흥공단</p><a class="external" href="/credits.html" target="_blank" rel="noopener">제작 정보 · 데이터 내려받기 · 이용 조건 ↗</a></section>`
+ <section class="box explainer"><h3>진행과 저장</h3><p>이 브라우저에 도전 기록, 배지, 차량과 복구 진행을 자동 저장합니다. 평소에는 마지막 주행 또는 도보 위치에서 이어집니다. 추격과 최종 수리는 직전 체크포인트로 돌아갑니다. 동쪽 급송의 시간 측정은 출발점에서 다시 시작합니다. 사진은 촬영한 구도와 배율만 저장해 다시 그립니다. 배지에서 열고 사진 저장을 누르면 PNG 파일을 받을 수 있습니다. 사이트 데이터를 지우면 저장 정보도 사라집니다.</p></section>
+ <section class="box explainer"><h3>경로와 자료</h3><p>지도에서 점선 안을 이동할 수 있습니다. 실제 지형과 건물 외곽에 가상의 상점과 임무를 더한 게임용 도시입니다. 화면 속 도로 정보는 실제 주행에 사용할 수 없습니다.</p><p>지도 © OpenStreetMap contributors · 서울특별시 · 소상공인시장진흥공단 · Mapzen · USGS</p><a class="external" href="/credits.html" target="_blank" rel="noopener">제작 정보 · 데이터 내려받기 · 이용 조건 ↗</a></section>`
 }
 export function finale(g:Game){
  const win=g.page==='ending',s=g.state
@@ -196,5 +202,5 @@ export function gallery(i:number,k:number){
  return `<div class="gallery">
  <div class="actions">${action('return-studio','3D로 돌아가기','left')}<h3>${car.name}</h3></div>
  <img src="/garage/${car.id}-${view}.webp" alt="${car.name} 상세">
- <div class="actions">${['정면','측면','문','휠','실내'].map((v,n)=>action('photo-'+n,v,undefined,'',n===k)).join('')}</div></div>`
+ <div class="actions">${['정면','측면','문','휠','실내'].map((v,n)=>action('angle-'+n,v,undefined,'',n===k)).join('')}</div></div>`
 }

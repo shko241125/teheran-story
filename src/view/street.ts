@@ -9,6 +9,7 @@ import {Signs} from './signs'
 import type {District} from './environment'
 import {parks} from '../content'
 import {Relay} from './relay'
+import {boundaries} from './limits'
 import {WalkLights} from './walklights'
 const metal=0x839099,dark=0x2a3a42,light=0xc5cccd,white=0xffffff
 const streetNames=['테헤란로','영동대로','삼성로','선릉로','언주로','논현로','선릉로93길']
@@ -32,6 +33,7 @@ export class Street {
   mediaSquare(district)
   roadWords(this.city,this.layers)
   tactile(this.city,this.layers)
+  boundaries(this.city,this.layers)
   this.stores()
   this.exits()
   this.bus()
@@ -250,7 +252,7 @@ export class Street {
     const dx=(bx-ax)/length,dz=(bz-az)/length
     for(const side of [-1,1])for(let s=16+(side===-1?1:5);s<length-4;s+=32+1.74*r()){
      const x=ax+dx*s-dz*side*(road.w*.5+1.26),z=az+dz*s+dx*side*(road.w*.5+1.26)
-     if(extent(x,z)>318||this.city.onRoad(x,z,.6)||this.city.blocked(x,z,.25))continue
+     if(extent(x,z)>465||this.city.onRoad(x,z,.6)||this.city.blocked(x,z,.25,false))continue
      if(this.city.junctions.some(j=>Math.hypot(x-j.x,z-j.z)<36))continue
      const y=this.city.height(x,z)+.11
      const a=Math.atan2(dx*side,-dz*side),f=frame(x,y,z,a)

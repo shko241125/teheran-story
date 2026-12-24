@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type {XZ} from '../math'
+import {TAU,type XZ} from '../math'
 export type P3=[number,number,number]
 export type V4=[number,number,number,number]
 const unit:V4=[0,0,1,1], zero:V4=[0,0,0,0]
@@ -76,6 +76,19 @@ export class Draw {
   mesh.matrixAutoUpdate=false
   return mesh
  }
+}
+const tmp=new T.Vector3()
+export function bar(d:Draw,p:P3,q:P3,r:number,color:number,n=4){
+ const vec=new T.Vector3(q[0]-p[0],q[1]-p[1],q[2]-p[2]).normalize()
+ const u=tmp.set(0,1,0)
+ if(Math.abs(vec.y)>.92)u.set(0,0,1)
+ u.cross(vec).normalize()
+ const v=new T.Vector3().crossVectors(vec,u)
+ const at=(b:P3,i:number):P3=>{
+  const h=TAU*(i+.5)/n,s=Math.cos(h)*r,t=Math.sin(h)*r
+  return [b[0]+u.x*s+v.x*t,b[1]+u.y*s+v.y*t,b[2]+u.z*s+v.z*t]
+ }
+ for(let j=0;j<n;j++)d.quad(at(p,j),at(p,j+1),at(q,j+1),at(q,j),color)
 }
 type Item={mesh:T.Object3D;x:number;z:number;range:number;radius:number;cast:boolean;min:number}
 export class Layers {

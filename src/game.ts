@@ -1,3 +1,4 @@
+import {cameraPosition,composition,lensPose,lookouts,type FramePose} from './lens'
 import {rendezvous} from './coda'
 import type {Footpath} from './footpath'
 import {Trial,playback} from './trial'
@@ -18,7 +19,7 @@ export const DT=1/60
 export type Notice={head:string;body:string;time:number;good:boolean}
 export type Effect='crosswalk'|'tire'|'impact'|'door'|'horn'|'foot'|'relay'|'radio'|'sensor'|'breaker'|'air'|'latch'
 export interface Vehicle extends Pose {kind:number}
-export type Challenge='sprint'|'park'|'chips'|'drill'|''
+export type Challenge='sprint'|'park'|'chips'|'drill'|'survey'|''
 type Transfer={from:Point;to:Point;enter:boolean;elapsed:number}
 type Heal={target:Objective;elapsed:number;total:number}
 export class Game {
@@ -69,6 +70,7 @@ export class Game {
  flash=0
  perfectGates=0
  challenge:Challenge=''
+ viewfinder=-1
  drillHits=0
  drillBest=false
  drillOutcome:''|'corner'|'speed'|'time'|'caught'=''
@@ -127,6 +129,7 @@ export class Game {
   if(!this.story){
    if(state.activity==='drill')this.sideJob('drill',state.practice==='side'?1:0)
    else if(state.activity==='sprint')this.sideJob('sprint')
+   else if(state.activity==='survey'&&this.photoCount<3)this.challenge='survey'
    else if(state.activity==='park'||state.activity==='chips'){
     this.challenge=state.activity;this.taskPark=state.bay||0
    }else if(state.destination&&extent(state.destination.x,state.destination.z)<300){
@@ -164,6 +167,17 @@ export class Game {
   if(this.training)return this.chase.active?this.escapeTarget:seolleung
   if(this.challenge==='sprint')return run[this.goal]||null
   if(this.challenge==='park')return parks[this.taskPark]
+  if(this.challenge==='survey'){
+   const point=lookouts[this.nextLookout]?.terminal
+   if(!point)return null
+   if(this.walking){
+    if(dist(this.person,point)>186&&dist(this.person,this.car)<146)return {...this.carPose(),name:'내 차'}
+    return point
+   }
+   const west=this.car.x>point.x-24
+   const x=point.x+(west?2.5:-5)
+   return {x,z:this.city.lane(x,3,west),name:point.name+' · 하차 지점'}
+  }
   if(this.challenge==='chips'){
    const chip=this.nearestChip()
    if(!chip)return null
@@ -198,10 +212,16 @@ export class Game {
  }
  get taskName(){
   if(this.story)return this.chapter.title
+  if(this.challenge==='survey')return '세 장의 서울'
   if(this.training)return this.escapeChoice==='side'?'골목 잠행':'대로 돌파'
   return this.challenge==='sprint'?'동쪽 급송':this.challenge==='park'?'주차 의뢰':this.challenge==='chips'?'숨은 주파수':'자유 주행'
  }
  get instructions(){
+  if(this.challenge==='survey'){
+   if(this.walking&&this.target?.name==='내 차')return '차량으로 돌아가 다음 역으로 이동'
+   const next=lookouts[this.nextLookout]
+   return next?next.station+'역에서 '+(this.walking?'옥상 카메라 연결':'정차 후 보도 단말 찾기'):'복구 사진 기록 완료'
+  }
   if(this.walking&&!this.story&&this.challenge!=='chips'&&this.marker===null)return '차량으로 돌아가거나 주변을 탐색하세요'
   if(!this.story){
    if(this.training)return this.chase.active?this.escapeHint:'선릉역 표식을 지나면 추격 시작'
@@ -226,6 +246,34 @@ export class Game {
  private nearestChip(){
   const list=chips.filter((_,i)=>!this.state.collected.includes(i))
   return list.sort((a,b)=>dist(this.player,a)-dist(this.player,b))[0]||null
+ }
+ get photoCount(){return this.state.photos.filter(Boolean).length}
+ get nextLookout(){
+  let best=-1,range=Infinity
+  for(let i=0;i<lookouts.length;i++){
+   if(this.state.photos[i])continue
+   const d=dist(this.player,lookouts[i].terminal)
+   if(d<range){range=d;best=i}
+  }
+  return best
+ }
+ get canSurvey(){
+  const i=this.nextLookout
+  return this.challenge==='survey'&&i>=0&&this.walking&&dist(this.player,lookouts[i].terminal)<2.58
+ }
+ recordPhoto(i:number,frame:FramePose,aspect:number){
+  if(i!==this.viewfinder||i!==this.nextLookout||!this.canSurvey||!Number.isFinite(aspect)||aspect<=0)return false
+  const pose=lensPose(frame)
+  if(!pose||!composition(cameraPosition(this.city,i),lookouts[i],pose,aspect).ready)return false
+  this.state.photos[i]=pose
+  this.viewfinder=-1
+  if(this.photoCount>=3){
+   this.challenge='';this.award('skyline')
+   this.message('세 장의 서울','배지 메뉴에 사진첩과 옥상 자유 촬영이 열렸습니다',true,5.2)
+  }else this.message(lookouts[i].shot+' 촬영 완료','다음 단말로 이동하세요  ·  '+this.photoCount+' / 3',true)
+  this.say('혜진  /  '+lookouts[i].note+(this.photoCount===3?' 이제 세 장을 시간 순서로 놓아 볼게.':''),this.photoCount===3?7.4:5.6)
+  this.updateRoute(true);this.save()
+  return true
  }
  get nearChip(){
   const index=chips.findIndex((c,i)=>!this.state.collected.includes(i)&&dist(this.player,c)<3.1)
@@ -254,13 +302,14 @@ export class Game {
   const t=this.target
   if(this.story&&this.state.stage===9)return {key:'E',msg:'동기화'}
   if(this.canTalk)return {key:'E',msg:'민서의 녹음 받기'}
+  if(this.canSurvey)return {key:'E',msg:'옥상 카메라 연결'}
   if(this.walking&&this.nearChip>=0)return {key:'E',msg:'기록 칩 회수'}
   if(t&&this.story&&t.action&&this.canUse(t))return {key:'E',msg:t.action}
   if(this.walking){
    const v=this.nearCar
-   const headedToTask=this.story&&[0,1,7,8].includes(this.state.stage)&&!!t&&dist(this.person,t)<32&&t.name!=='내 차'||!this.story&&this.challenge==='chips'&&t&&t.name!=='내 차'&&dist(this.person,t)<22
+   const headedToTask=this.story&&[0,1,7,8].includes(this.state.stage)&&!!t&&dist(this.person,t)<32&&t.name!=='내 차'||!this.story&&(this.challenge==='chips'||this.challenge==='survey')&&t&&t.name!=='내 차'&&dist(this.person,t)<22
    if(!headedToTask&&dist(this.person,v)<4.6)return {key:'F',msg:CARS[v.kind].name+' 탑승'}
-  }else if(this.car.kmh<7 && this.state.stage!==6 && (this.story&&[1,7,8].includes(this.state.stage)&&t&&dist(t,this.car)<23||this.challenge==='chips'&&t&&dist(t,this.car)<16))return {key:'F',msg:'차에서 내리기'}
+  }else if(this.car.kmh<7 && this.state.stage!==6 && (this.story&&[1,7,8].includes(this.state.stage)&&t&&dist(t,this.car)<23||(this.challenge==='chips'||this.challenge==='survey')&&t&&dist(t,this.car)<16))return {key:'F',msg:'차에서 내리기'}
   return null
  }
  get pulseDistance(){return Math.abs(this.pulse-.5)}
@@ -357,7 +406,7 @@ export class Game {
   this.save()
  }
  mode(goStory:boolean){
-  this.marker=null;this.challenge='';this.goal=0;this.timer=0;this.gateTime=0
+  this.marker=null;this.challenge='';this.viewfinder=-1;this.goal=0;this.timer=0;this.gateTime=0
   this.chase.active=false;this.page='';this.fixing=null
   if(this.state.stage===6)this.state.stage=5
   if(this.state.stage===9)this.state.stage=8
@@ -387,8 +436,15 @@ export class Game {
  sideJob(type:Challenge,park=0){
   if(this.story)this.mode(false)
   if(this.training)this.chase.active=false
-  this.challenge=type;this.timer=0;this.goal=0;this.gateTime=0;this.taskPark=type==='park'?park:0
+  this.viewfinder=-1;this.challenge=type;this.timer=0;this.goal=0;this.gateTime=0;this.taskPark=type==='park'?park:0
   this.marker=null
+  if(type==='survey'){
+   if(this.photoCount===3){this.challenge='';this.message('세 장의 서울','촬영 기록은 배지 메뉴에서 확인하세요',true)}
+   else{
+    this.message('세 장의 서울',this.walking?'보도 단말에서 옥상 카메라를 연결하세요':'표시된 역의 보도 단말에서 카메라를 연결하세요',true,4.5)
+    this.say('혜진  /  옥상 카메라가 제멋대로 돌아갔어. 역마다 단말이 있어. 탑을 찾아 한 장씩 찍어 줘.',6.4)
+   }
+  }
   if(type==='drill'){
    this.state.practice=park===1?'side':'avenue'
    this.page='';this.away=0;this.drillHits=0;this.drillBest=false;this.drillOutcome=''
@@ -519,13 +575,19 @@ export class Game {
    this.message('녹음 받음','동기화할 때 초록색 구간이 넓어집니다',true,6.1)
    this.save();return
   }
+  if(this.canSurvey){
+   this.viewfinder=this.nextLookout
+   this.footSpeed=0;this.focus=0
+   this.sound('relay');this.save();return
+  }
   const collect=this.nearChip
   if(this.walking&&collect>=0){
    const c=chips[collect];this.state.collected.push(collect)
    this.sound('relay');this.message('기록 칩 '+this.state.collected.length+'/7',c.name,true)
    this.say('기록  /  '+c.text,6.2)
    if(this.state.collected.length===chips.length){
-    this.award('all');this.challenge=''
+    this.award('all')
+    if(this.challenge==='chips')this.challenge=''
     if(this.state.stage===10)this.revealArchive()
    }
    this.save();return
@@ -605,7 +667,7 @@ export class Game {
   else if(vel>2.5)this.stopHeld=true
   const t=this.target
   const hold=this.stopHeld&&vel<1.2&&t&&dist(t,car)<24&&(
-   this.story&&[0,1,4,7,8].includes(this.state.stage)||this.challenge==='chips'||this.challenge==='park')
+   this.story&&[0,1,4,7,8].includes(this.state.stage)||this.challenge==='chips'||this.challenge==='survey'||this.challenge==='park')
   const brake=this.fixing||hold?1:input.brake
   let turn=input.turn*this.state.settings.steer
   if(assist){
@@ -815,7 +877,7 @@ export class Game {
   }
  }
  tick(input:Frame){
-  if(this.page)return
+  if(this.page||this.viewfinder>=0)return
   this.time+=DT;this.shake=Math.max(0,this.shake-DT)
   this.quiet-=DT;this.boost=Math.max(0,this.boost-DT)
   if(this.notice&&(this.notice.time-=DT)<0)this.notice=null
@@ -840,6 +902,7 @@ export class Game {
   if(input.tap.has('horn')&&!this.walking){this.sound('horn');this.traffic.honk=2.8}
   if(input.tap.has('enter'))this.board()
   else if(input.tap.has('use')&&!dismiss)this.interact()
+  if(this.viewfinder>=0)return
   this.behind=input.back
   if(input.lookX||input.lookY){
    this.focus=0

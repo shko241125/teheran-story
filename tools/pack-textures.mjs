@@ -10,6 +10,7 @@ for(const [key,name,size] of [['clean_asphalt','street',1536],['asphalt_02','lan
  await sharp(cache+key+'_Diffuse.jpg').resize(size,size).webp({quality:88}).toFile(dest+name+'.webp')
  await sharp(cache+key+'_nor_gl.jpg').resize(768,768).webp({quality:82}).toFile(dest+name+'-n.webp')
 }
+await sharp(cache+'grass_ground_Diffuse.jpg').resize(768,768).webp({quality:81}).toFile(dest+'grass.webp')
 const source=await readFile(cache+'kloofendal_48d_partly_cloudy_puresky_hdri.hdr')
 const {width,height,data}=new HDRLoader().setDataType(FloatType).parse(source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength))
 console.log(width,height,data.length)

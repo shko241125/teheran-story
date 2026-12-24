@@ -7,6 +7,7 @@ import {CARS} from '../drive'
 import {BUS,VEHICLES} from '../transit'
 import {CityCars,isCab} from './citycars'
 import {Ghost} from './ghost'
+import {carShade} from './occlusion'
 import {BusView} from './bus'
 import {DriverGrip} from './grip'
 import {cockpitActive} from './pilot'
@@ -19,7 +20,7 @@ const worker=['#e5edf4','#f4ebdf','#c4dce9','#537694','#f8fafb','#ecaa70','#4062
 const slacks=['#5f6f82','#596071','#464753','#344654','#96948f','#464f5f','#4a537d','#637f7d','#383f55']
 const npcNames=['citizen','citizen_f','courier']
 export async function loadFleet(){
- await Promise.all([...VEHICLES.flatMap(c=>[c.id,c.id+'-low']),'isol','traffic',...npcNames].map(model))
+ await Promise.all([...VEHICLES.flatMap(c=>[c.id,c.id+'-low']),'isol','traffic','shadows',...npcNames].map(model))
 }
 class Stream {
  meshes:{mesh:T.InstancedMesh;paint:boolean}[]=[]
@@ -99,12 +100,14 @@ export class Cast {
  private dt=0
  private seat=-1
  private lastCar=-1
+ private castsDriver=true
  constructor(private district:District,private game:Game){
   const scene=this.ensemble
   district.scene.add(scene)
   this.ghost=new Ghost(scene)
   this.commute=new CityCars(scene,game.traffic.all)
   for(let i=0;i<3;i++){
+   carShade(this.cars[i])
    scene.add(this.cars[i].root)
    this.streams.push(new Stream(i,160,scene))
   }
@@ -121,6 +124,11 @@ export class Cast {
   const g=this.game,k=g.state.kind,hero=this.cars[k],p=this.person
   if(this.lastCar!==k){
    this.cars.forEach((v,i)=>v.root.visible=i===k);this.lastCar=k
+  }
+  const castDriver=g.walking||!!g.move||cockpitActive(g)
+  if(castDriver!==this.castsDriver){
+   this.castsDriver=castDriver
+   mats(p.skin,m=>m.castShadow=castDriver)
   }
   this.grip.restore()
   for(const window of hero.glass)window.opacity=cockpitActive(g)?.087:.77
@@ -177,6 +185,7 @@ export class Cast {
     if(!this.spare[i]||this.spare[i].kind!==v.kind){
      if(this.spare[i])this.ensemble.remove(this.spare[i].root)
      this.spare[i]=new CarView(v.kind)
+     carShade(this.spare[i])
      this.district.lighting.bind(this.spare[i].root)
      this.ensemble.add(this.spare[i].root)
     }
@@ -200,7 +209,7 @@ export class Cast {
   for(const b of this.buses)b.root.visible=false
   for(const v of g.traffic.all){
    const x=v.x-cam.position.x,z=v.z-cam.position.z,d=x*x+z*z
-   if(d>range*range||Math.abs(v.z)>330||Math.abs(v.x-144)>1704)continue
+   if(d>range*range)continue
    let inMirror=false
    if(d>100){
     const margin=(v.transit?6.6:3.08)+(d<78*78?3.25:.32)

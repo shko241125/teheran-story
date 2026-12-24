@@ -1,14 +1,38 @@
 import * as T from 'three'
-import type {City} from '../city'
-import {rng,extent} from '../math'
+import type {Grove} from './canopy'
+import type {City,WorldData} from '../city'
+import {rng,extent,lineLength,along} from '../math'
 import {Layers,Pool,texture,lambert,type V4} from './mesh'
 
-export async function foliage(layers:Layers,city:City){
+// Decorative verge outside the collision boundary. It extends existing
+// rows only where the source tree point layer has no nearby sample.
+function approaches(city:City){
+ const trees:WorldData['trees']=[],r=rng(42012)
+ for(const road of city.data.roads.slice(0,6)){
+  const length=lineLength(road.xy)
+  for(let s=7;s<length-2;s+=10+r()*4){
+   const [x,z]=along(road.xy,s)
+   const d=extent(x,z)
+   if(d<298||d>505)continue
+   const [u,v]=along(road.xy,s+1)
+   for(const sign of [-1,1]){
+    const offset=sign*(road.w*.5+2.12)
+    const a=x-(v-z)*offset,b=z+(u-x)*offset
+    if(extent(a,b)<305||city.onRoad(a,b,1.39)||city.blocked(a,b,2.12,false))continue
+    if(city.data.trees.some(([tx,tz])=>(a-tx)**2+(b-tz)**2<52))continue
+    trees.push([a,b,r()<.65?3:2,.84+r()*.21])
+   }
+  }
+ }
+ return trees
+}
+
+export async function foliage(layers:Layers,city:City,wood:Grove){
  const tex=await Promise.all([texture('leaf0'),texture('leaf1')])
- const foliage=[new Pool(144),new Pool(144)],trunks=new Pool(104),garden=new Pool(104)
+ const foliage=[new Pool(144,true),new Pool(144,true)],trunks=new Pool(104,true)
  const rand=rng(9407)
  const variants=[0xf7ffda,0xd5f7c5,0xfaffb0,0xe3ffc1,0xe7f6e1]
- for(const [x,z,kind,scale] of [...city.data.trees,...city.planted]){
+ for(const [x,z,kind,scale] of [...city.data.trees,...city.planted,...approaches(city)]){
   const type=kind===2?0:kind===3?1:rand()>.78?1:0
   const a=rand()*Math.PI
   const h=scale*(type?7.6:9.15)*(.91+rand()*.15)
@@ -27,22 +51,19 @@ export async function foliage(layers:Layers,city:City){
    const width=w*(type?1:1.04)
    const u=Math.cos(alpha)*width*.5,v=Math.sin(alpha)*width*.5
    const uv:V4=[(k+.012)/3,cut,(k+.988)/3,type?.884:.977]
-   bin.wall([x-u,z-v],[x+u,z+v],y+low,y+high,col,uv)
+   bin.wall([x-u,z-v],[x+u,z+v],y+low,y+high,col,uv,[x,z,0,0])
   }
-  if(extent(x,z)>410)continue
-  const trunk=trunks.at(x,z)
+  if(extent(x,z)>518)continue
+  if(extent(x,z)<410)wood.plant(type,x,y,z,h,a,col)
+  const trunk=trunks.at(x,z),j=trunk.extra.length
   trunk.pole(x,y-.12,z,low+.55,.188*scale,.124*scale,rand()>.5?0x675342:0x6a604e,7)
   for(let i=0;i<3;i++){
    const b=a+i*2.09,dx=Math.cos(b)*.38*scale,dz=Math.sin(b)*.38*scale
    const p=(t:number,s:number):[number,number,number]=>[x+t*dx-dz*s,y+low-.5+t*1.17,z+t*dz+dx*s]
    trunk.quad(p(0,-.24),p(0,.24),p(1.35,.1),p(1.35,-.1),0x645343)
   }
-  if(!median&&Math.abs(z)<38){
-   const d=garden.at(x,z)
-   d.box(x,y-.02,z,1.47,.105,1.44,0x494943)
-   for(const s of [-1,1])d.box(x+.67*s,y+.03,z,.114,.12,1.43,0xa4a19b)
-   if(rand()>.28)for(let j=-2;j<=2;j++)d.box(x+j*.24,y+.07,z,.084,.032,1.28,0x7b7972)
-  }
+  for(let q=j;q<trunk.extra.length;q+=4){trunk.extra[q]=x;trunk.extra[q+1]=z}
+  if(!median&&Math.abs(z)<38)rand() // Retain the sequence of orientations after moving guards into iron.ts.
  }
  for(let i=0;i<2;i++){
   const map=tex[i]
@@ -64,8 +85,10 @@ export async function foliage(layers:Layers,city:City){
     totalEmissiveRadiance+=diffuseColor.rgb*.35;
    `)
   }
-  foliage[i].finish(layers,m,410,true)
+  foliage[i].finish(layers,m,552,true)
+  wood.far(m,layers)
  }
- trunks.finish(layers,lambert({side:T.DoubleSide}),245,true)
- garden.finish(layers,lambert(),102)
+ const poles=lambert({side:T.DoubleSide})
+ trunks.finish(layers,poles,288,true)
+ wood.far(poles,layers)
 }

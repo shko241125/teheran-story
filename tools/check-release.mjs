@@ -38,6 +38,16 @@ for(const name of files){
   if(/^models\/(hatch|sport|van)\.glb$/.test(name)){
    for(const key of ['seat_driver','steering','mirror_surface','wing_L','wing_R','door_L','door_R','wheel_FL','wheel_FR','wheel_RL','wheel_RR'])assert.ok(nodes.has(key),name+' → '+key)
   }
+  if(name==='models/shadows.glb'||name==='models/trees.glb'){
+   const required=name.endsWith('trees.glb')?['bark0','bark1','crown0','crown1']:
+    ['hatch','sport','van'].flatMap(id=>['Body','door_L','door_R','wheel_FL','wheel_FR','closed'].map(tag=>id+'_'+tag))
+   assert.deepEqual(nodes,new Set(required),name)
+   for(const node of header.nodes){
+    const p=header.meshes[node.mesh].primitives
+    assert.ok(p.length===1&&header.accessors[p[0].indices].count>96,node.name)
+    if(name.endsWith('trees.glb'))for(const attr of ['TEXCOORD_0','COLOR_0','POSITION','NORMAL'])assert.ok(attr in p[0].attributes,node.name+' → '+attr)
+   }
+  }
   if(name==='models/traffic.glb'){
    for(const id of ['hatch','sport','van']){
     const node=header.nodes.find(n=>n.name===id)
@@ -63,12 +73,14 @@ for(const name of files){
   const m=await sharp(data).metadata()
   assert.ok(m.width>60&&m.height>60,name)
   if(name==='city/light.webp'){assert.equal(m.width,4096);assert.equal(m.height,1280)}
+  if(name==='city/skyfield.webp'){assert.equal(m.width,3072);assert.equal(m.height,2048)}
+  if(name.startsWith('textures/iron')){assert.equal(m.width,1024);assert.equal(m.height,1024)}
   img++
  }
 }
-const required=['fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','index.html','arrival.webp','arrival-vertical.webp']
+const required=['models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','index.html','arrival.webp','arrival-vertical.webp']
 for(const asset of ['city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch','cane','crosswalk','shuttle','reprise'])required.push('audio/'+asset+'.mp3')
-for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station'])required.push('textures/'+asset+'.webp')
+for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','stone-n','iron','iron-n','grass','bark0','bark1','spray','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station'])required.push('textures/'+asset+'.webp')
 for(const id of ['hatch','van','sport']){
  for(const shot of ['front','side','door','cab','rim'])required.push('garage/'+id+'-'+shot+'.webp')
  required.push('models/'+id+'.glb','models/'+id+'-low.glb')
@@ -87,5 +99,33 @@ for(let i=0;i<ground.readUInt32LE(4);i++){
  q+=v*2;faces+=v/3
 }
 assert.equal(q,ground.length)
-console.log({files:files.length,total,estimatedGzip:transferred,glb,img,js,faces})
+const decks=await open('city/decks.bin')
+assert.equal(decks.toString('ascii',0,4),'THD1')
+let tracks=8
+for(let i=0;i<decks.readUInt32LE(4);i++){
+ const n=decks.readUInt16LE(tracks+2)
+ assert.ok(n>=2&&decks[tracks+1]>0&&decks.readUInt32LE(tracks+4)>0)
+ tracks+=8+6*n
+}
+assert.equal(tracks,decks.length)
+const venues=JSON.parse((await open('city/venues.json')).toString())
+assert.equal(venues.license,'ODbL-1.0')
+assert.equal(Object.keys(venues.rings).length,18)
+for(const [key,p] of Object.entries(venues.rings)){
+ assert.ok(venues.ways[key].length&&p.length>=4)
+ for(const [x,z] of p)assert.ok(x>1750&&x<2880&&z> -990&&z<240)
+}
+const skyline=await open('city/horizon.bin')
+assert.equal(skyline.toString('ascii',0,4),'THH1')
+const vertices=skyline.readUInt32LE(4),land=skyline.readUInt32LE(8),districts=skyline.readUInt32LE(12)
+assert.ok(vertices>12000&&vertices<=65535&&land>25000&&districts>14100)
+const idx=16+vertices*8
+assert.equal(skyline.length,idx+land*6+districts*16)
+for(let i=idx;i<idx+land*6;i+=2)assert.ok(skyline.readUInt16LE(i)<vertices)
+const canopy=await open('city/woodland.bin')
+assert.equal(canopy.toString('ascii',0,4),'THF1')
+assert.equal(canopy.length,8+canopy.readUInt32LE(4)*8)
+const crowns=canopy.readUInt32LE(4)
+assert.ok(crowns>30000)
+console.log({files:files.length,total,estimatedGzip:transferred,glb,img,js,faces,land,districts,crowns})
 

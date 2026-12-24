@@ -86,6 +86,8 @@ export function roadWords(city:City,layers:Layers){
   for(let s=16+r()*22;s<l-16;s+=82+r()*21){
    const [x,z]=along(rd.xy,s),[u,v]=along(rd.xy,s+1)
    if(extent(x,z)>306||Math.abs(z-city.center(x))<55)continue
+   const bigger=city.closest(x,z,rd.c-1)
+   if(bigger&&bigger.d<bigger.road.w*.5+rd.w*.42+2.5)continue
    if(city.data.cross.some(([a,b])=>Math.hypot(a-x,b-z)<13))continue
    if(city.traffic.junctions.some(j=>Math.hypot(x-j.x,z-j.z)<48))continue
    for(const sign of [-1,1]){

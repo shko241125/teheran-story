@@ -1,26 +1,13 @@
 import * as T from 'three'
 import {type Place,type PlaceKind} from '../city'
 import {TAU,rng} from '../math'
-import {Draw,type P3,lambert,Pool} from './mesh'
+import {Draw,type P3,lambert,Pool,bar} from './mesh'
 import {contact} from './assets'
 import type {District} from './environment'
+import {directories} from './kiosks'
 
 const metal=0x8a979e,silver=0xc7cdce,dark=0x27353c,black=0x151e27,timber=0xa36845
 const pale=0xece9df,steel=0x556168,granite=0xafada9,stone=0x838784
-const leaves=[0x4f743d,0x688d41,0x618644,0x4e7639,0x96b95d,0x90b550,0x3c6b3d]
-const tmp=new T.Vector3()
-function bar(d:Draw,p:P3,q:P3,r:number,color:number,n=4){
- const vec=new T.Vector3(q[0]-p[0],q[1]-p[1],q[2]-p[2]).normalize()
- const u=tmp.set(0,1,0)
- if(Math.abs(vec.y)>.92)u.set(0,0,1)
- u.cross(vec).normalize()
- const v=new T.Vector3().crossVectors(vec,u)
- const at=(b:P3,i:number):P3=>{
-  const h=TAU*(i+.5)/n,s=Math.cos(h)*r,t=Math.sin(h)*r
-  return [b[0]+u.x*s+v.x*t,b[1]+u.y*s+v.y*t,b[2]+u.z*s+v.z*t]
- }
- for(let j=0;j<n;j++)d.quad(at(p,j),at(p,j+1),at(q,j+1),at(q,j),color)
-}
 function round(d:Draw,x:number,y:number,z:number,w:number,h:number,t:number,color:number,sides=10){
  d.pole(x,y,z,h,w,t,color,sides)
  for(let i=0;i<sides;i++){
@@ -42,30 +29,73 @@ function bench(d:Draw,q:Draw){
   for(const s of [-1,1])q.box(s*.8,.587+i*.132,-.21,.024,.025,.012,silver)
  }
 }
-function garden(d:Draw,q:Draw,w:number,z:number,r:()=>number){
- d.box(0,.15,0,w-.08,.55,z-.09,stone)
- d.box(0,.4,0,w,.125,z,0xd4d2c9)
- d.box(0,.48,0,w-.27,.054,z-.24,0x423e2f)
- const rows=z>1.51?3:1,n=Math.round(w/.8)
- for(let i=1;i<n;i++)q.box((i/n-.5)*w,.16,0,.012,.388,z-.067,steel)
+function sprig(d:Draw,x:number,y:number,z:number,a:number,h:number,s:number,w:number,i:number,c:number){
+ const u=Math.cos(a),v=Math.sin(a)
+ const lo=i%4*.25,hi=Math.floor(i/4)*.25
+ const at=(r:number,b:number):P3=>[x+u*r*w-v*b*s,y+h*b,z+v*r*w+u*b*s]
+ const p=at(0,0),t=at(0,1)
+ t[1]+=.041
+ d.quad(at(-.5,0),p,t,at(-.5,1),c,[lo,hi+.25,lo+.125,hi])
+ d.quad(p,at(.5,0),at(.5,1),t,c,[lo+.125,hi+.25,lo+.25,hi])
+}
+
+function garden(d:Draw,q:Draw,foliage:Draw,w:number,z:number,r:()=>number){
+ d.box(0,.15,0,w-.08,.55,z-.09,0x767d80)
+ d.box(0,.36,0,w-.04,.096,z-.06,0x42494b)
+ d.box(0,.434,0,w,.085,z,0xcac7bf)
+ d.box(0,.474,0,w-.27,.061,z-.24,0x342b1f)
+ const rows=z>1.51?3:1,n=Math.round(w/.68)
+ for(let i=1;i<n;i++)q.box((i/n-.5)*w,.121,0,.012,.377,z-.067,steel)
+ // The densely shaded core is useful at distance. A separate cutout
+ // layer follows the outside shoots and flowers at street level.
+ const m=6
  for(let j=0;j<rows;j++)for(let i=0;i<n;i++){
-  const x=(i+.5-n*.5)*(w-.41)/n,v=(j+.5-rows*.5)*(z-.51)/rows
-  const h=.27+.34*r()+(rows>1&&j===1?.2:0)
-  const c=leaves[~~(r()*5)],a=r()*TAU
-  for(let k=0;k<6;k++){
-   const m=a+TAU*k/6,t=m+TAU/6,l=.41+r()*.1
-   const p=(b:number,y:number,f:number):P3=>[x+Math.cos(b)*f,.5+y,v+Math.sin(b)*f]
-   d.quad(p(m,-.02,.4),p(m,h*.72,l),p(t,h*.72,l),p(t,-.02,.4),c)
-   d.tri(p(m,h*.72,l),p(0,h,0),p(t,h*.72,l),leaves[~~(r()*6)])
+  const x=(i+.5-n*.5)*(w-.34)/n,v=(j+.5-rows*.5)*(z-.5)/rows
+  const h=.23+.15*r()+(rows>1&&j===1?.17:0)
+  const a=r()*TAU,kick=.45+.11*r()
+  const c=[0x284225,0x2b411c,0x38572b,0x475629][Math.floor(r()*4)]
+  const p=(b:number,up:number,f:number):P3=>[x+Math.cos(b)*f,.485+up,v+Math.sin(b)*f]
+  for(let k=0;k<m;k++){
+   const b=a+TAU*k/m,t=b+TAU/m
+   const b1=p(b,h*.62,kick*.81),b2=p(t,h*.62,kick*.81)
+   d.quad(p(b,-.015,.272),b1,b2,p(t,-.015,.272),0x25351f)
+   d.tri(b1,p(0,h,0),b2,c)
   }
-  // Individual contrasting leaf sprays and a few flower heads on approach.
-  for(let k=0;k<8;k++){
-   const a=r()*TAU,s=Math.sin(a),t=Math.cos(a)
-   const px=x+s*.26,pz=v+t*.26,py=.5+h*(.71+.21*r())
-   q.tri([px-t*.13,py,pz+s*.08],[px+.16*s,py+.12,pz+.16*t],[px+t*.13,py,pz-s*.08],leaves[~~(r()*7)])
-   if(r()>.72)q.tri([px-.061,py+.063,pz],[px+.061,py+.075,pz+.02],[px,py+.14,pz-.04],r()>.51?0xf2c5ce:0xffede2)
+  for(let k=0;k<28;k++){
+   const a=k*2.4+r()*.3,rad=Math.sqrt(r())
+   const edge=rad>.58
+   const xx=x+Math.sin(a)*rad*.25,zz=v+Math.cos(a)*rad*.25
+   const col=[0xbcbc98,0xa6b8ac,0xb5c9b4,0x8fae91,0xcaccae][Math.floor(r()*5)]
+   const height=h*(edge?.97:1.23)+.14*r()
+   sprig(foliage,xx,.484+h*.36,zz,-a,height,rad*.41,.41+r()*.27,Math.floor(r()*16),col)
+   if(k%6===0&&r()>.52){
+    const px=xx+Math.sin(a)*rad*.24,pz=zz+Math.cos(a)*rad*.24,py=.573+h*.36+height*.925
+    const hue=i%3===2?0xe3a394:0xeae7cb
+    for(let f=0;f<4;f++){
+     const angle=f*1.57,b=Math.cos(angle)*.038,e=Math.sin(angle)*.038
+     q.tri([px,py,pz],[px+b-e*.62,py+.024,pz+e+b*.62],[px+b+e*.62,py+.031,pz+e-b*.62],hue)
+    }
+   }
   }
  }
+}
+function green(map:T.Texture){
+ const mat=lambert({map,alphaTest:.29,side:T.DoubleSide})
+ mat.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`
+   #include <beginnormal_vertex>
+   objectNormal=normalize(vec3(objectNormal.x*.43,1.,objectNormal.z*.43));
+  `)
+  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+   #include <normal_fragment_begin>
+   if(!gl_FrontFacing)normal=-normal;
+  `).replace('#include <color_fragment>',`
+   #include <color_fragment>
+   diffuseColor.rgb*=vec3(.83,.68,.78);
+   totalEmissiveRadiance+=diffuseColor.rgb*.11;
+  `)
+ }
+ return mat
 }
 function railing(d:Draw,q:Draw){
  for(const s of [-1,1]){
@@ -115,9 +145,20 @@ function kiosks(k:PlaceKind,d:Draw,q:Draw){
    d.box(0,.072,0,1.55,.21,.537,steel)
    d.box(0,1.42,0,1.34,2.63,.36,dark)
    d.box(0,2.738,0,1.4,.064,.413,0x58ceb7)
-   d.box(0,1.697,0,1.09,1.722,.376,0x478191)
-   d.box(0,2.276,0,1.09,.44,.382,0x267394)
-   q.box(-.46,.52,0,.12,.11,.379,0xfaac43)
+   d.box(0,1.697,0,1.129,1.768,.384,0x0b1822)
+   d.box(0,2.69,0,1.376,.04,.405,black)
+   q.box(0,.786,0,1.127,.035,.408,metal)
+   q.box(0,.476,0,1.104,.494,.37,0x2f4248)
+   q.box(.34,.568,0,.227,.123,.395,black)
+   q.box(.34,.57,0,.168,.025,.397,0x56dcb4)
+   q.box(-.436,.562,0,.132,.127,.401,black)
+   q.box(-.436,.56,0,.094,.094,.41,0xff9a39)
+   for(const s of [-1,1]){
+    q.box(s*.63,1.448,0,.032,2.424,.371,0x455761)
+    q.box(s*.522,2.632,0,.043,.035,.385,0x101b24)
+   }
+   for(let j=0;j<6;j++)q.box(-.09,.507+j*.023,0,.26,.012,.383,black)
+   for(let j=0;j<3;j++)q.box(.175,.309+j*.046,0,.467,.02,.377,j===0?0x659495:metal)
    break
   }
   case 'bin':{
@@ -225,8 +266,79 @@ function plaza(d:Draw,q:Draw,k:PlaceKind){
  }
 }
 
-type Slot={matrix:T.Matrix4;spot:Place;ball:T.Sphere;shade:T.Color}
-type Batch={entries:Slot[];medium:T.InstancedMesh;near?:T.InstancedMesh;range:number}
+type Slot={matrix:T.Matrix4;spot:{x:number;z:number};ball:T.Sphere;shade:T.Color}
+type Batch={entries:Slot[];medium:T.InstancedMesh;near?:T.InstancedMesh;bushes?:T.InstancedMesh;range:number;close?:number}
+
+function buildPool(scene:T.Scene,draw:Draw,capacity:number,mat:T.MeshLambertMaterial,cast=false){
+ const mesh=new T.InstancedMesh(draw.make(),mat,Math.max(1,capacity))
+ mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=cast;mesh.receiveShadow=true
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ mesh.setColorAt(0,new T.Color())
+ mesh.instanceColor?.setUsage(T.DynamicDrawUsage)
+ scene.add(mesh)
+ return mesh
+}
+
+function medianPlanting(district:District,mat:T.MeshLambertMaterial,green:T.MeshLambertMaterial){
+ const {city,scene}=district,r=rng(18088)
+ const beds:Slot[][]=[[],[],[]]
+ for(const [a,b] of city.data.refuges){
+  const n=Math.round((b-a-10)/4.38),len=(b-a-10)/n
+  for(let i=0;i<n;i++){
+   const x=a+5+(i+.5)*len,z=city.center(x),y=city.height(x,z)
+   const slope=(city.height(x+1,z)-city.height(x-1,z))*.5
+   const tilt=(city.height(x,z+1)-city.height(x,z-1))*.5
+   const t=(city.center(x+1)-city.center(x-1))*.5,scale=len/4.38
+   const h=.74+r()*.49
+   const matrix=new T.Matrix4().set(
+    scale,0,-t,x,
+    (slope+tilt*t)*scale,h,tilt,y+.116,
+    t*scale,0,1,z, 0,0,0,1)
+   const ball=new T.Sphere(new T.Vector3(x,y+.44,z),2.67)
+   const shade=new T.Color(.78+r()*.38,.81+r()*.25,.77+r()*.21)
+   beds[i%8<2?2:r()>.46?0:1].push({matrix,spot:{x,z},ball,shade})
+  }
+ }
+ return beds.map((entries,v)=>{
+  const core=new Draw(),leaves=new Draw(),petals=new Draw()
+  for(let k=0;k<5;k++){
+   const x=(k-2)*.878+(r()-.5)*.083,z=(r()-.5)*.17
+   const rad=.258+r()*.126
+   const high=.147+r()*.094+(v===0?.09:0)
+   const a=r()*TAU
+   const at=(i:number,d:number,h:number):P3=>[x+Math.cos(a+i*TAU/7)*d,h,z+Math.sin(a+i*TAU/7)*d*.906]
+   const top=at(0,.016,high+.035)
+   const col=[0x365922,0x475f1f,0x49612d][v]
+   for(let i=0;i<7;i++){
+    const p=at(i,rad,high*.328),q=at(i+1,rad,high*.328)
+    core.quad(at(i,.243,-.037),p,q,at(i+1,.243,-.037),i%3===0?0x2b431b:0x24361a)
+    core.tri(p,top,q,col)
+   }
+   for(let j=0;j<30;j++){
+    const edge=j>=17,a=2.39996*j+r()*.46,s=edge?.95:Math.sqrt(r())
+    const dx=Math.sin(a),dz=Math.cos(a),p=x+s*dx*.31,q=z+s*dz*.294
+    const b=edge?-.057:high*(.43-.19*s),h=high+(edge?.063:.115)+r()*.15
+    const tint=(edge?[0x8e9a70,0x849c76,0xa1a96c,0x96aa8e,0xa9b191]:
+     [0xa2bc90,0xdddc93,0xadc5a3,0xc2d5a5,0x98b27f])[Math.floor(r()*5)]
+    sprig(leaves,p,b,q,-a,h,edge?.277:s*.298,.419+r()*.313,Math.floor(r()*16),tint)
+    if(v===2&&!edge&&j%3===0){
+     const hue=k%2?0xfbb849:0xffe38a
+     const xx=p+dx*s*.262,zz=q+dz*s*.262
+     for(let k=0;k<5;k++){
+      const t=a+TAU*k/5,u=Math.cos(t)*.036,w=Math.sin(t)*.036
+      petals.tri([xx,b+h-.009,zz],[xx+u-w*.8,b+h+.018,zz+w+u*.8],[xx+u+w*.8,b+h+.012,zz+w-u*.8],hue)
+     }
+    }
+   }
+  }
+  const medium=buildPool(scene,core,entries.length,mat,true)
+  const near=petals.p.length?buildPool(scene,petals,entries.length,mat):undefined
+  const bushes=buildPool(scene,leaves,entries.length,green)
+  return {entries,medium,near,bushes,range:176,close:47.4}
+ })
+}
+
+
 /** One visible instance stream per shape, with a separate stream of close
  * details. A kiosk in Gangnam does not force a kiosk 2 km away to render. */
 export class Streetscape {
@@ -236,6 +348,7 @@ export class Streetscape {
  constructor(private district:District){
   const {city,scene}=district
   groundContacts(district)
+  directories(district)
   water(district)
   const groups=new Map<string,Place[]>()
   for(const p of city.places){
@@ -244,15 +357,16 @@ export class Streetscape {
    if(!groups.has(id))groups.set(id,[])
    groups.get(id)!.push(p)
   }
-  const material=lambert({side:T.DoubleSide})
+  const material=lambert({side:T.DoubleSide}),sprays=green(district.wood.sprays)
+  this.batches.push(...medianPlanting(district,material,sprays))
   const rand=rng(19325)
   for(const list of groups.values()){
    const {kind,w,d:depth,h,variant}=list[0]
-   const d=new Draw(),q=new Draw()
+   const d=new Draw(),q=new Draw(),splashes=new Draw()
    switch(kind){
     case 'bench':bench(d,q);break
     case 'rail':railing(d,q);break
-    case 'planter':case 'garden':garden(d,q,w,depth,rand);break
+    case 'planter':case 'garden':garden(d,q,splashes,w,depth,rand);break
     case 'rack':rack(d,q);break
     case 'cafe':cafe(d,q);break
     case 'art':artwork(d,q,variant);break
@@ -260,16 +374,9 @@ export class Streetscape {
     default:kiosks(kind,d,q)
    }
    const cap=list.length
-   const build=(draw:Draw,cast:boolean)=>{
-    const mesh=new T.InstancedMesh(draw.make(),material,cap)
-    mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=cast;mesh.receiveShadow=true
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    mesh.setColorAt(0,new T.Color())
-    mesh.instanceColor?.setUsage(T.DynamicDrawUsage)
-    scene.add(mesh)
-    return mesh
-   }
+   const build=(draw:Draw,cast:boolean,mat=material)=>buildPool(scene,draw,cap,mat,cast)
    const medium=build(d,true),near=q.p.length?build(q,false):undefined
+   const bushes=splashes.p.length?build(splashes,false,sprays):undefined
    const entries=list.map(spot=>{
     const {x,z,a}=spot
     const cs=Math.cos(a),sn=Math.sin(a),y=city.height(x,z)+.106
@@ -285,7 +392,7 @@ export class Streetscape {
     return {matrix:mat,spot,ball,shade}
    })
    const range=kind==='art'||kind==='pavilion'?354:kind==='garden'||kind==='rill'?207:kind==='rail'||kind==='kiosk'||kind==='cafe'?157:kind==='hydrant'?78:124
-   this.batches.push({entries,medium,near,range})
+   this.batches.push({entries,medium,near,bushes,range})
   }
  }
  update(){
@@ -305,19 +412,22 @@ export class Streetscape {
     m.instanceColor.needsUpdate=true
    }
   }
-  for(const {entries,medium,near,range} of this.batches){
+  for(const {entries,medium,near,bushes,range,close=36.7} of this.batches){
    let i=0,j=0
-   const cutoff=(range*factor)**2,detail=(36.7*factor)**2
+   const cutoff=(range*factor)**2,detail=(close*factor)**2
    for(const k of entries){
     const dist=(camera.position.x-k.spot.x)**2+(camera.position.z-k.spot.z)**2
     if(dist>cutoff||(dist>196&&!this.frustum.intersectsSphere(k.ball)))continue
     medium.setMatrixAt(i,k.matrix);medium.setColorAt(i++,k.shade)
-    if(near&&dist<detail){
-     near.setMatrixAt(j,k.matrix);near.setColorAt(j++,k.shade)
+    if((near||bushes)&&dist<detail){
+     if(bushes){bushes.setMatrixAt(j,k.matrix);bushes.setColorAt(j,k.shade)}
+     if(near){near.setMatrixAt(j,k.matrix);near.setColorAt(j,k.shade)}
+     j++
     }
    }
    finish(medium,i)
    if(near)finish(near,j)
+   if(bushes)finish(bushes,j)
   }
  }
 }

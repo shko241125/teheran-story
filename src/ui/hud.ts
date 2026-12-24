@@ -166,8 +166,8 @@ export class HUD {
      i<g.recovered?aqua:i===g.recovered?col:'#e4f8ff38')
    }
   }else{
-   const caption=g.training?seconds(Math.max(0,60-Math.floor(g.timer))):g.challenge==='sprint'?seconds(g.timer):g.challenge==='park'?(g.taskPark+1)+' / 3':g.state.collected.length+' / 7'
-   if(!g.training&&g.challenge!=='sprint'&&g.challenge!=='park')glyph(c,'chip',w-(m?56:72),iy,15,aqua)
+   const caption=g.training?seconds(Math.max(0,60-Math.floor(g.timer))):g.challenge==='sprint'?seconds(g.timer):g.challenge==='park'?(g.taskPark+1)+' / 3':g.challenge==='survey'?g.photoCount+' / 3':g.state.collected.length+' / 7'
+   if(!g.training&&g.challenge!=='sprint'&&g.challenge!=='park')glyph(c,g.challenge==='survey'?'camera':'chip',w-(m?56:72),iy,15,aqua)
    label(c,caption,w-(m?12:18),iy+.45,m?12:14,milk,750,'right')
   }
   const tx=m?13:18
@@ -178,6 +178,12 @@ export class HUD {
    const cy=m?63:89,size=m?13.2:16.6,color=braking?aqua:'#ffb058'
    glyph(c,'slow',tx+size*.64,cy,size*1.26,color,2.2)
    label(c,text,tx+size*1.65,cy,size,color,780,'left',w-2*tx-size*1.65)
+  }else if(a?.boundary&&!g.prompt&&(!hold||light.meters>a.distance)){
+   const cy=m?63:89,sz=m?13.2:16.6
+   const warn=a.brake&&!a.pressing,color=warn?'#ffae50':a.pressing?aqua:acid
+   const text='구역 경계  '+Math.ceil(a.distance)+' m  ·  '+(warn?this.touch?'제동하세요':'S 키로 제동':a.pressing?'감속 중':'회차하세요')
+   glyph(c,'alert',tx+sz*.64,cy,sz*1.25,color,2.1)
+   label(c,text,tx+sz*1.65,cy,sz,color,780,'left',w-2*tx-sz*1.65)
   }else if(hold){
    const cy=m?63:89,sz=m?13.2:16.6
    const color=light.state==='stop'?'#ff8870':'#ffc050'
@@ -359,7 +365,7 @@ export class HUD {
   }
   shade(c,.47,7,2)
   c.save();c.rotate(PI*.25);round(c,-r*.8,-r*.8,r*1.6,r*1.6,5,acid,'#091724',1.65);c.restore()
-  glyph(c,side?(x<this.w/2?'left':'arrow'):g.story?'bolt':g.challenge==='chips'?'chip':'flag',0,0,r*1.28,ink,2.35)
+  glyph(c,side?(x<this.w/2?'left':'arrow'):g.story?'bolt':g.challenge==='chips'?'chip':g.challenge==='survey'?'camera':'flag',0,0,r*1.28,ink,2.35)
   const value=lengthLabel(d),bw=measure(c,value,m?12.5:15,760)+20
   round(c,-bw*.5,-r-29,bw,23,8,panel)
   shade(c,0,0)

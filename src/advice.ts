@@ -2,6 +2,7 @@ import type {Game} from './game'
 import type {Objective} from './content'
 import {kit,posco,center,yeoksam,alley} from './content'
 import {clamp,dist} from './math'
+import {drivingLimit} from './limits'
 
 /** Measured deceleration (m/s²) on flat asphalt at 60 Hz, from 36–162 km/h.
  * Include continued throttle during a short human response interval. This
@@ -18,6 +19,7 @@ export function brakingRange(kind:number,speed:number,pitch:number,pedal:number,
 }
 
 export type Approach={
+ boundary?:boolean
  point:Objective
  distance:number
  /** Path distance ahead of the front seat, before the turn-in point. */
@@ -33,6 +35,18 @@ const turns=['right','left','left','right'] as const
 const incoming=[[-1,0],[0,-1],[-1,0],[0,1]]
 export function approach(g:Game):Approach|null{
  if(g.move||g.fixing||g.walking||!g.driveStarted||g.page)return null
+ const c=g.car,task=objectiveApproach(g)
+ const speed=c.speed
+ if(speed<-.6)return task
+ const length=drivingLimit(c,Math.min(222,Math.max(68,speed*4.3)))
+ if(!Number.isFinite(length)||task&&!task.past&&task.distance<length-4)return task
+ const distance=Math.max(0,length-g.vehicle.l*.5)
+ const ahead=distance-3.2
+ const range=brakingRange(c.kind,Math.max(0,speed),g.city.grade(c.x,c.z,c.yaw).pitch,c.snap[15],0,.54)
+ const point={x:c.x-Math.sin(c.yaw)*length,z:c.z-Math.cos(c.yaw)*length,name:'복구 구역 경계'}
+ return {point,boundary:true,distance,ahead,brake:speed>1.9&&range>=ahead,turn:'',past:false,range,pressing:c.snap[27]===1&&speed>1}
+}
+function objectiveApproach(g:Game):Approach|null{
  const s=g.state,k=s.stage,c=g.car
  let point:Objective|undefined,turn:Approach['turn']=''
  let n=g.away
@@ -52,7 +66,7 @@ export function approach(g:Game):Approach|null{
   else if(k===3||k===4)point=posco
   else if(k===7)point=center
   else if(k===8)point=yeoksam
- }else if(g.challenge==='chips'||g.marker)point=g.target||undefined
+ }else if(g.challenge==='chips'||g.challenge==='survey'||g.marker)point=g.target||undefined
  if(!point)return null
  const distance=dist(c,point)
  if(distance>202)return null

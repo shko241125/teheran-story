@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {CARS} from '../drive'
 import {type TrafficCar} from '../traffic'
+import {trafficShade} from './occlusion'
 import {cache,mats} from './assets'
 import {Draw} from './mesh'
 import {clamp} from '../math'
@@ -60,6 +61,7 @@ type Decals=ReturnType<typeof labels>
 const attr=(cap:number)=>new T.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(T.DynamicDrawUsage)
 class ModelGroup{
  readonly mesh:T.InstancedMesh
+ private readonly shade:T.InstancedMesh
  private ride:T.InstancedBufferAttribute
  private option:T.InstancedBufferAttribute
  count=0
@@ -97,7 +99,8 @@ class ModelGroup{
   mesh.setColorAt(0,tint)
   mesh.instanceColor!.setUsage(T.DynamicDrawUsage)
   mesh.castShadow=true;mesh.receiveShadow=true
-  mesh.frustumCulled=false;mesh.count=0;scene.add(mesh)
+  this.shade=trafficShade(kind,mesh)
+  mesh.frustumCulled=false;mesh.count=0;scene.add(mesh,this.shade)
  }
  add(m:T.Matrix4,v:TrafficCar,n:number,cab:boolean,time:number){
   if(this.count===this.limit)return false
@@ -115,7 +118,8 @@ class ModelGroup{
   return true
  }
  flush(){
-  this.mesh.count=this.count;this.mesh.visible=this.count>0
+  this.shade.count=this.mesh.count=this.count
+  this.shade.visible=this.mesh.visible=this.count>0
   if(this.count){
    this.mesh.instanceMatrix.needsUpdate=true;this.mesh.instanceColor!.needsUpdate=true
    this.ride.needsUpdate=true;this.option.needsUpdate=true

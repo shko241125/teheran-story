@@ -40,9 +40,11 @@ async function start(){
  const save=new Save()
  const fonts=Promise.all([document.fonts?.load('800 18px THRKR'),document.fonts?.load('italic 800 55px Barlow')])
  const vehicles=loadFleet()
- const [data,traffic,ground,instance,state,walk]=await Promise.all([
+ const [data,traffic,ground,instance,state,walk,horizon,canopies,venues,decks]=await Promise.all([
   get('/city/world.json').then(r=>r.json()),get('/city/cits.json').then(r=>r.json()),
-  get('/city/ground.bin').then(r=>r.arrayBuffer()),compileDrive(),save.read(),get('/city/walk.bin').then(r=>r.arrayBuffer())])
+  get('/city/ground.bin').then(r=>r.arrayBuffer()),compileDrive(),save.read(),get('/city/walk.bin').then(r=>r.arrayBuffer()),
+  get('/city/horizon.bin').then(r=>r.arrayBuffer()),get('/city/woodland.bin').then(r=>r.arrayBuffer()),
+  get('/city/venues.json').then(r=>r.json()),get('/city/decks.bin').then(r=>r.arrayBuffer())])
  progress('테헤란로 지형을 불러오는 중',38)
  const city=new City(data,traffic)
  const canvas=document.querySelector<HTMLCanvasElement>('#game')!
@@ -53,7 +55,7 @@ async function start(){
  district.detail(state.settings.quality)
  progress('건물과 도로를 배치하는 중',52)
  await nextTask()
- await Promise.all([district.build(ground),vehicles,fonts])
+ await Promise.all([district.build(ground,horizon,canopies,venues,decks),vehicles,fonts])
  progress('신호와 차량을 연결하는 중',83)
  await nextTask()
  const director=new Director(district,game)
@@ -72,7 +74,7 @@ async function start(){
  }
  const resized=()=>{
   district.resize();hud.resize()
-  if(menu.screening||menu.open&&menu.page==='inspect'){menu.frame(0);return}
+  if(menu.camera||menu.screening||menu.open&&menu.page==='inspect'){menu.frame(0);return}
   director.frame(0,true);hud.draw()
  }
  window.addEventListener('resize',resized)
@@ -99,6 +101,7 @@ async function start(){
   }else if(!menu.open)audio.pause(false)
  })
  window.addEventListener('blur',()=>{
+  menu.camera?.clear()
   menu.hold()
   if(game.driveStarted&&!menu.open){controls.clear();menu.show('story')}
  })
@@ -117,7 +120,8 @@ async function start(){
    if(!endingRequested){endingRequested=true;void cast217()}
    audio.preload()
   }
-  if(game.page==='ending'&&!game.training&&!game.state.settings.reduced)void menu.playEnding('ending')
+  if(game.viewfinder>=0)menu.lookout(game.viewfinder)
+  else if(game.page==='ending'&&!game.training&&!game.state.settings.reduced)void menu.playEnding('ending')
   else if(game.page)menu.show(game.page)
   requestAnimationFrame(raf)
  }

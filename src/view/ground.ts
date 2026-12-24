@@ -2,13 +2,13 @@ import * as T from 'three'
 import type {City} from '../city'
 import {parks} from '../content'
 import {laneOffset} from '../city'
-import {type XZ, clamp, lerp, rng, extent} from '../math'
-import {type P3,Pool,Draw, Layers, lambert, texture} from './mesh'
+import {type XZ, extent} from '../math'
+import {type P3,Pool,Layers, lambert, texture} from './mesh'
 
 export async function ground(layers:Layers,city:City,bytes:ArrayBuffer){
- const [street,lane,tile,stone,sNor,aNor,tNor]=await Promise.all([
-  texture('street'),texture('lane'),texture('tile'),texture('stone'),
-  texture('street-n',true),texture('lane-n',true),texture('tile-n',true)
+ const [street,lane,tile,grassColor,sNor,aNor,tNor,stone,stoneNor]=await Promise.all([
+  texture('street'),texture('lane'),texture('tile'),texture('grass'),
+  texture('street-n',true),texture('lane-n',true),texture('tile-n',true),texture('stone'),texture('stone-n',true)
  ])
  const surface=(map:T.Texture,factor:number,normal?:T.Texture,bump=.22)=>{
   const mat=new T.MeshLambertMaterial({map,color: new T.Color(factor,factor,factor),normalMap:normal||null,normalScale:new T.Vector2(bump,bump)})
@@ -33,8 +33,49 @@ export async function ground(layers:Layers,city:City,bytes:ArrayBuffer){
   `)
  }
  const paving=surface(tile,2.54,tNor,.38),alley=surface(lane,1.0,aNor,.29)
- const grass=surface(stone,1.7);grass.color.setRGB(1.03,2.98,1.07)
- const curb=new T.MeshLambertMaterial({color:0xb3b4ad,side:T.DoubleSide})
+ // One 4.3 m UV repeat used to expose the same wear pattern every few
+ // steps. Repairs and mortar tint are now keyed to world-space paving slabs.
+ paving.onBeforeCompile=s=>{
+  s.uniforms.rawAggregate={value:stone}
+  s.vertexShader='varying vec2 slab;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n slab=position.xz;')
+  s.fragmentShader='varying vec2 slab; uniform sampler2D rawAggregate;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 key=floor(slab/4.3);
+   float repl=fract(19.96*fract(dot(key,vec2(.071, .4537))));
+   vec3 dust=texture2D(rawAggregate,slab*vec2(.122,-.122)).rgb;
+   vec3 stone=texture2D(rawAggregate,slab*vec2(.232558,-.232558)).rgb;
+   float l=dot(stone,vec3(2.41,2.97,1.88));
+   float retain=1.-smoothstep(20.,63.,distance(cameraPosition.xz,slab));
+   diffuseColor.rgb*=.798+clamp(dust.r*2.48,.07,.278)+.058*repl;
+   diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(.6,.583,.548),step(.81,repl)*retain*.76);
+  `)
+ }
+ const grass=surface(grassColor,1.2)
+ grass.color.setRGB(.65,1.33,.75)
+ grass.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec2 grassPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n grassPos=position.xz;')
+  shader.fragmentShader='varying vec2 grassPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 st=mat2(.48,-.88,.88,.48)*grassPos;
+   vec3 turf=texture2D(map,st*.017).rgb;
+   diffuseColor.rgb*=vec3(.68, .66, .58)+turf*vec3(2.3,2.74,3.43);
+  `)
+ }
+ const curb=surface(stone,1,stoneNor,.25)
+ curb.side=T.DoubleSide
+ curb.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 edgestone;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n edgestone=position;')
+  s.fragmentShader='varying vec3 edgestone;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec3 n=abs(normalize(cross(dFdx(edgestone),dFdy(edgestone))));
+   float k=(n.z>n.x||n.y>.7?edgestone.x:edgestone.z)*.921;
+   float fade=1.-smoothstep(7.,17.,distance(cameraPosition,edgestone));
+   float joint=1.-smoothstep(.004,.012,abs(fract(k)-.5));
+   float l=dot(diffuseColor.rgb,vec3(2.82,3.48,1.79));
+   diffuseColor.rgb=vec3(.97,.956,.9)*clamp(l,.135,.64)*(1.-joint*.74*fade);
+  `)
+ }
+ new Markings(city,layers,stone)
  const mats=[paving,road,alley,grass,curb]
  const scales=[4.3,8.3,5.4,5.5,1]
  const view=new DataView(bytes)
@@ -52,6 +93,10 @@ export async function ground(layers:Layers,city:City,bytes:ArrayBuffer){
    const u=x+data[3*k]*.01,v=z+data[3*k+1]*.01
    p[k*3]=u;p[k*3+1]=data[3*k+2]*.002;p[k*3+2]=v
    uv[k*2]=u/scales[m];uv[k*2+1]=-v/scales[m]
+   if(m===4){
+    const h=p[k*3+1]
+    uv[k*2]=u*.719+h*.746;uv[k*2+1]=-v*.719+h*.63
+   }
    if(m===1)offset[k]=v-city.center(u)
   }
   const indices=new Uint16Array(bytes,ptr,ni)
@@ -65,16 +110,13 @@ export async function ground(layers:Layers,city:City,bytes:ArrayBuffer){
   obj.receiveShadow=true;obj.matrixAutoUpdate=false
   layers.add(obj,x+80,z+80,m===4?111:565,115)
  }
- const backing=new T.Mesh(new T.PlaneGeometry(6500,4200),new T.MeshLambertMaterial({color:0x868e7f}))
- backing.rotation.x=-Math.PI/2;backing.position.y=-9;layers.scene.add(backing)
 }
 const paint=0xf1eee0,amber=0xffbe32,blue=0x3997d0
-export class Markings {
+class Markings {
  private lines=new Pool(176)
  private near=new Pool(96)
  private concrete=new Pool(140)
- private rng=rng(2389)
- constructor(private city:City,private layers:Layers){
+ constructor(private city:City,private layers:Layers,stone:T.Texture){
   this.boulevard()
   this.sideRoads()
   this.crossings()
@@ -89,8 +131,20 @@ export class Markings {
     diffuseColor.rgb *= mix(1.,.72+noise*.38,1.-smoothstep(8.,40.,length(cameraPosition.xz-pos2)));
    `)
   }
-  this.lines.finish(layers,mat,300);this.near.finish(layers,mat,110)
-  this.concrete.finish(layers,lambert(),248,true)
+  this.lines.finish(layers,mat,425);this.near.finish(layers,mat,110)
+  const aggregate=lambert({side:T.DoubleSide})
+  aggregate.onBeforeCompile=s=>{
+   s.uniforms.stone={value:stone}
+   s.vertexShader='varying vec3 baseAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n baseAt=position;')
+   s.fragmentShader='varying vec3 baseAt; uniform sampler2D stone;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    vec2 q=vec2(baseAt.x,-baseAt.z+baseAt.y);
+    float fine=texture2D(stone,q*.962).g;
+    float broad=texture2D(stone,q*.146).r;
+    diffuseColor.rgb*=clamp(.19+fine*10.+broad*3.55,.54,1.4);
+   `)
+  }
+  this.concrete.finish(layers,aggregate,248,true)
  }
  point(x:number,z:number,dy=.012):P3{return [x,this.city.height(x,z)+dy,z]}
  stripe(x:number,z:number,dx:number,dz:number,l:number,w:number,col:number,close=false,dy=.012){
@@ -135,8 +189,6 @@ export class Markings {
      }
      if(x%15===0){
       this.stripe(x,z+side*1.31,1,s,.19,.14,0xffb535,true,.024)
-      this.stripe(x,z+side*16.1,1,s,.86,.46,0x333d42,true,.017)
-      for(let i=0;i<7;i++)this.stripe(x-.32+i*.103,z+side*16.1,1,s,.039,.4,0x858584,true,.021)
      }
     }
    }
@@ -164,17 +216,6 @@ export class Markings {
     }
    }
   }
-  // Utility covers and the fine seams along the gutter.
-  for(let x=-1400;x<1720;x+=27+19*this.rng()){
-   if(trim(x,5))continue
-   const z=city.center(x)+(this.rng()>.5?-1:1)*(5+10*this.rng())
-   const draw=this.near.at(x,z)
-   for(let i=0;i<12;i++){
-    const a=i*Math.PI/6,b=a+Math.PI/6
-    draw.tri(this.point(x,z,.016),this.point(x+Math.sin(a)*.36,z+Math.cos(a)*.36,.016),this.point(x+Math.sin(b)*.36,z+Math.cos(b)*.36,.016),0x404546)
-   }
-   for(let j=-3;j<=3;j++)this.stripe(x,z+j*.074,1,0,Math.sqrt(.074-j*j*.0055)*2,.018,0x737473,true,.021)
-  }
  }
  private sideRoads(){
   const city=this.city
@@ -190,6 +231,10 @@ export class Markings {
      const step=Math.min(l-s,5),x=a+(s+step/2)*dx,z=b+(s+step/2)*dz
      if(extent(x,z)>410||Math.abs(z-city.center(x))<23)continue
      if(road.c<3&&city.traffic.junctions.some(q=>Math.hypot(x-q.x,z-q.z)<(q.main?32:11)))continue
+     if(road.c>1){
+      const crossing=city.closest(x,z,road.c-1)
+      if(crossing&&crossing.d<crossing.road.w*.5+step*.5+.2)continue
+     }
      if(road.c<=2){
       for(const off of road.c===1?[-.14,.14]:[0])this.stripe(x-dz*off,z+dx*off,dx,dz,step+.01,.12,amber)
       if(s%10===0)for(let k=1;k<road.lanes;k++)for(const sign of [-1,1]){
@@ -221,18 +266,47 @@ export class Markings {
   }
  }
  private medians(){
-  for(const [a,b] of this.city.data.refuges){
-   for(let u=a;u<b;u+=3.1){
-    const w=Math.min(b-u,3.1),x=u+w*.5,z=this.city.center(x),angle=Math.atan((this.city.center(x+1)-this.city.center(x-1))/2)
-    const y=this.city.height(x,z)
+  const city=this.city
+  for(const [a,b] of city.data.refuges){
+   // Sample both sides of every kerbstone at the terrain's own height.
+   // U-turn openings and sight triangles are left clear at both ends.
+   const n=Math.ceil((b-a)/1.56)
+   const at=(u:number,v:number,h:number):P3=>{
+    const z=city.center(u)+v
+    return [u,city.height(u,z)+h,z]
+   }
+   for(let i=0;i<n;i++){
+    const x0=a+(b-a)*i/n,x1=a+(b-a)*(i+1)/n
+    const x=(x0+x1)*.5,z=city.center(x)
     const draw=this.concrete.at(x,z)
-    draw.box(x,y-.031,z,w+.03,.328,1.65,0xb3b2ac,angle)
-    if(x-a>4&&b-x>4){
-     draw.box(x,y+.112,z,w+.04,.16,1.24,0x617647,angle)
-    }else if(x-a<1.7||b-x<1.7){
-     for(const r of [-.5,.5]){
-      draw.box(x,y+.34,z+r,.12,.64,.12,0xf28029)
-      draw.box(x,y+.52,z+r,.125,.068,.125,0xe8e8d9)
+    const bed=x-a>4.2&&b-x>4.2
+    const top=bed?.119:.177
+    const strip=(r:number,h:number,q:number,t:number,color:number,start=x0,end=x1)=>{
+     draw.quad(at(start,r,h),at(end,r,h),at(end,q,t),at(start,q,t),color)
+    }
+    strip(.626,top,-.626,top,bed?0x433827:0xaba9a2)
+    for(const side of [-1,1]){
+     const v=side*.825,u=side*.619
+     const shade=i%5===2?0xb8b7b0:i%3===1?0xaaa89e:0xb0afa8
+     strip(v,-.035,v,.132,0x84847c)
+     strip(v,.132,v-side*.03,.17,0xc0bfb8)
+     strip(v-side*.03,.17,u,.177,shade)
+     if(bed)strip(u,.177,u,top-.011,0x635f55)
+     strip(v-side*.026,.174,u,.18,0x6c6b63,x0,x0+.016)
+     if(i%12===0&&bed){
+      const pos=at(x,v,.086)
+      this.near.at(x,z).box(...pos,.246,.071,.016,0xebb142)
+     }
+    }
+    if(i===0||i===n-1){
+     const end=i===0?x0:x1
+     draw.quad(at(end,-.825,-.02),at(end,.825,-.02),at(end,.825,.171),at(end,-.825,.171),0x898981)
+     for(const s of [-1,1]){
+      const [u,y,v]=at(x,s*.495,.175)
+      draw.pole(u,y,v,.64,.079,.062,0xed7120,8)
+      draw.pole(u,y,v,.093,.128,.096,0x494a47,8)
+      draw.pole(u,y+.397,v,.103,.072,.068,0xfff4d8,8)
+      draw.pole(u,y+.533,v,.08,.068,.065,0xfff4d8,8)
      }
     }
    }

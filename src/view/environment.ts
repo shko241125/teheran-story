@@ -1,12 +1,18 @@
 import * as T from 'three'
-import {clamp,rng} from '../math'
+import {clamp} from '../math'
 import {texture,Layers} from './mesh'
 import type {City} from '../city'
 import {Architecture} from './buildings'
-import {ground,Markings} from './ground'
+import {ironwork} from './iron'
+import {ground} from './ground'
 import {Streetscape} from './furniture'
 import {UrbanLight} from './light'
+import {Grove} from './canopy'
 import {foliage} from './trees'
+import type {Venues} from './stadium'
+import {skyline,infill,treetops} from './horizon'
+import {SUN_ONLY} from './occlusion'
+import {HorizonCulling} from './visibility'
 
 const sunVector=new T.Vector3(.5,1.675,1.).normalize()
 export class District {
@@ -15,7 +21,11 @@ export class District {
  readonly camera=new T.PerspectiveCamera(58,1,.19,1350)
  readonly layers=new Layers(this.scene)
  readonly lit={value:10000}
+ private aerial!:T.Object3D
+ private readonly visibility=new HorizonCulling()
+ private readonly localTiles={value:new T.Vector3()}
  readonly clock={value:0}
+ readonly wood=new Grove(this.clock)
  readonly sun=new T.DirectionalLight(0xffeed3,3.43)
  readonly hemi=new T.HemisphereLight(0xd0e3ff,0xbdab92,1.46)
  readonly renderer:T.WebGLRenderer
@@ -31,10 +41,11 @@ export class District {
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   this.scene.background=new T.Color(0xc6dfef)
-  this.scene.fog=new T.FogExp2(0xc1d9ea,.00232)
+  this.scene.fog=new T.FogExp2(0xbcd4e6,.00129)
   this.scene.add(this.sun,this.hemi,this.sun.target,this.sky)
   this.sun.castShadow=true
   const shadow=this.sun.shadow
+  shadow.camera.layers.enable(SUN_ONLY)
   shadow.mapSize.set(2048,2048)
   shadow.camera.near=.5;shadow.camera.far=322
   const reach=49
@@ -49,12 +60,25 @@ export class District {
   this.renderer.setSize(width,height,false)
   this.camera.aspect=width/height;this.camera.updateProjectionMatrix()
  }
- async build(bytes:ArrayBuffer){
-  const pending=[ground(this.layers,this.city,bytes),this.atmosphere(),this.lighting.prepare(),foliage(this.layers,this.city)]
+ async build(bytes:ArrayBuffer,horizon:ArrayBuffer,canopies:ArrayBuffer,venues:Venues,decks:ArrayBuffer){
+  const leaves=treetops(canopies),blocks=infill(this.city,this.localTiles)
+  this.visibility.instances(leaves,0,true)
+  this.visibility.surface(blocks,this.localTiles)
+  this.aerial=leaves
+  this.scene.add(leaves,blocks)
+  this.scene.onBeforeRender=(_renderer,_scene,cam)=>{
+   if(cam instanceof T.PerspectiveCamera)this.visibility.prepare(cam)
+  }
+  const distance=this.ranges(horizon,venues,decks)
+  const pending=[ground(this.layers,this.city,bytes),ironwork(this.layers,this.city),this.atmosphere(),distance,this.lighting.prepare(),this.wood.prepare(this.layers),foliage(this.layers,this.city,this.wood)]
   this.architecture=new Architecture(this.city,this.layers,this.lit)
-  new Markings(this.city,this.layers)
-  this.fixtures=new Streetscape(this)
   await Promise.all(pending)
+  this.fixtures=new Streetscape(this)
+ }
+ private async ranges(bytes:ArrayBuffer,venues:Venues,decks:ArrayBuffer){
+  const field=await new T.TextureLoader().loadAsync('/city/skyfield.webp')
+  field.flipY=false
+  this.scene.add(skyline(bytes,field,this.visibility,venues,decks))
  }
  async atmosphere(){
   const sky=await texture('sky')
@@ -66,19 +90,6 @@ export class District {
   env.mapping=T.EquirectangularReflectionMapping
   this.scene.environment=env
   this.scene.environmentIntensity=.75
-  const r=rng(1846)
-  for(let row=0;row<3;row++){
-   const p:number[]=[],ix:number[]=[]
-   for(let i=0;i<=252;i++){
-    const t=i*Math.PI/126,w=925-row*118
-    const h=72+12*Math.sin(9*t+.59)+18*Math.sin(18*t+row*.68)+11*Math.sin(26*t+row)-row*16+r()*5
-    p.push(w*Math.cos(t),h,w*Math.sin(t),w*Math.cos(t),-150,w*Math.sin(t))
-    if(i>0){const j=i*2;ix.push(j-2,j-1,j,j+1,j,j-1)}
-   }
-   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setIndex(ix)
-   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({color:[0xcaddeb,0xbdd3e1,0xaec7d6][row],side:T.DoubleSide,fog:false,toneMapped:false}))
-   mesh.renderOrder=-8+row;this.sky.add(mesh)
-  }
  }
  detail(quality:number){
   this.quality=clamp(quality,0,2)
@@ -88,8 +99,11 @@ export class District {
   this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.resize()
  }
  draw(x:number,z:number,rear?:()=>void){
+  this.aerial.visible=this.camera.far>2000
   this.sky.position.copy(this.camera.position)
+  this.localTiles.value.set(x,z,this.layers.scale)
   this.layers.show(x,z)
+  this.wood.update(x,z,this.quality)
   this.fixtures.update()
   const t=this.sun.target.position
   const p=this.camera.getWorldDirection(new T.Vector3())

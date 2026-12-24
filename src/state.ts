@@ -1,3 +1,4 @@
+import {lensPose,type FramePose} from './lens'
 import {readPace,type PaceRecord} from './trial'
 import {restoreMessages,type Dispatch} from './radio'
 import {type Pose,wrap,type Point} from './math'
@@ -7,14 +8,14 @@ export type Settings={ghost:boolean;quality:number;sound:boolean;music:boolean;s
 export type Progress={
  version:number;mode:GameMode;stage:number;choice:RouteChoice;kind:number;
  car?:Pose;walk?:Pose;spares?:(Pose&{kind:number})[];corner?:number
- pace?:PaceRecord;activity?:'park'|'chips'|'sprint'|'drill';bay?:number;destination?:Point
+ photos:(FramePose|null)[];pace?:PaceRecord;activity?:'park'|'chips'|'sprint'|'drill'|'survey';bay?:number;destination?:Point
  received:Dispatch[];badges:string[];collected:number[];best:number;bestRun:number;challengeBest:number;
  sync:number;perfect:number;attempts:number;elapsed:number;distance:number;routeWin:string;
  practice:RouteChoice;practiceBest:[number,number]
  parked:number[];settings:Settings;zone:number
 }
 export const defaults=():Progress=>({
- version:1,mode:'story',stage:0,choice:'avenue',kind:0,received:[],badges:[],collected:[],best:0,bestRun:0,challengeBest:0,
+ version:1,mode:'story',stage:0,choice:'avenue',kind:0,photos:[null,null,null],received:[],badges:[],collected:[],best:0,bestRun:0,challengeBest:0,
  sync:0,perfect:0,attempts:0,elapsed:0,distance:0,routeWin:'',parked:[],zone:0,practice:'avenue',practiceBest:[0,0],
  settings:{ghost:true,quality:2,sound:true,music:true,steer:1,assist:true,reduced:false,view:0,volume:.72,paints:[0,0,0]}
 })
@@ -36,6 +37,7 @@ export const awards:Record<string,[string,string]>={
  narrow:['간발의 차','번호판 판독률이 70%를 넘긴 뒤 예비 인증 없이 추격에서 벗어나세요.'],
  parking:['주차의 달인','세 곳의 주차 의뢰를 모두 완료하세요.'],
  fleet:['테헤란로 차고','세 차종을 모두 운전하세요.'],
+ skyline:['세 장의 서울','삼성·선릉·역삼 단말로 세 랜드마크를 촬영하세요.'],
  ten:['도시 탐험가','누적 10km를 달리세요.']
 }
 const KEY='thr:blackout:1'
@@ -59,6 +61,7 @@ export function copyState(input:unknown):Progress{
   if(vehicles.every(v=>v.x!==undefined))p.spares=vehicles as Progress['spares']
  }
  p.received=restoreMessages(s.received)
+ if(Array.isArray(s.photos))p.photos=[0,1,2].map(i=>lensPose(s.photos?.[i]))
  p.badges=Array.isArray(s.badges)?Array.from(new Set(s.badges.filter(v=>typeof v==='string'&&Object.hasOwn(awards,v)))):[]
  p.collected=list(s.collected,6);p.parked=list(s.parked,2)
  p.best=integer(s.best,999)
@@ -69,7 +72,7 @@ export function copyState(input:unknown):Progress{
  p.distance=finite(s.distance);p.bestRun=finite(s.bestRun)
  p.routeWin=s.routeWin==='speed'||s.routeWin==='corner'?s.routeWin:''
  p.corner=integer(s.corner,4)
- if(s.activity==='park'||s.activity==='sprint'||s.activity==='chips'||s.activity==='drill')p.activity=s.activity
+ if(s.activity==='park'||s.activity==='sprint'||s.activity==='chips'||s.activity==='drill'||s.activity==='survey')p.activity=s.activity
  p.practice=s.practice==='side'?'side':'avenue'
  if(Array.isArray(s.practiceBest))p.practiceBest=[finite(s.practiceBest[0],0,1,1200),finite(s.practiceBest[1],0,1,1200)]
  p.bay=integer(s.bay,2)

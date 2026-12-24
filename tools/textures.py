@@ -22,4 +22,4 @@ def fetch(k):
   dest.write_bytes(body.content)
   print(dest.name,asset['size'])
 with ThreadPoolExecutor(3) as pool:
- list(pool.map(fetch,['clean_asphalt','asphalt_02','qwantani_noon_puresky','concrete_pavement_03','granite_tile','kloofendal_38d_partly_cloudy_puresky','kloofendal_43d_clear_puresky','kloofendal_48d_partly_cloudy_puresky']))
+ list(pool.map(fetch,['clean_asphalt','asphalt_02','grass_ground','qwantani_noon_puresky','concrete_pavement_03','granite_tile','kloofendal_38d_partly_cloudy_puresky','kloofendal_43d_clear_puresky','kloofendal_48d_partly_cloudy_puresky']))

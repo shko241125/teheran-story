@@ -58,10 +58,10 @@ footer{border-top:1px solid var(--line);padding-top:28px}
 <h3>가공 데이터 내려받기</h3>
 <p>OpenStreetMap을 바탕으로 가공한 데이터베이스는 <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License 1.0</a>으로 제공합니다. 아래에서 같은 버전의 기계 판독용 파일을 무료로 받을 수 있습니다. 별도 교통 자료의 출처와 조건은 02 항목에서 확인하세요.</p>
 <div class="downloads">
-<a href="/city/world.json" download>도시 데이터 ↓</a><a href="/city/ground.bin" download>지형 메시 ↓</a><a href="/city/light.webp" download>건물 음영 ↓</a><a href="/city/walk.bin" download>보행 경로망 ↓</a><a href="/city/FORMAT.txt" download>파일 명세 ↓</a>
+<a href="/city/world.json" download>도시 데이터 ↓</a><a href="/city/ground.bin" download>지형 메시 ↓</a><a href="/city/light.webp" download>건물 음영 ↓</a><a href="/city/walk.bin" download>보행 경로망 ↓</a><a href="/city/horizon.bin" download>서울 원경 ↓</a><a href="/city/skyfield.webp" download>주변 토지와 수계 ↓</a><a href="/city/woodland.bin" download>원경 수목 ↓</a><a href="/city/decks.bin" download>원경 도로망 ↓</a><a href="/city/venues.json" download>잠실 경기장과 교량 ↓</a><a href="/city/FORMAT.txt" download>파일 명세 ↓</a>
 </div>
 <h3>건물 높이는 어떻게 정했나요?</h3>
-<p>원경을 포함한 4,136동 중 이동 구역 안에 중심점이 들어오는 건물 1,617동의 분포입니다. 대장 높이는 주소와 면적을 대조한 후보 값으로, 개별 현장에서 실측한 결과와 차이가 있을 수 있습니다.</p>
+<p>주행 지역과 주변 완충 구역의 4,136동 중 이동 구역 안에 중심점이 들어오는 건물 1,617동의 분포입니다. 대장 높이는 주소와 면적을 대조한 후보 값으로, 개별 현장에서 실측한 결과와 차이가 있을 수 있습니다.</p>
 <table><thead><tr><th>높이 출처</th><th>건물 수</th></tr></thead><tbody>
 <tr><td>서울시 건축물대장과 위치·면적을 대조</td><td>735동</td></tr>
 <tr><td>OpenStreetMap의 높이 속성</td><td>163동</td></tr>
@@ -69,6 +69,10 @@ footer{border-top:1px solid var(--line);padding-top:28px}
 <tr><td>층수로 환산</td><td>103동</td></tr>
 <tr><td>용도와 면적, 입지로 추정</td><td>612동</td></tr>
 </tbody></table>
+<h3>옥상에서 바라본 서울</h3>
+<p>서울시 경사도 자료의 표고점과 등고선으로 지형을 만들었습니다. 더 먼 산지는 <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen · Terrain Tiles on AWS</a>의 N37E126 및 N37E127 표고로 보완했습니다. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">자료별 표기 안내</a></p>
+<p lang="en">Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.</p>
+<p>주변 건물 14,873동은 OSM의 위치와 방향에 맞춘 간소화 모형입니다. 6,675동은 높이 속성, 1,871동은 층수 환산, 6,327동은 외곽과 용도에 따른 추정값을 썼습니다. 여기에 롯데월드타워와 남산서울타워를 별도로 모델링했습니다. 서울시 가로수 좌표를 묶어 수관 22,514개를 놓고 공원과 남산 능선에는 식생을 추가했습니다. 산지, 잠실과 한강 일대는 옥상 카메라의 배경입니다. 실제 이동 범위는 위 지도 설명과 같습니다.</p>
 </section>
 <section id="traffic">
 <small>02　/　SEOUL</small>
@@ -105,13 +109,16 @@ footer{border-top:1px solid var(--line);padding-top:28px}
 <p>온새 EV, 선율 GT, 이음 V와 저상버스 하루 217의 차체와 실내, 문과 바퀴, 한이솔, 녹음가 민서, 217번 기사 태성과 보행자의 몸체, 복장과 관절 애니메이션을 Blender에서 제작했습니다. 운전석에서는 양손과 운전대의 회전, 속도와 기어, 안내 지도와 뒤쪽 차로가 연동됩니다. 엔딩은 역삼역 지도의 횡단보도에서 실시간으로 그립니다. 민서의 보행과 승차에 맞춰 지팡이와 양발의 위치를 조정했습니다. 번호판, 무인 회수차 07과 마루 택시, 차량 이름, 가상 상점 간판, 역 앞의 미디어 그래픽, 복구 장비와 HUD도 게임용으로 디자인했습니다.</p>
 <p>공개된 건축물 소개를 참고해 게임용 입면과 광장을 만들었습니다. 외벽 색, 창의 배열, 아트리움, 출입구 캐노피와 공공미술 등은 게임 속 해석입니다.</p>
 <ul>
+<li><a href="https://stadium.seoul.go.kr/digital-archive/video/olympic-main-stadium">서울특별시 올림픽주경기장</a>과 <a href="https://stadium.seoul.go.kr/digital-archive/video/jamsil-baseball-stadium">잠실야구장</a>의 공개 시설 안내를 참고했습니다. 경기장, 교량 및 필드의 OSM 외곽선을 바탕으로 그린 관중석, 거더, 조명과 지붕은 게임 내 연출입니다.</li>
+<li><a href="https://wtcseoul.com/office/office01.php">WTC Seoul 트레이드타워</a>, <a href="https://www.gfckorea.co.kr/intro/intro2018.asp">강남파이낸스센터</a>, <a href="https://www.kpf.com/project/lotte-world-tower">KPF 롯데월드타워</a>와 <a href="https://www.kpf.com/news/sky-bridge-opens-at-lotte-world-tower-541-meters-above-seoul">스카이브릿지</a>, <a href="https://www.seoultower.co.kr/intro/brand">남산서울타워</a></li>
 <li>건축공간연구원 AURUM · <a href="https://www.aurum.re.kr/Bits/BuildingDoc.aspx?mm=4&amp;num=7039&amp;ss=1">파르나스타워</a>, <a href="https://www.aurum.re.kr/Bits/BuildingDoc.aspx?num=136&amp;page=1&amp;tb=A">글라스타워</a>, <a href="https://www.aurum.re.kr/Bits/BuildingDoc.aspx?num=106&amp;page=1&amp;tb=S">코엑스아티움</a></li>
 <li><a href="https://dagroup.kr/works/design/%EB%B3%B5%ED%95%A9%EA%B0%9C%EB%B0%9C-%EB%A5%B4%EB%84%A4%EC%83%81%EC%8A%A4%ED%98%B8%ED%85%94-%EA%B0%95%EB%82%A8-%EC%97%AD%EC%82%BC-%EC%84%BC%ED%84%B0%ED%95%84%EB%93%9C">디에이건축 역삼 센터필드</a>, <a href="https://www.gsenc.com/ko/business/projects/project-11">GS건설 파르나스타워</a>, <a href="https://www.posco.com/homepage/docs/kor7/jsp/common/posco/s91a1000020c.jsp">포스코센터</a>, <a href="https://business.coex.co.kr/square/introduction/kpop/">코엑스 K-POP 광장</a></li>
 </ul>
 <h3>표면과 나무</h3>
-<p><a href="https://polyhaven.com/license">Poly Haven · CC0</a>의 아스팔트, 보도와 석재, 하늘과 수목을 WebP로 가공했습니다. 나무는 여러 각도로 렌더링해 원경에 썼고, 반사 환경은 게임의 거리에서 다시 촬영했습니다.</p>
+<p><a href="https://polyhaven.com/license">Poly Haven · CC0</a>의 아스팔트, 보도와 석재, 하늘과 수목을 WebP로 가공했습니다. 가까운 나무는 원본의 줄기를 단순화하고 잎 위치에 새로 그린 가지를 배치했습니다. 더 먼 나무는 여러 각도로 렌더링해 사용했습니다. 반사 환경은 게임의 거리에서 다시 촬영했습니다.</p>
 <ul><li><a href="https://polyhaven.com/a/clean_asphalt">clean asphalt</a></li>
 <li><a href="https://polyhaven.com/a/asphalt_02">asphalt 02</a></li>
+<li><a href="https://polyhaven.com/a/grass_ground">grass ground</a></li>
 <li><a href="https://polyhaven.com/a/granite_tile">granite tile</a></li>
 <li><a href="https://polyhaven.com/a/concrete_pavement_03">concrete pavement 03</a></li>
 <li><a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky">kloofendal 48d partly cloudy puresky</a></li>
@@ -124,7 +131,7 @@ footer{border-top:1px solid var(--line);padding-top:28px}
 <small>04　/　TECHNOLOGY</small>
 <h2>기술과 저장 방식</h2>
 <p>Three.js와 WebGL 2, meshoptimizer로 3D 장면을 그립니다. Rust와 Rapier 3D로 작성한 WebAssembly 모듈이 초당 60회 고정 간격으로 차량 움직임을 계산합니다.</p>
-<p>진행도와 배지, 무전, 설정과 모의 추격 및 동쪽 급송의 개인 최고 주행 기록을 현재 브라우저의 로컬 저장소와 IndexedDB에 보관합니다. 주행 잔상에는 최대 5분의 게임 속 차량 위치, 방향, 구간별 시간과 차종만 쓰입니다. 기기의 실제 위치 정보는 사용하지 않습니다. 계정 동기화나 온라인 순위 기능은 없습니다. 브라우저 데이터를 지우면 저장 기록도 사라질 수 있습니다.</p>
+<p>진행도와 배지, 무전, 설정과 모의 추격 및 동쪽 급송의 개인 최고 주행 기록을 현재 브라우저의 로컬 저장소와 IndexedDB에 보관합니다. 주행 잔상에는 최대 5분의 게임 속 차량 위치, 방향, 구간별 시간과 차종만 쓰입니다. 옥상에서 찍은 사진은 각도와 배율로 다시 그립니다. 사진 저장을 누르면 게임 화면으로 PNG 파일을 만듭니다. 기기의 카메라나 실제 위치 정보는 사용하지 않습니다. 계정 동기화나 온라인 순위 기능은 없습니다. 브라우저 데이터를 지우면 저장 기록도 사라질 수 있습니다.</p>
 <ul>
 <li><a href="/THIRD-PARTY-NOTICES.txt">Three.js, meshoptimizer, Rust 의존성의 라이선스</a></li>
 <li>서체 · <a href="/fonts/Pretendard-OFL.txt">Pretendard Variable</a>의 글리프를 추린 THRKR, <a href="/fonts/Barlow-OFL.txt">Barlow Condensed</a>, <a href="https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE">Noto Sans CJK KR</a> · SIL Open Font License</li>

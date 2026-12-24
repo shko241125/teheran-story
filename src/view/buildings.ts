@@ -2,6 +2,7 @@ import * as T from 'three'
 import {type City,type Building,polygonCenter,rect} from '../city'
 import {type XZ,clamp,extent,len,rng} from '../math'
 import {Draw,Pool,Layers,lambert,frame,type V4,tileCenter,tileKey} from './mesh'
+import {financeOutline,financeTrim,tradeSteps,tradeTrim} from './landmarks'
 import facadeSource from './facade.glsl?raw'
 const cladding=[0xb8c4c7,0xc6c1b3,0xb9ac99,0x8e999e,0xd7d5c9,0xaaa9a9,0xd2cabe,0x83888f,0xe2e1db,0x8e8684]
 const glass=[0x5496ae,0x7497ad,0x729696,0x77acb2,0x367a8d,0x536e84,0x97afb5,0x607c92,0x557685,0x90afbb]
@@ -62,6 +63,12 @@ export function glassMaterial(lit:{value:number}){
   shader.fragmentShader=facadeSource+'\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    windowMaterial(diffuseColor.rgb,totalEmissiveRadiance);
+  `).replace('#include <fog_fragment>',`
+   #ifdef USE_FOG
+   float range=length(cameraPosition-vCityPosition);
+   float veil=.50*(1.-exp(-.0000036*range*range));
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,veil);
+   #endif
   `)
  }
  return m
@@ -135,6 +142,7 @@ function tallEntry(d:Draw,q:Draw,o:Draw,x:number,z:number,y:number,a:number,w:nu
  t.box(q,0,3.02,.66,5.02,.15,.26,c)
 }
 export class Architecture {
+ private readonly crowns=new Pool(220)
  readonly fronts:Front[]=[]
  private foreground=new Pool(144)
  private detail=new Pool(112)
@@ -157,6 +165,7 @@ export class Architecture {
    this.blocks.bins.delete(k)
   }
   this.sky.finish(layers,windows,950,false)
+  this.crowns.finish(layers,stone,950,false)
   this.foreground.finish(layers,stone,283,true)
   this.detail.finish(layers,stone,128,true)
  }
@@ -183,14 +192,13 @@ export class Architecture {
   deck(d,poly,low,lobby,family===5?0x8d776a:0x8395a0,7,1,1.96,seed)
   if(b.id==='74056379'){
    // Stepped, asymmetrically set-back trade tower.
-   const heights=[69,111,154,193,218,228]
    let y=lobby
-   for(let j=0;j<heights.length;j++){
-    const o=boxOutline(1296-j*2.45,-222,49-4.65*j,41-j*3.2,-.04)
-    deck(d,o,y,base+heights[j],color,family,Math.round((base+heights[j]-y)/4.15),1.4,seed)
-    d.roof(o,base+heights[j],curb)
-    y=base+heights[j]
+   for(const step of tradeSteps){
+    deck(d,step.outline,y,base+step.top,color,family,step.levels,1.4,seed)
+    d.roof(step.outline,base+step.top,curb)
+    y=base+step.top
    }
+   tradeTrim(this.crowns.at(x,z),base)
    d.roof(poly,lobby,0xb5bdc4)
    return
   }else if(b.id==='74056390'){
@@ -199,16 +207,13 @@ export class Architecture {
    poly=boxOutline(1223,-100,73.4,34.3,-.035)
    deck(d,poly,base+17,top,color,6,28,2.95,seed)
   }else if(b.id==='117823787'){
-   const tower=boxOutline(-1129,70,70,42,.015)
+   const tower=financeOutline
    deck(d,poly,lobby,base+18,0x7e8894,2,3,2.05,seed)
    d.roof(poly,base+18,curb);poly=tower
    deck(d,poly,base+18,top-7,color,3,40,1.74,seed)
    deck(d,poly,top-7,top,0x8d9cab,1,2,1.2,seed)
    // GFC corner cores and the ribs along the broad faces.
-   const core=this.foreground.at(x,z)
-   for(const a of [-1,1])for(const sign of [-1,1]){
-    core.pole(-1129+34.8*a,base,70+21*sign,h-3,3.5,3.3,0xb7bec2,12)
-   }
+   financeTrim(this.crowns.at(x,z),base,h)
   }else if(b.id==='837196098'){
    // A softly curved glass skin wraps the clipped north-east corner.
    const out=roundEnvelope([[1266.9,-154.5],[1296.7,-155.8],[1306.8,-148.5],[1309.6,-98.7],[1287.4,-98.1],[1269.1,-107.26]],4.23,6)
