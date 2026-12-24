@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#101b23">
+<meta name="description" content="정전이 닥친 테헤란로. 현장 기사 한이솔과 함께 삼성역부터 역삼역까지 차로 달리고, 골목을 탐험하고, 서울의 신호를 되살리세요.">
+<title>테헤란로 블랙아웃</title>
+<link rel="icon" href="/relay.svg" type="image/svg+xml">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:title" content="테헤란로 블랙아웃">
+<meta property="og:description" content="삼성에서 역삼까지, 정전된 서울의 신호를 복구하라.">
+<meta property="og:image" content="/arrival.webp">
+<link rel="preload" href="/fonts/Pretendard.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Barlow-Italic.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Pretendard;src:url('/fonts/Pretendard.woff2') format('woff2');font-display:swap;font-weight:100 950}
+@font-face{font-family:Barlow;src:url('/fonts/Barlow-Italic.woff2') format('woff2');font-display:swap;font-weight:800;font-style:italic}
+:root{--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+#ui,#hud{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}#hud{pointer-events:none}
+
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#13212c;color:white;font-family:Pretendard,sans-serif}#game{width:100%;height:100%;display:block;touch-action:none}
+#boot{--progress:.05;position:fixed;inset:0;isolation:isolate;background:#091821;color:#fff;
+ display:grid;padding:max(6vh,var(--safe-t)) max(6vw,var(--safe-r)) max(5vh,var(--safe-b)) max(6vw,var(--safe-l));grid-template-rows:1fr auto 1fr;z-index:5;}
+#boot[hidden]{display:none}
+#boot picture,#boot img,#boot::before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:57% 58%;z-index:-2}
+#boot::before{content:"";background:linear-gradient(90deg,#061019ee,#071720a3 23%,#12212a0f 49%,transparent 100%),linear-gradient(0deg,#091722f5,#08121b00 26%);z-index:-1}
+#boot header{display:flex;align-items:center;gap:.7em;font-weight:740;letter-spacing:.21em;font-size:clamp(11px,1.18vw,19px);align-self:start}
+#boot header b{color:#e3ff55;font:italic 800 2.1em/1 Barlow,sans-serif;letter-spacing:.01em}
+#boot header i{width:2.6em;height:2px;background:#e3ff55}
+#boot article{margin-top:-3.7vh}
+#boot h1{font-size:min(8.6vw,16vh);font-weight:950;line-height:1.01;letter-spacing:-.085em;transform:skew(-8deg);margin:0 0 .27em -.02em;
+ filter:drop-shadow(0 .05em .21em #07141b6c);width:max-content}
+#boot h1 em{color:#e3ff55;font-style:normal}
+#boot h2{font-size:clamp(13px,1.3vw,22px);font-weight:540;letter-spacing:-.02em;margin:0}
+#boot footer{align-self:end;display:grid;gap:13px;align-items:center;font-size:clamp(13px,1.05vw,19px)}
+#boot .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#boot .meter{height:4px;background:#c4d4d445;overflow:hidden}
+#boot .meter::before{content:"";display:block;height:100%;transform:scaleX(var(--progress));transform-origin:left;background:#e3ff55;transition:transform .24s}
+#boot span{font-weight:620}
+#boot small,#boot a{color:#cddae1;font-size:clamp(10px,.86vw,15px)}
+#boot a{text-decoration:none}
+#boot output{color:#e3ff55;font-weight:850;letter-spacing:.01em}
+#boot .retry{justify-self:start;background:#e3ff55;color:#0a191c;font-weight:710;padding:.8em 1.25em;border-radius:8px}
+@media(max-aspect-ratio:15/11) and (orientation:landscape){
+ #boot article{margin-top:-14vh}
+ #boot h1{font-size:7.5vw}
+ #boot h2{font-size:1.45vw}
+ #boot img{object-position:47% 60%}
+}
+@media(orientation:portrait){
+ #boot{padding:max(5svh,var(--safe-t)) 6vw max(3.5svh,var(--safe-b));grid-template-rows:auto 1fr auto}
+ #boot::before{background:linear-gradient(180deg,#05121de0 0%,#0917269c 15%,transparent 44%,transparent 70%,#07141df9 100%)}
+ #boot img{object-position:50% 54%}
+ #boot article{align-self:start;margin-top:2.1vh}
+ #boot h1{font-size:min(16vw,8.4svh);line-height:.95}
+ #boot h2{font-size:min(3.9vw,2svh)}
+ #boot footer{gap:9px}
+ #boot footer small{max-width:65%;font-size:10px}
+}
+@media(max-height:420px) and (orientation:landscape){
+ #boot{padding-top:max(16px,var(--safe-t));padding-bottom:max(13px,var(--safe-b))}
+ #boot footer{gap:6px;font-size:12px}
+ #boot h1{font-size:15vh}
+ #boot h2{font-size:12px}
+}
+@media(orientation:portrait) and (min-aspect-ratio:2/3){
+ #boot img{object-position:50% 40%}
+ #boot h1{font-size:min(10vw,8svh)}
+ #boot h1 br{display:none}
+ #boot h1 em{margin-left:.24em}
+}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="테헤란로 블랙아웃 게임 화면"></canvas>
+<div id="ui"><canvas id="hud" aria-hidden="true"></canvas></div>
+<section id="menu" hidden tabindex="-1" role="dialog" aria-modal="true" aria-label="테헤란로 블랙아웃"></section>
+<section id="boot" aria-label="테헤란로 블랙아웃 시작">
+ <picture><source media="(orientation:portrait)" srcset="/arrival-vertical.webp">
+ <img src="/arrival.webp" alt="" fetchpriority="high"></picture>
+ <header><b>14:17</b><i></i> SEOUL</header>
+ <article>
+  <h1>테헤란로<br><em>블랙아웃</em></h1>
+  <h2>삼성에서 역삼까지, 신호를 되살려라</h2>
+ </article>
+ <footer>
+  <div role="status" class="row"><span>삼성역을 불러오는 중</span><output>5%</output></div>
+  <div class="meter" aria-hidden="true"></div>
+  <div class="row">
+   <small>지도 © OpenStreetMap contributors · 서울특별시</small>
+   <a href="/credits.html#geo" target="_blank" rel="noopener">자료와 이용 조건 ↗</a>
+  </div>
+  <a class="retry" href="/" hidden>다시 불러오기</a>
+  <noscript>게임을 시작하려면 자바스크립트를 켜 주세요.</noscript>
+ </footer>
+</section>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

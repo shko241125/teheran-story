@@ -1,0 +1,122 @@
+import './ui/shell.css'
+import {City} from './city'
+import {compileDrive} from './drive'
+import {District} from './view/environment'
+import {Director} from './view/director'
+import {loadFleet} from './view/cast'
+import {Game,DT} from './game'
+import {Controls} from './controls'
+import {Menu} from './ui/menu'
+import {Mixer} from './sound'
+import {HUD} from './ui/hud'
+import {Save} from './state'
+const boot=document.querySelector<HTMLElement>('#boot')!
+const progress=(label:string,percent:number)=>{
+ const meter=boot.querySelector('output')
+ if(meter)meter.textContent=percent+'%'
+ const s=boot.querySelector('span')
+ if(s)s.textContent=label
+ boot.style.setProperty('--progress',String(percent/100))
+}
+async function get(path:string){
+ const r=await fetch(path)
+ if(!r.ok)throw new Error(path+' '+r.status)
+ return r
+}
+const nextTask=()=>new Promise<void>(resolve=>setTimeout(resolve,0))
+function recovery(message:string){
+ boot.hidden=false
+ const label=boot.querySelector('span')
+ if(label)label.textContent=message
+ const retry=boot.querySelector<HTMLElement>('.retry')
+ if(retry)retry.hidden=false
+ boot.querySelectorAll('output,.meter').forEach(el=>(el as HTMLElement).hidden=true)
+}
+async function start(){
+ progress('도시와 차량을 준비하는 중',9)
+ if(typeof WebAssembly==='undefined')throw Error('WebAssembly')
+ const save=new Save()
+ const fonts=Promise.all([document.fonts?.load('800 18px Pretendard'),document.fonts?.load('italic 800 55px Barlow')])
+ const vehicles=loadFleet()
+ const [data,traffic,ground,instance,state]=await Promise.all([
+  get('/city/world.json').then(r=>r.json()),get('/city/cits.json').then(r=>r.json()),
+  get('/city/ground.bin').then(r=>r.arrayBuffer()),compileDrive(),save.read()])
+ progress('테헤란로 지형을 불러오는 중',38)
+ const city=new City(data,traffic)
+ const canvas=document.querySelector<HTMLCanvasElement>('#game')!
+ const district=new District(canvas,city)
+ const game=new Game(city,instance,state)
+ const controls=new Controls(document.querySelector<HTMLElement>('#ui')!)
+ game.record=s=>save.write(s)
+ district.detail(state.settings.quality)
+ progress('건물과 도로를 배치하는 중',52)
+ await nextTask()
+ await Promise.all([district.build(ground),vehicles,fonts])
+ progress('신호와 차량을 연결하는 중',83)
+ await nextTask()
+ const director=new Director(district,game)
+ const hud=new HUD(document.querySelector<HTMLCanvasElement>('#hud')!,game,director,controls)
+ const audio=new Mixer(game)
+ const menu=new Menu(document.querySelector<HTMLElement>('#menu')!,game,hud,audio,save,controls)
+ const car=game.car
+ const render=(orbit=0,h=2.32,back=5.97,pitch=.106)=>{
+  game.camLook=orbit;game.camPitch=pitch-.106
+  director.frame(0,true);hud.draw()
+  return {...district.renderer.info.render}
+ }
+ const spawn=(x=1488,lane=2)=>{
+  game.teleport(game.spawnAt(x,lane))
+  game.updateRoute(true)
+ }
+ window.addEventListener('resize',()=>{district.resize();hud.resize();director.frame(0,true);hud.draw()})
+ progress('서울의 첫 장면을 그리는 중',94)
+ await nextTask()
+ render()
+ canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();game.save()
+  if(!menu.open)menu.show('story')
+  recovery('그래픽 연결이 끊겼습니다. 진행 상황을 저장했습니다.')
+ })
+ canvas.addEventListener('webglcontextrestored',()=>{
+  boot.hidden=true
+  district.resize();director.frame(0,true);hud.draw()
+ })
+ window.addEventListener('pagehide',()=>game.save())
+ let last=performance.now(),budget=0
+ menu.resuming=()=>{last=performance.now();budget=0}
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+   controls.clear();game.save()
+   if(!menu.open&&game.driveStarted)menu.show('story')
+   audio.pause(true)
+  }else if(!menu.open)audio.pause(false)
+ })
+ window.addEventListener('blur',()=>{
+  if(game.driveStarted&&!menu.open){controls.clear();menu.show('story')}
+ })
+ const raf=(now:number)=>{
+  const elapsed=Math.min(.12,(now-last)/1000)
+  last=now
+  if(menu.open){menu.frame(elapsed);requestAnimationFrame(raf);return}
+  budget+=elapsed
+  while(budget>=DT){
+   game.tick(controls.read(game.walking))
+   budget-=DT
+  }
+  director.frame(elapsed);hud.draw();audio.sync()
+  if(game.page)menu.show(game.page)
+  requestAnimationFrame(raf)
+ }
+ if(import.meta.env.DEV)Object.assign(window,{qa:{game,district,car,city,render,spawn,controls,director,hud,menu,audio}})
+ progress('출발 준비 완료',100)
+ boot.hidden=true
+ requestAnimationFrame(raf)
+}
+start().catch(e=>{
+ console.error(e)
+ const problem=String(e?.message||e)
+ recovery(/WebGL|context/i.test(problem)?'이 게임에는 WebGL 2가 필요합니다. 브라우저의 그래픽 가속을 확인해 주세요.':
+  /wasm|WebAssembly/i.test(problem)?'차량 물리를 불러올 수 없습니다. WebAssembly를 지원하는 브라우저에서 열어 주세요.':
+  '일부 게임 자료를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.')
+})
+

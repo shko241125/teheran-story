@@ -1,0 +1,159 @@
+import * as T from 'three'
+import {GLTFLoader,type GLTF} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {clone} from 'three/addons/utils/SkeletonUtils.js'
+import {CARS,colors,type Drive} from '../drive'
+import type {City} from '../city'
+import type {Pose} from '../math'
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+export const cache=new Map<string,GLTF>()
+const pending=new Map<string,Promise<GLTF>>()
+export async function model(id:string){
+ if(!pending.has(id)){
+  const job=loader.loadAsync('/models/'+id+'.glb')
+  pending.set(id,job)
+ }
+ const gltf=await pending.get(id)!
+ cache.set(id,gltf)
+ return gltf
+}
+export function mats(obj:T.Object3D,change:(mesh:T.Mesh,mat:T.MeshStandardMaterial)=>void){
+ obj.traverse(o=>{
+  if(o instanceof T.Mesh)for(const mat of (Array.isArray(o.material)?o.material:[o.material]))change(o,mat)
+ })
+}
+let shadow:T.Texture
+export function contact(w:number,d:number,opacity=.64){
+ if(!shadow){
+  const c=document.createElement('canvas')
+  c.width=c.height=128
+  const ctx=c.getContext('2d')!
+  const fill=ctx.createRadialGradient(64,64,1,64,64,64)
+  for(const [n,a] of [[0,1],[.5,.88],[.74,.45],[.9,.13],[1,0]])fill.addColorStop(n,'rgba(6,11,17,'+a+')')
+  ctx.fillStyle=fill;ctx.fillRect(0,0,128,128)
+  shadow=new T.CanvasTexture(c)
+ }
+ const g=new T.PlaneGeometry(w,d).rotateX(-Math.PI/2)
+ const m=new T.MeshBasicMaterial({map:shadow,transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1.6,polygonOffsetUnits:-2})
+ const o=new T.Mesh(g,m);o.renderOrder=1
+ return o
+}
+export class CarView {
+ root=new T.Group()
+ visual:T.Object3D
+ wheels:T.Object3D[]=[]
+ wheelH:number[]=[]
+ paintSlots:{material:T.MeshStandardMaterial;original:T.Color}[]=[]
+ paintIndex=-1
+ brakes:T.MeshStandardMaterial[]=[]
+ lamps:T.MeshStandardMaterial[]=[]
+ glass:T.MeshStandardMaterial[]=[]
+ door?:T.Object3D
+ rightDoor?:T.Object3D
+ shadow:T.Mesh
+ driver?:ActorView
+ constructor(readonly kind:number,paint?:number){
+  const info=CARS[kind]
+  this.visual=cache.get(info.id)!.scene.clone(true)
+  this.root.add(this.visual)
+  this.shadow=contact(info.w*1.99,info.l*1.52,.89)
+  this.root.add(this.shadow)
+  const perCar=new Map<T.Material,T.Material>()
+  mats(this.visual,(o,original)=>{
+   o.castShadow=true;o.receiveShadow=true
+   if(!perCar.has(original)){
+    const m=original.clone();perCar.set(original,m)
+    if(m.name.startsWith('Brake'))this.brakes.push(m)
+    if(m.name.startsWith('Lamp'))this.lamps.push(m)
+    if(m.name.startsWith('Paint')){
+     if(paint!==undefined)m.color.setHex(paint)
+     m.envMapIntensity=1.26;this.paintSlots.push({material:m,original:m.color.clone()})
+    }
+    if(m.name.startsWith('Window')){this.glass.push(m);m.envMapIntensity=1.1;m.opacity=.77}
+   }
+   if(!Array.isArray(o.material))o.material=perCar.get(original)!
+   else o.material=o.material.map(m=>m===original?perCar.get(original)!:m)
+  })
+  this.door=this.visual.getObjectByName('door_L');this.rightDoor=this.visual.getObjectByName('door_R')
+  for(const name of ['FL','FR','RL','RR']){
+   const wheel=this.visual.getObjectByName('wheel_'+name)!
+   wheel.rotation.order='YXZ'
+   this.wheels.push(wheel);this.wheelH.push(wheel.position.y)
+  }
+ }
+ color(index:number){
+  if(this.paintIndex===index)return
+  this.paintIndex=index
+  const hex=colors[index]?.hex
+  for(const {material:m,original} of this.paintSlots){
+   if(hex)m.color.set(hex)
+   else m.color.copy(original)
+  }
+ }
+ park(city:City,p:Pose){
+  const {pitch,roll}=city.grade(p.x,p.z,p.yaw)
+  this.root.position.set(p.x,city.surface(p.x,p.z)+.008,p.z)
+  this.root.rotation.set(pitch,p.yaw,roll,'YXZ')
+  this.shadow.position.y=.026
+ }
+ drive(physics:Drive,city:City,door:number,side=-1){
+  const s=physics.snap,onPavement=!city.onRoad(s[0],s[2])
+  const lift=onPavement?.108:0
+  this.root.position.set(s[0],s[1]+lift,s[2])
+  this.root.quaternion.set(s[3],s[4],s[5],s[6])
+  this.shadow.position.y=.027
+  for(let i=0;i<4;i++){
+   const wheel=this.wheels[i];wheel.rotation.set(s[16+i],i<2?s[25+i]:0,0,'YXZ')
+   wheel.position.y=this.wheelH[i]+s[20+i]
+   const caliper=wheel.getObjectByName("caliper_"+["FL","FR","RL","RR"][i]);if(caliper)caliper.rotation.x=-wheel.rotation.x
+  }
+  if(this.door)this.door.rotation.y=side<0?-1.0821*door:0
+  if(this.rightDoor)this.rightDoor.rotation.y=side>0?1.0821*door:0
+  for(const m of this.brakes)m.emissiveIntensity=s[27]?3.25:.62
+ }
+}
+export class ActorView {
+ root=new T.Group()
+ skin:T.Object3D
+ mixer:T.AnimationMixer
+ actions=new Map<string,T.AnimationAction>()
+ current=''
+ shadow:T.Mesh
+ constructor(id:string){
+  const gltf=cache.get(id)!
+  this.skin=clone(gltf.scene)
+  this.root.add(this.skin)
+  this.shadow=contact(.97,.76,.62)
+  this.shadow.position.y=.023;this.root.add(this.shadow)
+  this.mixer=new T.AnimationMixer(this.skin)
+  for(const clip of gltf.animations)this.actions.set(clip.name,this.mixer.clipAction(clip))
+  mats(this.skin,(m,_)=>{m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false})
+  this.play('Idle')
+ }
+ play(name:string,rate=1,fade=.21){
+  const action=this.actions.get(name)||this.actions.get('Idle')!
+  action.timeScale=rate
+  if(this.current===name)return
+  const prev=this.actions.get(this.current)
+  if(fade>0)prev?.fadeOut(fade)
+  else prev?.stop()
+  action.reset()
+  if(name==='Enter'||name==='Exit'){
+   action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true
+  }
+  if(fade>0&&prev)action.fadeIn(fade)
+  action.play()
+  this.current=name
+  this.shadow.visible=name!=='Drive'
+  const bag=this.skin.getObjectByName('Backpack')
+  if(bag)bag.visible=name!=='Drive'
+ }
+ setDriver(car:CarView){
+  const seat=CARS[car.kind].seat
+  car.root.add(this.root)
+  this.root.rotation.set(0,0,0)
+  this.root.position.set(seat[0],seat[1]-.932,seat[2])
+  this.play('Drive',1,0)
+  this.mixer.update(.01)
+ }
+}

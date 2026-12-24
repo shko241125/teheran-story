@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#091820"><link rel="icon" href="/relay.svg">
+<title>자료와 제작 정보 | 테헤란로 블랙아웃</title>
+<style>
+@font-face{font-family:Pretendard;src:url('/fonts/Pretendard.woff2') format('woff2');font-display:swap;font-weight:100 950}
+:root{color-scheme:dark;--text:#ecf5fc;--lime:#e3ff55;--mint:#7ef0d3;--line:#4561746b}
+body{margin:0;background:#0b1821;font:460 clamp(15px,1.5vw,18px)/1.75 Pretendard,sans-serif;color:#c7d9e4;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:920px;margin:auto;padding:32px max(6vw,22px) 76px}
+a{color:var(--mint);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+a:is(:hover,:focus-visible){color:var(--lime)}
+nav,footer{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;font-size:.89em}
+nav{justify-content:space-between}
+nav a,footer a,.downloads a{color:var(--text);text-decoration:none}
+nav img{width:31px;margin-right:9px;vertical-align:middle}
+nav a:first-child{font-weight:850;font-size:1.13em}
+header{padding:54px 0 36px}
+small{color:var(--lime);font-weight:750;letter-spacing:.13em}
+h1,h2,h3{letter-spacing:-.045em;line-height:1.25;color:var(--text);margin:10px 0 20px;font-weight:800}
+h1{font-size:clamp(36px,6vw,68px)}
+h2{font-size:clamp(26px,4vw,38px)}
+h3{margin:32px 0 13px;font-size:1.23em}
+section{border-top:1px solid var(--line);padding:30px 0 36px;scroll-margin:14px}
+p{margin:.8em 0}
+b,strong{color:var(--text);font-weight:730}
+header>p{max-width:735px}
+ul{margin:16px 0;padding-left:1.4em}
+li{margin:.46em 0}li::marker{color:var(--mint)}
+.downloads{display:flex;flex-wrap:wrap;gap:8px;margin-top:19px}
+.downloads a,footer a{background:#1c3242;padding:9px 16px;border-radius:8px;font-size:.93em;font-weight:650}
+.downloads a:first-child,footer a:first-child{background:var(--lime);color:#0a1721}
+figure{margin:30px 0 0;display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
+figure img{width:100%;aspect-ratio:1.78;object-fit:cover;background:#132331;border-radius:10px}
+code{font-size:.85em;color:#d3deed}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.95em}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--text)}th:last-child,td:last-child{text-align:right;white-space:nowrap}
+footer{border-top:1px solid var(--line);padding-top:28px}
+@media(max-width:530px){header{padding:35px 0 23px}nav,footer{font-size:.87em}figure{gap:4px}figure img{border-radius:6px}th,td{padding:9px 4px}}
+</style>
+</head>
+<body><main>
+<nav><a href="/"><img alt="" src="/relay.svg">테헤란로 블랙아웃</a><a href="#geo">지도 데이터 ↓</a></nav>
+<header>
+<small>SEOUL　/　14:17</small>
+<h1>도시를 만든 자료들</h1>
+<p>삼성역과 역삼역 사이의 도심에 가상의 정전 사건을 더했습니다. 주인공 한이솔, 동료 혜진, 복구팀의 차량과 이야기, 거리의 상점과 전광판은 이 게임을 위해 만들었습니다. 실제 운전이나 보행 안내에 사용할 수 없습니다.</p>
+<figure><img src="/garage/hatch-front.webp" alt="온새 EV"><img src="/garage/sport-front.webp" alt="선율 GT"><img src="/garage/van-front.webp" alt="이음 V"></figure>
+</header>
+<section id="geo">
+<small>01　/　MAP DATA</small>
+<h2>이동 구역과 지형</h2>
+<p><b>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></b> · 서울특별시 · 서울교통공사 · 소상공인시장진흥공단</p>
+<p><a href="https://download.bbbike.org/osm/bbbike/Seoul/">BBBike의 서울 추출본</a>에서 OpenStreetMap의 도로선, 건물 외곽, 녹지와 지하철 출입구를 가져왔습니다. 지하철 2호선 선릉역을 원점으로 두고 현지 미터 좌표로 변환했습니다. 삼성역과 역삼역 중심점 사이는 약 2.535km이며 대로 양쪽으로 약 300m까지 이동합니다.</p>
+<p>외곽을 단순화하고 교차로와 도로 폭을 조정했습니다. 종단 경사는 표고를 20m 격자로 보간해 완만하게 만들었습니다. 게임용 갓길과 주차면, 화단, 조형물, 건물 외관, 각종 표지, 신호 주기와 NPC 동선에는 창작과 추정이 포함됩니다.</p>
+<h3>가공 데이터 내려받기</h3>
+<p>OpenStreetMap을 바탕으로 가공한 데이터베이스는 <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License 1.0</a>으로 제공합니다. 아래에서 같은 버전의 기계 판독용 파일을 무료로 받을 수 있습니다. 별도 교통 자료의 출처와 조건은 02 항목에서 확인하세요.</p>
+<div class="downloads">
+<a href="/city/world.json" download>도시 데이터 ↓</a><a href="/city/ground.bin" download>지형 메시 ↓</a><a href="/city/light.webp" download>건물 음영 ↓</a><a href="/city/FORMAT.txt" download>파일 명세 ↓</a>
+</div>
+<h3>건물 높이는 어떻게 정했나요?</h3>
+<p>원경을 포함한 4,136동 중 이동 구역 안에 중심점이 들어오는 건물 1,617동의 분포입니다. 대장 높이는 주소와 면적을 대조한 후보 값으로, 개별 현장에서 실측한 결과와 차이가 있을 수 있습니다.</p>
+<table><thead><tr><th>높이 출처</th><th>건물 수</th></tr></thead><tbody>
+<tr><td>서울시 건축물대장과 위치·면적을 대조</td><td>735동</td></tr>
+<tr><td>OpenStreetMap의 높이 속성</td><td>163동</td></tr>
+<tr><td>공개 건축 자료를 반영한 주요 건물</td><td>4동</td></tr>
+<tr><td>층수로 환산</td><td>103동</td></tr>
+<tr><td>용도와 면적, 입지로 추정</td><td>612동</td></tr>
+</tbody></table>
+</section>
+<section id="traffic">
+<small>02　/　SEOUL</small>
+<h2>서울시 교통 및 공공자료</h2>
+<h3>서울교통빅데이터플랫폼 T Data</h3>
+<p>서울특별시 미래첨단교통과 · 교통정보시스템 TOPIS. 데이터 상세 페이지에서 명시한 저작자 표시 조건인 <a href="https://t-data.seoul.go.kr/userguide/trafficpolicy.do">CC BY</a>에 따라 제공합니다.</p>
+<ul><li><a href="https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=6">서울시 노드 정보</a> · TOPIS · 자료 6</li>
+<li><a href="https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=7">서울시 표준링크 정보</a> · TOPIS · 자료 7</li>
+<li><a href="https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=10144">교차로 MAP 정보</a> · 자료 10144</li>
+<li><a href="https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=10145">Map 차로 정보</a> · 자료 10145</li>
+<li><a href="https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=10146">신호연결 MAP 정보</a> · 자료 10146</li>
+<li><a href="https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=10147">노드 Map 정보 서비스</a> · 자료 10147</li></ul>
+<p>삼성역 앞에서 역삼역 앞까지 교차로 기준 거리는 약 2.485km입니다. 본선 9곳을 포함한 주변 교차로 19곳에서 차로 428개의 중심선과 연결 방향을 복원하고, 도로 방향별 정지선과 교차로 중심을 추정했습니다. 가공한 원점과 연결의 유효성은 파일에 함께 기록했습니다. 게임의 신호 주기와 차량 흐름은 실시간 교통 정보와 무관합니다.</p>
+<p>노면 숫자와 교통 표지의 속도는 <a href="https://www.jkst.or.kr/articles/xml/zvGV/">안전속도 5030 시행 전후 통행시간 연구</a>의 테헤란로 조사 구간을 참고했습니다.</p>
+<div class="downloads"><a href="/city/cits.json" download>교차로와 차로 데이터 ↓</a></div>
+<h3>서울 열린데이터광장</h3>
+<p>서울특별시와 서울교통공사가 공개한 아래 8개 자료의 상세 페이지에는 ‘이용허락범위 제한 없음’이 표시돼 있습니다. 자료와 이용 조건은 2026년 12월 25일 한국 시각에 확인했습니다.</p>
+<ul>
+<li><a href="https://data.seoul.go.kr/dataList/OA-22241/F/1/datasetView.do">서울시 경사도</a> · 표고점과 등고선으로 지형 보간</li>
+<li><a href="https://data.seoul.go.kr/dataList/OA-22424/S/1/datasetView.do">서울시 건축물대장 표제부</a> · 건축면적·높이·층수 대조</li>
+<li><a href="https://data.seoul.go.kr/dataList/OA-22449/F/1/datasetView.do">서울교통공사 외부출입구 캐노피 설치정보</a> · 출입구 너비와 캐노피 유형</li>
+<li><a href="https://data.seoul.go.kr/dataList/OA-22534/S/1/datasetView.do">서울교통공사 1~8호선 역사 좌표 정보</a> · 역 중심점과 위치 검증</li>
+<li><a href="https://data.seoul.go.kr/dataList/OA-23040/F/1/datasetView.do">서울시 가로수 위치 정보</a> · 가로수의 위치와 수종 분류</li>
+<li><a href="https://data.seoul.go.kr/dataList/OA-15067/S/1/datasetView.do">서울시 버스정류소 위치정보</a> · 가까운 도로변에 정류장 배치</li>
+<li><a href="https://data.seoul.go.kr/dataList/OA-15546/S/1/datasetView.do">서울시 신호등 관련 정보</a> · 보행 신호등 위치 확인</li>
+<li><a href="https://data.seoul.go.kr/dataList/OA-22906/S/1/datasetView.do">서울특별시 자치구 횡단보도 정보</a> · 도로 방향에 맞춰 배치</li>
+</ul>
+<h3>공공데이터포털</h3>
+<p><a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단 상가(상권)정보</a>의 도로명과 건물번호, 좌표를 주소 후보 확인에 사용했습니다. 건물별로 합치고 표제부의 건축면적과 비교했습니다. 개별 사업체 원부는 배포 자료에 포함하지 않습니다.</p>
+</section>
+<section id="art">
+<small>03　/　ART &amp; SOUND</small>
+<h2>자동차와 인물, 건축과 소리</h2>
+<p>온새 EV, 선율 GT, 이음 V의 차체와 실내, 문과 바퀴, 한이솔과 보행자의 몸체, 복장과 관절 애니메이션을 Blender에서 제작했습니다. 차량 이름, 가상 상점 간판, 역 앞의 미디어 그래픽, 복구 장비와 HUD도 게임용으로 디자인했습니다.</p>
+<p>공개된 건축물 소개를 참고해 게임용 입면과 광장을 만들었습니다. 외벽 색, 창의 배열, 아트리움, 출입구 캐노피와 공공미술 등은 게임 속 해석입니다.</p>
+<ul>
+<li>건축공간연구원 AURUM · <a href="https://www.aurum.re.kr/Bits/BuildingDoc.aspx?mm=4&amp;num=7039&amp;ss=1">파르나스타워</a>, <a href="https://www.aurum.re.kr/Bits/BuildingDoc.aspx?num=136&amp;page=1&amp;tb=A">글라스타워</a>, <a href="https://www.aurum.re.kr/Bits/BuildingDoc.aspx?num=106&amp;page=1&amp;tb=S">코엑스아티움</a></li>
+<li><a href="https://dagroup.kr/works/design/%EB%B3%B5%ED%95%A9%EA%B0%9C%EB%B0%9C-%EB%A5%B4%EB%84%A4%EC%83%81%EC%8A%A4%ED%98%B8%ED%85%94-%EA%B0%95%EB%82%A8-%EC%97%AD%EC%82%BC-%EC%84%BC%ED%84%B0%ED%95%84%EB%93%9C">디에이건축 역삼 센터필드</a>, <a href="https://www.gsenc.com/ko/business/projects/project-11">GS건설 파르나스타워</a>, <a href="https://www.posco.com/homepage/docs/kor7/jsp/common/posco/s91a1000020c.jsp">포스코센터</a>, <a href="https://business.coex.co.kr/square/introduction/kpop/">코엑스 K-POP 광장</a></li>
+</ul>
+<h3>표면과 나무</h3>
+<p><a href="https://polyhaven.com/license">Poly Haven · CC0</a>의 아스팔트, 보도와 석재, 하늘과 수목을 WebP로 가공했습니다. 나무는 여러 각도로 렌더링해 원경에 썼고, 반사 환경은 게임의 거리에서 다시 촬영했습니다.</p>
+<ul><li><a href="https://polyhaven.com/a/clean_asphalt">clean asphalt</a></li>
+<li><a href="https://polyhaven.com/a/asphalt_02">asphalt 02</a></li>
+<li><a href="https://polyhaven.com/a/granite_tile">granite tile</a></li>
+<li><a href="https://polyhaven.com/a/concrete_pavement_03">concrete pavement 03</a></li>
+<li><a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky">kloofendal 48d partly cloudy puresky</a></li>
+<li><a href="https://polyhaven.com/a/tree_small_02">tree small 02</a></li>
+<li><a href="https://polyhaven.com/a/island_tree_02">island tree 02</a></li></ul>
+<h3>오디오</h3>
+<p>주행과 추격용 음악 2곡, 거리 환경음과 모터, 문, 경적, 타이어, 발걸음, 충격과 전력 복구 효과는 Sound로 생성한 뒤 게임에 맞게 편집했습니다. 첫 입력 뒤에 재생되며 설정에서 음악과 전체 소리를 따로 끌 수 있습니다.</p>
+</section>
+<section id="code">
+<small>04　/　TECHNOLOGY</small>
+<h2>기술과 저장 방식</h2>
+<p>Three.js와 WebGL 2, meshoptimizer로 3D 장면을 그립니다. Rust와 Rapier 3D로 작성한 WebAssembly 모듈이 초당 60회 고정 간격으로 차량 움직임을 계산합니다.</p>
+<p>진행도, 배지, 기록과 설정을 현재 브라우저의 로컬 저장소와 IndexedDB에 보관합니다. 계정 동기화나 온라인 순위 기능은 없습니다. 브라우저 데이터를 지우면 저장 기록도 사라질 수 있습니다.</p>
+<ul>
+<li><a href="/THIRD-PARTY-NOTICES.txt">Three.js, meshoptimizer, Rust 의존성의 라이선스</a></li>
+<li>서체 · <a href="/fonts/Pretendard-OFL.txt">Pretendard Variable</a>, <a href="/fonts/Barlow-OFL.txt">Barlow Condensed</a>, <a href="https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE">Noto Sans CJK KR</a> · SIL Open Font License</li>
+</ul>
+<p>지명과 실제 건축물은 장소를 표현하기 위해 사용했습니다. 이 게임에 등장하는 사건과 인물은 허구이며 자료 제공기관의 후원이나 공인을 뜻하지 않습니다.</p>
+</section>
+<footer><a href="/">게임으로 돌아가기</a><a href="#geo">지도 출처 ↑</a></footer>
+</main></body>
+</html>

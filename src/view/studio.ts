@@ -1,0 +1,147 @@
+import * as T from 'three'
+import {clamp,ease,lerp,PI,TAU} from '../math'
+import {CARS} from '../drive'
+import type {Game} from '../game'
+import {ActorView,CarView,mats} from './assets'
+import type {District} from './environment'
+import {Draw,lambert} from './mesh'
+
+/** High dynamic range strip lights photographed by the material reflections.
+ * The environment, floor, and inspection rig share the game's GL context. */
+function lightRoom(){
+ const width=512,height=256,data=new Uint16Array(width*height*4)
+ const half=T.DataUtils.toHalfFloat
+ for(let i=0;i<height;i++)for(let j=0;j<width;j++){
+  const phi=(.5-i/height)*Math.PI,theta=j/width*TAU
+  const ribbon=Math.abs(Math.sin(theta*2.5+.2))
+  const window=phi>-.07&&phi<.59&&ribbon<.6
+  const bars=Math.abs(phi-.92)<.056||Math.abs(phi-.75)<.034
+  const bright=phi>.24&&phi<.65&&theta>1.13&&theta<2.8
+  const power=bright?7.4:bars?10:window?2.35:phi<-.05?.083:.21
+  const k=((height-i-1)*width+j)*4
+  data[k]=half(power*(theta>PI?.87:1.08));data[k+1]=half(power);data[k+2]=half(power*(theta>PI?1.23:.89));data[k+3]=half(1)
+ }
+ const grid=new T.DataTexture(data,width,height,T.RGBAFormat,T.HalfFloatType)
+ grid.mapping=T.EquirectangularReflectionMapping;grid.needsUpdate=true
+ return grid
+}
+
+export class Studio {
+ scene=new T.Scene()
+ camera=new T.PerspectiveCamera(38,1,.025,88)
+ cars=CARS.map((_,i)=>new CarView(i))
+ actor=new ActorView('isol')
+ subject=0
+ spin=true
+ horizontal=-2.43
+ elevation=.27
+ zoom=1
+ focus=0
+ doors=false
+ cabin=false
+ private open=0
+ private points=new Map<number,[number,number]>()
+ constructor(readonly view:District,readonly game:Game){
+  const scene=this.scene
+  scene.background=new T.Color(0x192732)
+  scene.fog=new T.FogExp2(0x192d39,.044)
+  scene.environment=lightRoom()
+  scene.environmentIntensity=.69
+  const sun=new T.DirectionalLight(0xffedcf,2.59)
+  sun.position.set(-4.4,7,-1.2);sun.castShadow=true
+  Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:20})
+  sun.shadow.mapSize.setScalar(1024);sun.shadow.normalBias=.012;sun.shadow.bias=-.00006
+  sun.shadow.camera.updateProjectionMatrix()
+  const rim=new T.DirectionalLight(0xb6ddff,2.9)
+  rim.position.set(1.8,1.9,4.1)
+  scene.add(sun,new T.HemisphereLight(0xfafcff,0xa5b4bd,1.16),rim)
+  const floor=new T.Mesh(new T.CylinderGeometry(24,24,.25,80),new T.MeshStandardMaterial({color:0x33424d,metalness:.21,roughness:.44}))
+  floor.position.y=-.225;floor.receiveShadow=true;scene.add(floor)
+  const pedestal=new T.Mesh(new T.CylinderGeometry(3.66,3.66,.18,100),new T.MeshStandardMaterial({color:0x586975,roughness:.37,metalness:.26}))
+  pedestal.receiveShadow=true;pedestal.position.y=-.093;scene.add(pedestal)
+  const ring=new T.MeshBasicMaterial({color:0xe3ff59,toneMapped:false})
+  const luminous=new T.MeshBasicMaterial({color:0xedfcff,toneMapped:false})
+  const stripe=new T.MeshBasicMaterial({color:0x637e8d})
+  for(const [r,y,d,mat] of [[3.67,-.047,.012,ring],[3.4,.002,.006,stripe],[7.7,4.02,.031,luminous],[7.7,4.19,.027,stripe],[8.1,.04,.029,luminous]] as const){
+   const arc=new T.Mesh(new T.TorusGeometry(r,d,6,176).rotateX(-Math.PI/2),mat);arc.position.y=y;scene.add(arc)
+  }
+  const walls=new Draw(),lit=new Draw(),lines=new Draw()
+  for(let i=0;i<48;i++){
+   const a=TAU*i/48,cs=Math.sin(a),sn=Math.cos(a)
+   walls.box(cs*8.72,3,sn*8.72,1.125,7.4,.5,[0x1d2d36,0x2c3f4a,0x23313e][i%3],-a)
+   walls.box(cs*8.2,.49,sn*8.2,1.064,.97,.4,0x334550,-a)
+   if(i%4===0)lit.box(cs*8.31,2.48,sn*8.31,.068,2.87,.095,0xffffff,-a)
+   lines.box(cs*3.28,.002,sn*3.28,.035,.004,i%4===0?.16:.085,0xcafcfa,-a)
+  }
+  scene.add(walls.mesh(lambert({side:T.DoubleSide})),lit.mesh(luminous),lines.mesh(stripe))
+  for(const car of this.cars){scene.add(car.root);car.shadow.position.y=.018}
+  mats(this.actor.skin,(mesh,mat)=>{mesh.material=mat.clone()})
+  this.actor.root.position.y=.012;scene.add(this.actor.root)
+ }
+ select(index:number){
+  this.subject=index
+  this.actor.root.visible=index===3
+  this.cars.forEach((car,i)=>car.root.visible=i===index)
+  this.open=0;this.doors=false;this.cabin=false
+  this.spin=!this.game.state.settings.reduced
+  this.horizontal=index===3?-2.94:-2.43;this.elevation=index===3?.1:.27
+  this.zoom=1;this.focus=0
+  this.actor.play('Idle')
+ }
+ animate(name:string){this.actor.play(name)}
+ control(area:HTMLElement){
+  area.addEventListener('pointerdown',e=>{
+   this.spin=false
+   area.setPointerCapture?.(e.pointerId)
+   this.points.set(e.pointerId,[e.clientX,e.clientY])
+  })
+  area.addEventListener('pointermove',e=>{
+   const old=this.points.get(e.pointerId)
+   if(!old)return
+   const x=e.clientX,y=e.clientY
+   if(this.points.size===2){
+    const [a,b]=Array.from(this.points.values()).find(p=>p!==old)!
+    this.adjustZoom(Math.hypot(a-x,b-y)/Math.max(12,Math.hypot(a-old[0],b-old[1])))
+   }else{
+    this.horizontal-=(x-old[0])*.008
+    this.elevation=clamp(this.elevation+(y-old[1])*.006,-(this.cabin?.85:.012),1.33)
+   }
+   this.points.set(e.pointerId,[x,y])
+  })
+  const up=(e:PointerEvent)=>this.points.delete(e.pointerId)
+  area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up);area.addEventListener('lostpointercapture',up)
+  area.addEventListener('wheel',e=>{e.preventDefault();this.adjustZoom(Math.exp(-e.deltaY*.0014))},{passive:false})
+ }
+ adjustZoom(factor:number){this.zoom=clamp(this.zoom*factor,.73,this.subject===3?4.6:2.33)}
+ interior(){
+  this.cabin=!this.cabin;this.horizontal=this.cabin?-.31:-2.43;this.elevation=this.cabin?.18:.27
+  this.zoom=1;this.spin=false
+ }
+ frame(dt:number){
+  const {subject:i,camera,scene}=this
+  const driver=i===3,car=this.cars[i],info=CARS[i],aspect=innerWidth/innerHeight
+  if(this.spin)this.horizontal+=dt*.238
+  const h=this.horizontal,v=this.elevation
+  camera.aspect=aspect
+  camera.fov=this.cabin?clamp(68/this.zoom,33,84):39
+  camera.updateProjectionMatrix()
+  if(driver)this.actor.mixer.update(dt)
+  else{
+   car.color(this.game.state.settings.paints[i])
+   this.open=lerp(this.open,this.doors?1:0,ease(6,dt))
+   if(car.door)car.door.rotation.y=-1.082*this.open
+   if(car.rightDoor)car.rightDoor.rotation.y=1.082*this.open
+  }
+  if(this.cabin){
+   const [x,y,z]=info.seat
+   camera.position.set(x+.155,y+.685,z-.018)
+   camera.rotation.set(-v,h,0,'YXZ')
+  }else{
+   const r=(driver?3.79:info.l*1.285)*(driver?Math.max(1,.62/aspect):Math.max(1,1.82/aspect))/this.zoom
+   const y=driver?.91+clamp((this.zoom-1)*.43,0,.66):info.h*.49
+   camera.position.set(Math.sin(h)*Math.cos(v)*r,Math.sin(v)*r+y,Math.cos(h)*Math.cos(v)*r)
+   camera.lookAt(0,y,0)
+  }
+  this.view.renderer.render(scene,camera)
+ }
+}

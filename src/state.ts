@@ -1,0 +1,121 @@
+import {type Pose,wrap,type Point} from './math'
+export type GameMode='story'|'roam'
+export type RouteChoice='avenue'|'side'
+export type Settings={quality:number;sound:boolean;music:boolean;steer:number;assist:boolean;reduced:boolean;view:number;volume:number;paints:number[]}
+export type Progress={
+ version:number;mode:GameMode;stage:number;choice:RouteChoice;kind:number;
+ car?:Pose;walk?:Pose;spares?:(Pose&{kind:number})[];corner?:number
+ activity?:'park'|'chips'|'sprint';bay?:number;destination?:Point
+ badges:string[];collected:number[];best:number;bestRun:number;challengeBest:number;
+ sync:number;perfect:number;attempts:number;elapsed:number;distance:number;routeWin:string;
+ parked:number[];settings:Settings;zone:number
+}
+export const defaults=():Progress=>({
+ version:1,mode:'story',stage:0,choice:'avenue',kind:0,badges:[],collected:[],best:0,bestRun:0,challengeBest:0,
+ sync:0,perfect:0,attempts:0,elapsed:0,distance:0,routeWin:'',parked:[],zone:0,
+ settings:{quality:2,sound:true,music:true,steer:1,assist:true,reduced:false,view:0,volume:.72,paints:[0,0,0]}
+})
+export const awards:Record<string,[string,string]>={
+ field:['현장 기사','삼성역에서 첫 모듈을 회수하세요.'],
+ green:['그린 웨이브','세 개의 동기화 구간을 적정 속도로 모두 통과하세요.'],
+ posco:['신호를 잇는 사람','포스코사거리의 신호를 켜세요.'],
+ speed:['시야 밖으로','회수차와 거리를 벌려 추격에서 벗어나세요.'],
+ corner:['골목 설계자','서로 다른 두 모퉁이에서 시야를 끊으세요.'],
+ backup:['예비 전원','센터필드의 대체 전원을 켜세요.'],
+ clear:['다시 흐르는 도시','역삼역까지 모든 전력망을 복구하세요.'],
+ perfect:['한 치의 오차도 없이','최종 위상 조정을 실수 없이 세 번 맞히세요.'],
+ all:['숨은 주파수','거리의 기록 칩 7개를 모두 수집하세요.'],
+ trip:['두 번째 출근길','자유 주행에서 동쪽 급송을 완주하세요.'],
+ gold:['오후의 기록','동쪽 급송을 115초 안에 끝내세요.'],
+ parking:['주차의 달인','세 곳의 주차 의뢰를 모두 완료하세요.'],
+ fleet:['테헤란로 차고','세 차종을 모두 운전하세요.'],
+ ten:['도시 탐험가','누적 10km를 달리세요.']
+}
+const KEY='thr:blackout:1'
+export function copyState(input:unknown):Progress{
+ const p=defaults(),s=input as Partial<Progress>
+ if(!s||s.version!==1)return p
+ const finite=(val:unknown,value=0,lo=0,hi=1e9)=>typeof val==='number'&&Number.isFinite(val)&&val>=lo&&val<=hi?val:value
+ const integer=(val:unknown,high:number,base=0)=>Number.isInteger(val)?finite(val,base,0,high):base
+ const pose=(val:Pose|undefined)=>val&&[val.x,val.z,val.yaw].every(Number.isFinite)&&Math.abs(val.x)<=2050&&Math.abs(val.z)<=350?{x:val.x,z:val.z,yaw:wrap(val.yaw)}:undefined
+ const list=(values:unknown,high:number)=>Array.isArray(values)?Array.from(new Set<number>(values.filter(v=>Number.isInteger(v)&&v<=high&&v>=0))):[]
+ // Rebuild the data from known values. No saved, user-editable field can
+ // be interpreted as HTML or an arbitrary resource or array index.
+ p.stage=integer(s.stage,10)
+ p.mode=s.mode==='roam'||p.stage===10?'roam':'story'
+ p.choice=s.choice==='side'?'side':'avenue'
+ p.kind=integer(s.kind,2)
+ p.car=pose(s.car)
+ p.walk=pose(s.walk)
+ if(Array.isArray(s.spares)&&s.spares.length===3){
+  const vehicles=s.spares.map(v=>({...pose(v),kind:integer(v?.kind,2)}))
+  if(vehicles.every(v=>v.x!==undefined))p.spares=vehicles as Progress['spares']
+ }
+ p.badges=Array.isArray(s.badges)?Array.from(new Set(s.badges.filter(v=>typeof v==='string'&&Object.hasOwn(awards,v)))):[]
+ p.collected=list(s.collected,6);p.parked=list(s.parked,2)
+ p.best=integer(s.best,999)
+ p.zone=integer(s.zone,7);p.sync=integer(s.sync,3);p.perfect=integer(s.perfect,3)
+ p.attempts=integer(s.attempts,999999)
+ p.elapsed=finite(s.elapsed);p.challengeBest=finite(s.challengeBest)
+ p.distance=finite(s.distance);p.bestRun=finite(s.bestRun)
+ p.routeWin=s.routeWin==='speed'||s.routeWin==='corner'?s.routeWin:''
+ p.corner=integer(s.corner,4)
+ if(s.activity==='park'||s.activity==='sprint'||s.activity==='chips')p.activity=s.activity
+ p.bay=integer(s.bay,2)
+ if(s.destination&&Number.isFinite(s.destination.x)&&Number.isFinite(s.destination.z)){
+  const {x,z}=s.destination
+  if(Math.abs(x)<=1750&&Math.abs(z)<=300)p.destination={x,z}
+ }
+ const m=s.settings
+ if(m&&typeof m==='object'){
+  p.settings.view=integer(m.view,2);p.settings.quality=integer(m.quality,2,2)
+  p.settings.steer=finite(m.steer,1,.6,1.4)
+  p.settings.volume=finite(m.volume,.72,0,1)
+  p.settings.paints=[0,1,2].map(i=>integer(m.paints?.[i],6))
+  for(const key of ['sound','assist','music','reduced'] as const)
+   if(typeof m[key]==='boolean')p.settings[key]=m[key]
+ }
+ return p
+}
+export class Save {
+ db:IDBDatabase|null=null
+ available=true
+ private serial=0
+ async read():Promise<Progress>{
+  let mirror: {rev:number;data:Progress}|undefined
+  try{mirror=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+  try{
+   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+    const q=indexedDB.open('TeheranBlackout',1)
+    q.onupgradeneeded=()=>q.result.createObjectStore('profile')
+    q.onerror=()=>reject(q.error)
+    q.onblocked=()=>reject(new Error('저장소 사용 중'))
+    q.onsuccess=()=>resolve(q.result)
+   })
+   db.onversionchange=()=>{db.close();this.db=null}
+   this.db=db
+   const backup=await new Promise<typeof mirror>((resolve,reject)=>{
+    const q=db.transaction('profile').objectStore('profile').get('local')
+    q.onsuccess=()=>resolve(q.result);q.onerror=reject
+   })
+   if(backup && backup.rev>(mirror?.rev||0))mirror=backup
+  }catch{
+   try{localStorage.setItem(KEY+':probe','1');localStorage.removeItem(KEY+':probe')}catch{this.available=false}
+  }
+  this.serial=typeof mirror?.rev==='number'&&Number.isSafeInteger(mirror.rev)?mirror.rev:0
+  return copyState(mirror?.data)
+ }
+ write(s:Progress){
+  const record={rev:Math.max(Date.now(),this.serial+1),data:s}
+  this.serial=record.rev
+  let mirror=false
+  try{localStorage.setItem(KEY,JSON.stringify(record));mirror=true}catch{}
+  try{
+   if(this.db){
+    const tx=this.db.transaction('profile','readwrite')
+    tx.objectStore('profile').put(record,'local')
+    tx.onabort=()=>{if(!mirror)this.available=false}
+   }else if(!mirror)this.available=false
+  }catch{if(!mirror)this.available=false}
+ }
+}

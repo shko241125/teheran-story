@@ -1,0 +1,43 @@
+"""Format and trim existing Sound audio. Requires WAV source library; never generates new audio."""
+import numpy as np
+from pathlib import Path
+import os,subprocess,tempfile,sys
+from scipy.io import wavfile
+src=Path(os.getenv('SOUND_SOURCE','/workspace/art/audio'))
+fin=src/'final'
+out=Path('public/audio')
+fin.mkdir(exist_ok=True);out.mkdir(exist_ok=True,parents=True)
+# in, out, tail-to-head crossfade, stereo
+edits={
+'drive': (0,63,0,True),'pursuit':(0,48,1.2,True),'city':(.06,21.6,1.8,True),
+'electric':(.33,7.39,1.4,False),'motor':(.21,9.6,.56,False),
+'foot':(.43,1.00,0,False),'tire':(1.065,2.865,.24,False),
+'horn':(0,.85,0,False),'impact':(.00,1.36,0,False),
+'door':(.32,1.92,0,False),'relay':(.48,3.04,0,False)}
+for name,(s,e,f,stereo) in edits.items():
+ rate,w=wavfile.read(src/f'{name}.wav')
+ assert w.dtype==np.int16
+ w=w.astype('f')/32768
+ if w.ndim>1 and not stereo:w=w.mean(1)
+ clip=w[round(s*rate):round(e*rate)].copy()
+ if f:
+  n=round(f*rate)
+  mix=np.linspace(0,1,n,dtype='f').reshape((-1,1) if clip.ndim>1 else (-1,))
+  clip[-n:]=clip[:n]*np.sqrt(mix)+clip[-n:]*np.sqrt(1-mix)
+  clip=clip[n:]
+ else:
+  fadein=round(rate*.002);fadeout=round(rate*.038)
+  clip[:fadein]*=np.linspace(0,1,fadein).reshape((-1,1) if clip.ndim>1 else (-1,))
+  clip[-fadeout:]*=np.linspace(1,0,fadeout).reshape((-1,1) if clip.ndim>1 else (-1,))
+ clip*=min(5,.93/np.max(abs(clip)))
+ dst=fin/(name+'.wav')
+ wavfile.write(dst,rate,np.round(clip*32767).astype('<i2'))
+ def db(x):return round(20*np.log10(max(x,1e-10)),2)
+ with tempfile.TemporaryDirectory() as tmp:
+  mp3=Path(tmp)/(name+'.mp3')
+  subprocess.run(['ffmpeg','-v','error','-n','-i',str(dst),'-codec:a','libmp3lame','-q:a','2',str(mp3)],check=True)
+  check=subprocess.check_output(['ffmpeg','-v','error','-i',str(mp3),'-f','s16le','-ac','1','-'])
+  assert abs(len(check)/2-len(clip))<rate*.06
+  (out/mp3.name).write_bytes(mp3.read_bytes())
+  print(name,len(clip)/rate,'peak rms',db(np.max(abs(clip))),db(np.sqrt((clip**2).mean())),mp3.stat().st_size)
+
