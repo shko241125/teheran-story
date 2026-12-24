@@ -142,7 +142,7 @@ export class Menu {
    if(op==='quality')this.hud.director.district.detail(index)
    this.show('settings');return
   }
-  if(op==='sound'||op==='music'||op==='reduced'||op==='assist'){
+  if(op==='sound'||op==='music'||op==='reduced'||op==='assist'||op==='ghost'){
    const scroll=this.root.querySelector('.page')?.scrollTop||0
    s[op]=!s[op];this.audio.gesture();this.audio.sync(true)
    this.show('settings')

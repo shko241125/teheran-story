@@ -7,8 +7,8 @@ import {mediaSquare} from './square'
 import {roadWords,tactile} from './roadpaint'
 import {Signs} from './signs'
 import type {District} from './environment'
-import {signal} from '../traffic'
-import {center,kit,yeoksam,parks} from '../content'
+import {parks} from '../content'
+import {Relay} from './relay'
 const metal=0x839099,dark=0x2a3a42,light=0xc5cccd,white=0xffffff
 const streetNames=['테헤란로','영동대로','삼성로','선릉로','언주로','논현로','선릉로93길']
 type Lamp={j:Junction;main:boolean;matrices:T.Matrix4[];x:number;z:number}
@@ -21,6 +21,7 @@ export class Street {
  private panels=new Pool(125)
  private glass=new Pool(91)
  private far=new Pool(172)
+ private relays:Relay[]
  private lamps:Lamp[]=[]
  private lampsMesh:T.InstancedMesh
  private rd=rng(8932)
@@ -34,7 +35,7 @@ export class Street {
   this.bus()
   this.overhead()
   this.lights()
-  this.cabinets()
+  this.relays=[0,1,2].map(i=>new Relay(this.district,this.game,this.signs,i))
   this.avenue()
   const solid=lambert({side:T.DoubleSide})
   this.solids.finish(this.layers,solid,183,true)
@@ -47,12 +48,13 @@ export class Street {
   district.scene.add(lights)
  }
  update(){
+  for(const r of this.relays)r.update()
   const v=this.game.player,mesh=this.lampsMesh
   let k=0
   const color=new T.Color()
   for(const p of this.lamps){
    if(Math.hypot(p.x-v.x,p.z-v.z)>242)continue
-   const state=signal(p.j,this.game.traffic.time,this.game.voltage,p.main)
+   const state=this.game.traffic.aspect(p.j,this.game.voltage,p.main)
    const flash=state==='dark'&&(this.game.time%1.45)<.52
    const current=state==='go'?2:state==='stop'?0:state==='amber'||flash?1:-1
    for(let i=0;i<3;i++){
@@ -156,19 +158,19 @@ export class Street {
    f.box(d,0,.39,-.38,w*.51,.135,.51,0xb09369)
    for(const t of [-1,0,1])f.box(det,t*.95,.22,-.4,.12,.57,.37,metal)
    f.box(d,1.76,1.67,-.64,.97,1.32,.18,dark)
-   f.face(p,1.76,1.67,-.53,.9,1.23,white,this.signs.uv(141))
+   f.face(p,1.76,1.67,-.53,.9,1.23,white,this.signs.uv(small?142:141))
    const index=name.includes('삼성역')?127:name.includes('포스코')?128:name.includes('선릉')?129:name.includes('역삼역')?131:133
    f.box(d,0,2.7,1.21,2.62,.84,.14,dark)
    f.face(p,0,2.7,1.299,2.55,.79,white,this.signs.uv(index))
    const flag=frame(...f.pt(-w*.53,0,.43),a+Math.PI/2)
    flag.box(d,0,1.44,0,.12,3.11,.12,metal)
    flag.box(d,0,2.17,0,1.05,1.68,.175,0x37639d)
-   flag.face(p,0,2.17,.096,.99,1.48,white,this.signs.uv(141))
+   flag.face(p,0,2.17,.096,.99,1.48,white,this.signs.uv(small?142:141))
    flag.box(det,0,3.1,0,1.12,.2,.22,0x459a7b)
    // Independent advertising lightbox visible to oncoming traffic.
    const billboard=frame(...f.pt(w*.42,0,0),a-Math.PI/2)
    billboard.box(d,0,1.31,0,1.74,2.44,.191,dark)
-   billboard.face(p,0,1.31,.102,1.61,2.31,white,this.signs.uv(142))
+   billboard.face(p,0,1.31,.102,1.61,2.31,white,this.signs.uv(small?142:141))
   }
  }
  private overhead(){
@@ -279,25 +281,6 @@ export class Street {
     }
    }
   })
- }
- private cabinets(){
-  for(const [index,q] of [kit,center,yeoksam].entries()){
-   const {x,z}=q,y=this.city.height(x,z)+.116
-   const f=frame(x,y,z,0),d=this.solids.at(x,z),n=this.details.at(x,z),p=this.panels.at(x,z)
-   f.box(d,0,.065,0,1.76,.19,1.04,0x889398)
-   f.box(d,0,1.05,0,1.41,1.84,.82,0x233944)
-   f.box(d,0,2,0,1.59,.136,.965,0xdd8c26)
-   f.box(n,-.4,1.07,.419,.48,1.64,.067,0x62767b)
-   f.box(n,.24,1.04,.414,.75,1.65,.061,0x41555c)
-   f.box(n,.19,1.34,.49,.55,.36,.14,0x15202c)
-   f.box(n,.19,1.34,.564,.438,.26,.02,0x2b7b8a)
-   for(let j=0;j<5;j++)f.box(n,.24,.62+j*.08,.47,.53,.04,.057,dark)
-   f.face(p,-.4,1.35,.46,.38,.44,white,this.signs.uv(143))
-   for(const s of [-1,1]){
-    d.pole(x+s*1.08,y,z+.52,.82,.069,.069,0xe8aa39)
-    d.pole(x+s*1.08,y+.46,z+.52,.14,.072,.072,dark)
-   }
-  }
  }
  private avenue(){
   const c=this.city

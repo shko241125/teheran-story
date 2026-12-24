@@ -478,10 +478,16 @@ pub extern "C" fn drive(
     })
 }
 #[no_mangle]
-pub extern "C" fn deflect(dx: f32, dz: f32, spin: f32) {
+pub extern "C" fn deflect(dx: f32, dz: f32, spin: f32, x: f32, z: f32) {
     WORLD.with_borrow_mut(|s| {
         let car = &mut s.world.bodies[s.controller.chassis];
         car.set_linvel(car.linvel() + Vector::new(dx, 0., dz), true);
         car.set_angvel(car.angvel() + Vector::Y * spin, true);
+        // Remove the small penetration accumulated during this fixed step.
+        // Keep the chassis and wheel state instead of placing a new vehicle.
+        if x.is_finite() && z.is_finite() && (x != 0. || z != 0.) {
+            car.set_translation(car.translation() + Vector::new(x, 0., z), true);
+        }
+        s.write_state(s.snapshot[14], s.snapshot[27] != 0.);
     })
 }

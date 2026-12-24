@@ -3,9 +3,9 @@ import type {Effect,Game} from './game'
 type Layer='drive'|'pursuit'|'motor'|'electric'|'tire'|'city'
 type Sample=Effect|Layer
 type Loop={track:AudioBufferSourceNode;channel:GainNode}
-const vol={door:.83,foot:.68,horn:.55,impact:.85,relay:.94,tire:.25}
+const vol={door:.83,foot:.68,horn:.55,impact:.85,relay:.94,tire:.25,radio:.36,sensor:.64,breaker:.73,air:.85,latch:.86}
 const layers:Layer[]=['motor','electric','city','tire','drive','pursuit']
-const samples:Sample[]=['foot','door','relay','impact','horn',...layers]
+const samples:Sample[]=['foot','door','relay','impact','horn','radio','sensor','breaker','air','latch',...layers]
 /** Playback and mixing only. All sources are decoded audio files. */
 export class Mixer{
  ctx?:AudioContext

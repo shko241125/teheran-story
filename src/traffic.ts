@@ -1,9 +1,10 @@
 import {City,laneOffset,type Junction} from './city'
-import {CARS,type Drive} from './drive'
+import type {Drive} from './drive'
+import {BUS,VEHICLES,service,stops,busLimit,type Service} from './transit'
 import {type Point,type Pose,type XZ,clamp,lerp,rng,extent,dist,wrap} from './math'
 
 export type Signal='go'|'amber'|'stop'|'dark'
-export type TrafficCar=Pose & {kind:number;tint:number;speed:number;idx:number;direction:number;coord:number;lane:number;desired:number;slow:number;yield:number;stop:boolean;timer:number;phase:number;swerve:number}
+export type TrafficCar=Pose & {transit?:Service;kind:number;tint:number;speed:number;idx:number;direction:number;coord:number;lane:number;desired:number;slow:number;yield:number;stop:boolean;timer:number;phase:number;swerve:number;intent?:number}
 export const paints=[0xe8e9e6,0x454f58,0xf8fbfd,0x284266,0x262a31,0xc4cbcc,0xc8d3da,0x762728,0x556065,0xd54a21,0xff8522,0xa9c1be]
 export function signal(j:Junction,time:number,powered:number,main:boolean):Signal{
  if(j.x<powered)return 'dark'
@@ -17,9 +18,10 @@ export function nearestLight(city:City,x:number){
 }
 export function carOverlap(a:Pose,ka:number,b:Pose,kb:number){
  const x=b.x-a.x,z=b.z-a.z
- if(Math.abs(x)>6||Math.abs(z)>6)return null
+ const limit=ka===BUS||kb===BUS?11.5:6
+ if(Math.abs(x)>limit||Math.abs(z)>limit)return null
  const dx=Math.sin(a.yaw),dz=Math.cos(a.yaw),bx=Math.sin(b.yaw),bz=Math.cos(b.yaw)
- const wa=CARS[ka].w*.5,wb=CARS[kb].w*.5,ha=CARS[ka].l*.5,hb=CARS[kb].l*.5
+ const wa=VEHICLES[ka].w*.5,wb=VEHICLES[kb].w*.5,ha=VEHICLES[ka].l*.5,hb=VEHICLES[kb].l*.5
  let gap=Infinity,nx=0,nz=0
  for(const [u,v] of [[dx,dz],[dz,-dx],[bx,bz],[bz,-bx]]){
   const axisDist=x*u+z*v
@@ -29,21 +31,47 @@ export function carOverlap(a:Pose,ka:number,b:Pose,kb:number){
  }
  return {nx,nz,gap}
 }
+/** A rounded pedestrian collar on an oriented footprint. When requested,
+ * resolve in the direction of least penetration, so diagonal motion slides
+ * around bumpers instead of leaving a walking player stuck. */
+export function nearBody(p:Point,v:Pose,kind:number,r=.31,resolve=false){
+ const x=p.x-v.x,z=p.z-v.z
+ if(Math.abs(x)>7.5||Math.abs(z)>7.5)return false
+ const co=Math.cos(v.yaw),si=Math.sin(v.yaw)
+ const u=x*co-z*si,w=x*si+z*co
+ const shape=VEHICLES[kind]
+ const a=shape.w*.5+r-Math.abs(u),b=shape.l*.5+r-Math.abs(w)
+ if(a<=0||b<=0)return false
+ if(resolve){
+  const du=a<=b?(u>=0?a:-a):0,dw=b<a?(w>=0?b:-b):0
+  p.x+=du*co+dw*si
+  p.z+=dw*co-du*si
+ }
+ return true
+}
+
 function sideX(road:XZ[],z:number){
  let k=1
  while(k<road.length-1&&road[k][1]<z)k++
  const [a,b]=road[k-1],[c,d]=road[k]
  return lerp(a,c,(z-b)/(d-b))
 }
-type Crossing={idx:number;center:number;level:number;halfX:number;halfZ:number;main:boolean;side:boolean;redMain:boolean;redSide:boolean}
+// Compare offsets from the surveyed centreline, not world z. The
+// boulevard curves by several metres over an ordinary approach distance.
+const laneZ=(v:TrafficCar)=>v.direction*(laneOffset(v.lane)+(v.transit?.curb||0))+v.yield
+type Crossing={idx:number;center:number;level:number;halfX:number;halfZ:number;reserve:boolean;main:boolean;side:boolean;redMain:boolean;redSide:boolean}
 type Stop={at:number;j:Junction;zone?:Crossing;state:Signal}
 type Lane={cars:TrafficCar[];idx:number;dir:number;number:number;stops:Stop[];min:number;max:number}
 export class Traffic {
  lanes:Lane[]=[]
  all:TrafficCar[]=[]
  time=0
+ onBusDoor:(p:Point,open:boolean)=>void=()=>{}
  collisionWait=0
  honk=0
+ private main:TrafficCar[]=[]
+ private merging:TrafficCar[]=[]
+ private priority=new Map<number,{start:number;last:number;main:boolean}>()
  private zones:Crossing[]=[]
  private byJunction=new Map<number,Crossing>()
  constructor(private city:City){
@@ -52,7 +80,7 @@ export class Traffic {
    if(!idx)continue
    const j=nearestLight(city,sideX(r.xy,0))
    const zone:Crossing={idx,center:j.x,level:city.center(j.x),halfX:r.w/2+5.6,halfZ:21.7,
-    main:false,side:false,redMain:true,redSide:true}
+    reserve:false,main:false,side:false,redMain:true,redSide:true}
    this.zones.push(zone);this.byJunction.set(j.id,zone)
   }
   // Each half of the arterial has four following streams. The transverse
@@ -83,21 +111,56 @@ export class Traffic {
     }
    }
   }
-  for(let i=0;i<142;i++)this.advance(.074,1e4,undefined)
+  for(const lane of this.lanes){
+   if(lane.idx!==0||lane.number!==3)continue
+   const dir=lane.dir,platforms=stops(city,dir)
+   for(const [i,v] of lane.cars.entries()){
+    if(i%6!==(dir===1?5:2))continue
+    v.kind=BUS;v.tint=0x1758c8
+    v.desired=Math.min(v.desired,11.8)
+    v.transit=service(platforms,v.coord,dir)
+   }
+  }
+  this.main=this.all.filter(v=>!v.idx)
+  // Give crossing vehicles time to leave the first intersection before
+  // a player can reach it, even with the fastest sedan and no menu delay.
+  const entry={x:1488,z:city.lane(1488),yaw:city.avenueYaw(1488),speed:0}
+  for(let i=0;i<142;i++)this.advance(.074,1e4,i>=65?entry:undefined,i>=65)
  }
  private pose(v:TrafficCar){
   const r=this.city.data.roads[v.idx],s=v.coord,dir=v.direction
   if(v.idx===0){
-   v.x=s;v.z=this.city.center(s)+dir*laneOffset(v.lane)+v.yield
+   v.x=s;v.z=this.city.center(s)+dir*(laneOffset(v.lane)+(v.transit?.curb||0))+v.yield
    v.yaw=this.city.avenueYaw(s,dir<0)
   }else{
    v.x=sideX(r.xy,s)-dir*(.46+(v.lane+.5)*(r.w*.5-.7)/r.lanes);v.z=s
    v.yaw=Math.atan2(-dir*(sideX(r.xy,s+2)-sideX(r.xy,s-2))*.25,-dir)
   }
  }
+ aspect(j:Junction,power:number,main:boolean):Signal{
+  const normal=signal(j,this.time,power,main)
+  if(normal==='dark')return normal
+  const active=this.priority.get(j.id)
+  if(!active)return normal
+  const age=this.time-active.start,absent=this.time-active.last
+  if(absent>2.6)return 'stop'
+  if(absent>1)return main?'amber':'stop'
+  if(active.main||age>2.6)return main?'go':'stop'
+  return !main&&age<1.2?'amber':'stop'
+ }
  private control(power:number,hero?:Pose & {speed:number},emergency=false){
+  // Reserve the recovered corridor for a marked service vehicle. Cross
+  // traffic receives a clearance phase. Lamps and agents read one aspect.
+  for(const j of this.city.junctions){
+   const current=this.priority.get(j.id)
+   const d=hero?(hero.x-j.x)*Math.sin(hero.yaw):Infinity
+   if(emergency&&hero&&j.main&&j.x>=power&&Math.abs(hero.z-j.z)<19&&Math.abs(Math.sin(hero.yaw))>.8&&d<Math.min(410,90+Math.abs(hero.speed)*8.8)&&d> -47){
+    if(current)current.last=this.time
+    else this.priority.set(j.id,{start:this.time,last:this.time,main:signal(j,this.time,power,true)==='go'})
+   }else if(current&&this.time-current.last>3.75)this.priority.delete(j.id)
+  }
   for(const zone of this.zones){
-   zone.main=false;zone.side=false
+   zone.main=false;zone.side=false;zone.reserve=false
    // Unpowered controllers alternate passage under a longer clearance
    // interval. Once across the stop bar, finish crossing before yielding.
    const u=(this.time+zone.center*.071+384)%26
@@ -109,17 +172,18 @@ export class Traffic {
    }
    if(hero&&emergency&&Math.abs(hero.z-zone.level)<22){
     const meters=(hero.x-zone.center)*Math.sin(hero.yaw)
-    if(meters>0&&meters<Math.min(180,55+Math.abs(hero.speed)*4.7))zone.main=true
+    if(meters>0&&meters<Math.min(418,88+Math.abs(hero.speed)*8.95))zone.reserve=zone.main=true
    }
   }
   for(const lane of this.lanes){
    for(const stop of lane.stops){
-    stop.state=signal(stop.j,this.time,power,!lane.idx)
+    stop.state=this.aspect(stop.j,power,!lane.idx)
     const zone=stop.zone
     if(!zone||lane.idx&&zone.side||!lane.idx&&zone.main)continue
     const end=(lane.idx?zone.level:zone.center)+(lane.idx?zone.halfZ:zone.halfX)*lane.dir
     for(const v of lane.cars){
-     if((v.coord-stop.at)*lane.dir<=-2.85||(end-v.coord)*lane.dir<0)continue
+     const extent=v.transit?3.39:0
+     if((v.coord-stop.at)*lane.dir<=-2.85-extent||(end-v.coord)*lane.dir< -extent)continue
      if(lane.idx)zone.side=true
      else zone.main=true
      break
@@ -127,10 +191,14 @@ export class Traffic {
    }
   }
  }
- advance(dt:number,power:number,hero?:Pose & {speed:number},emergency=false){
+ advance(dt:number,power:number,hero?:Pose & {speed:number},emergency=false,
+   walker?:Pose,pace=0,parked?:ReadonlyArray<Pose & {kind:number}>){
   this.time+=dt;this.honk=Math.max(0,this.honk-dt)
   this.collisionWait=Math.max(0,this.collisionWait-dt)
   this.control(power,hero,emergency)
+  const rider=hero?hero.z-this.city.center(hero.x):0
+  this.merging.length=0
+  for(const v of this.main)if(Math.abs(v.yield)>.001)this.merging.push(v)
   for(const lane of this.lanes){
    const dir=lane.dir
    lane.cars.sort((a,b)=>(b.coord-a.coord)*dir)
@@ -140,16 +208,24 @@ export class Traffic {
    let previous=lane.cars[lane.cars.length-1]
    let ahead=previous.coord+period*dir
    for(const v of lane.cars){
-    const d=(ahead-v.coord)*dir-(CARS[v.kind].l+CARS[previous.kind].l)*.5-1.41
+    const extra=v.transit?3.39:0
+    const d=(ahead-v.coord)*dir-(VEHICLES[v.kind].l+VEHICLES[previous.kind].l)*.5-1.41
     if(d<0)v.coord+=d*dir
     let target=Math.min(v.desired,Math.max(0,previous.speed*.86+(d-2.32)*.81))
     let maxStep=Math.max(0,d)
+    if(v.transit){
+     const opened=v.transit.doors>.09
+     const pull=busLimit(v.transit,v.coord,dir,dt,period)
+     if(opened!==(v.transit.doors>.09))this.onBusDoor(v,!opened)
+     maxStep=Math.min(maxStep,pull)
+     target=Math.min(target,Math.sqrt(5*pull))
+    }
     for(const {at,zone,state} of lane.stops){
-     const approach=(at-v.coord)*dir-3
+     const approach=(at-v.coord)*dir-(3+extra)
      if(approach<-.005||approach>46)continue
      const blinking=state==='dark'
      const held=zone&&(v.idx?zone.main:zone.side)
-     const caution=zone&&(v.idx?zone.redSide:zone.redMain)
+     const caution=zone&&(v.idx?zone.redSide:!zone.reserve&&zone.redMain)
      const isRed=held||(blinking?caution:state==='stop'||state==='amber'&&approach>9)
      if(isRed){
       target=Math.min(target,Math.sqrt(8.8*Math.max(0,approach)))
@@ -158,33 +234,105 @@ export class Traffic {
     }
     v.slow=Math.max(0,v.slow-dt)
     let evade=0
-    if(hero && Math.abs(v.x-hero.x)<87 && Math.abs(v.z-hero.z)<55){
+    if(hero && Math.abs(v.x-hero.x)<112 && Math.abs(v.z-hero.z)<55){
      const f=-(hero.x-v.x)*Math.sin(v.yaw)-(hero.z-v.z)*Math.cos(v.yaw)
      const lat=(hero.x-v.x)*Math.cos(v.yaw)-(hero.z-v.z)*Math.sin(v.yaw)
      if(f>0&&f<26&&Math.abs(lat)<2.25){
-      target=Math.min(target,Math.sqrt(Math.max(0,f-5.8)*8.6))
-      maxStep=Math.min(maxStep,Math.max(0,f-4.85))
+      target=Math.min(target,Math.sqrt(Math.max(0,f-5.8-extra)*8.6))
+      maxStep=Math.min(maxStep,Math.max(0,f-4.85-extra))
      }
-     if(f<6 && f>-(this.honk>0||emergency?74:44) && !v.idx && Math.cos(v.yaw-hero.yaw)>.56 &&
+     if(!v.transit && f<6 && f>-(this.honk>0||emergency?96:44) && !v.idx && Math.cos(v.yaw-hero.yaw)>.56 &&
        (this.honk>0||emergency||hero.speed>v.speed+3||v.swerve>0)){
-      const lat0=hero.z-(v.z-v.yield)
-      if(Math.abs(lat0)<(emergency?3.15:2.37)){
+      const lat0=rider-laneOffset(v.lane)*dir
+      if(Math.abs(lat0)<(emergency?2.82:2.37)){
        let preferred=v.lane===0?1:v.lane===3?-1:lat0*dir>0?-1:1
-       if(Math.abs(v.yield)>.73)preferred=Math.sign(v.yield)*dir
+       if(Math.abs(v.yield)>.43)preferred=Math.sign(v.yield)*dir
        for(const sign of [preferred,-preferred]){
         if(v.lane+sign>3||v.lane+sign<0)continue
-        if(Math.abs(lat0-sign*dir*3.18)<2.12)continue
-        const occupied=this.all.some(o=>o!==v&&!o.idx&&o.direction===dir&&Math.abs(o.z-(v.z-v.yield+dir*sign*3.18))<2.28&&Math.abs(o.x-v.x)<9.4)
-        if(!occupied){evade=dir*sign*3.18;v.swerve=1.55;break}
+        const delta=sign*dir*3.33
+        if(Math.abs(lat0-delta)<2.12||delta*v.yield<-.52)continue
+        const finish=dir*laneOffset(v.lane)+delta
+        // The gap must also exist a second from now. A stationary bus
+        // a few metres ahead in the next lane is not an available gap.
+        let occupied=false
+        for(const o of this.main){
+         if(o===v||o.direction!==dir||Math.abs(o.x-v.x)>43)continue
+         const lateral=laneZ(o)-finish,to=dir*laneOffset(o.lane)+(o.intent||0)-finish
+         if(lateral*to>0&&Math.min(Math.abs(lateral),Math.abs(to))>2.44)continue
+         const gap=(o.x-v.x)*dir,pass=gap+(o.speed-v.speed)*1.28
+         const length=(VEHICLES[v.kind].l+VEHICLES[o.kind].l)*.5
+         if(gap*pass<=0||Math.min(Math.abs(gap),Math.abs(pass))<length+2.07){
+          occupied=true;break
+         }
+        }
+        if(!occupied){evade=delta;v.swerve=1.22;break}
        }
       }
      }
     }
+    // Estimate where a walking player will be as we reach the crossing.
+    // Keep physical bumper clearance even if someone steps out suddenly.
+    if(walker&&Math.abs(v.x-walker.x)<41&&Math.abs(v.z-walker.z)<41){
+     const x=walker.x-v.x,z=walker.z-v.z,si=Math.sin(v.yaw),co=Math.cos(v.yaw)
+     const along=-x*si-z*co,lateral=x*co-z*si
+     const offset=along-VEHICLES[v.kind].l*.5
+     const projected=lateral+Math.sin(v.yaw-walker.yaw)*pace*clamp(offset/(v.speed+1),0,1.25)
+     const shoulder=VEHICLES[v.kind].w*.5
+     if(along>0&&(Math.abs(lateral)<shoulder+.69||Math.abs(projected)<shoulder+.78)){
+      target=Math.min(target,Math.sqrt(Math.max(0,offset-1.36)*8.4))
+      maxStep=Math.min(maxStep,Math.max(0,offset-.84))
+     }
+    }
+    if(parked)for(const p of parked){
+     const dx=p.x-v.x,dz=p.z-v.z
+     if(Math.abs(dx)>36||Math.abs(dz)>36)continue
+     const lat=dx*Math.cos(v.yaw)-dz*Math.sin(v.yaw)
+     const dist=-(dx*Math.sin(v.yaw)+dz*Math.cos(v.yaw))
+     if(dist<0)continue
+     const pv=VEHICLES[p.kind],ov=VEHICLES[v.kind]
+     const u=Math.abs(Math.sin(p.yaw-v.yaw)),w=Math.abs(Math.cos(p.yaw-v.yaw))
+     if(Math.abs(lat)<(pv.l*u+pv.w*w+ov.w)*.5+.27){
+      const edge=dist-(ov.l+pv.l*w+pv.w*u)*.5
+      target=Math.min(target,Math.sqrt(Math.max(0,edge-1.05)*8.9))
+      maxStep=Math.min(maxStep,Math.max(0,edge-.57))
+     }
+    }
     v.swerve=Math.max(0,v.swerve-dt)
-    if(v.swerve<=0||evade)v.yield+=clamp(evade-v.yield,-dt*2.5,dt*2.5)
+    if(v.swerve<=0||evade)v.intent=evade
+    if(!v.idx){
+     const current=laneZ(v)
+     const change=clamp((v.intent||0)-v.yield,-dt*2.5,dt*2.5)
+     const future=current+change
+     const others=Math.abs(v.yield)>.001||change?this.main:this.merging
+     let clear=true
+     for(const o of others){
+      if(o===v||o.direction!==dir||o.lane===v.lane)continue
+      const dx=(o.coord-v.coord)*dir
+      if(dx< -12||dx>44)continue
+      const near=laneZ(o)
+      const now=Math.abs(near-current),next=Math.abs(near-future)
+      const width=(VEHICLES[o.kind].w+VEHICLES[v.kind].w)*.5+.31
+      if(Math.min(now,next)>=width)continue
+      const length=(VEHICLES[v.kind].l+VEHICLES[o.kind].l)*.5
+      if(next<now&&Math.abs(dx)<length+1.65){
+       clear=false
+       if(now>=width)continue
+      }
+      // Both the displaced car and vehicles that were already in the
+      // destination lane need to follow the new leader until it returns.
+      if(dx<=0||now>=width&&next>=now)continue
+      const free=Math.max(0,dx-length-1.32)
+      target=Math.min(target,Math.max(0,o.speed*.97+free*.89))
+      maxStep=Math.min(maxStep,free)
+     }
+     if(clear&&change){
+      if(!v.yield)this.merging.push(v)
+      v.yield+=change
+     }
+    }
     if(v.slow>0)target=Math.min(target,2)
     v.stop=target<v.speed-1||target<1
-    v.speed+=clamp(target-v.speed,-dt*5.3,dt*2.9)
+    v.speed+=clamp(target-v.speed,-dt*5.3,dt*(v.transit?1.78:2.9))
     const step=Math.min(maxStep,v.speed*dt)
     if(step<.01&&maxStep<.01)v.speed=0
     v.coord+=dir*step
@@ -196,26 +344,24 @@ export class Traffic {
   }
  }
  contact(car:Drive,kind:number){
-  if(this.collisionWait>0)return 0
+  let strongest=0
   for(const v of this.all){
+   if(Math.abs(car.x-v.x)>11.6||Math.abs(car.z-v.z)>11.6)continue
    const hit=carOverlap(car,kind,v,v.kind)
    if(!hit)continue
    const {nx,nz,gap}=hit
    const rel=(car.snap[8]+Math.sin(v.yaw)*v.speed)*nx+(car.snap[10]+Math.cos(v.yaw)*v.speed)*nz
-   if(rel>.1)continue
-   const dv=clamp(-rel*.52+gap*5,.5,13)
-   car.bump(nx*dv,nz*dv,clamp((nx*Math.cos(car.yaw)-nz*Math.sin(car.yaw))*dv*.035,-.44,.44))
-   if(Math.cos(car.yaw-v.yaw)>.54){
-    v.slow=0;v.speed=clamp(Math.max(car.speed*.81,v.desired)+2,5,24)
-    v.coord+=v.direction*Math.max(.48,gap)
-   }else{v.slow=.35;v.coord+=v.direction*Math.max(.85,gap)}
-   this.collisionWait=.19
-   return dv
+   const dv=car.separate(nx,nz,gap,rel)
+   if(dv>strongest)strongest=dv
+   if(dv>1.7&&Math.cos(car.yaw-v.yaw)<.54)v.slow=.35
   }
-  return 0
+  // Suppress repeated feedback, never the collision constraint itself.
+  if(this.collisionWait>0)return 0
+  if(strongest>2)this.collisionWait=.19
+  return strongest
  }
  clear(x:number,z:number,r=13){
-  for(const v of this.all)if(Math.hypot(x-v.x,z-v.z)<r){
+  for(const v of this.all)if(Math.hypot(x-v.x,z-v.z)<r+(v.transit?3.4:0)){
    // Move a displaced car to a clear gap, outside the camera's spawn area.
    const lane=this.lanes.find(l=>l.idx===v.idx&&l.dir===v.direction&&l.number===v.lane)!
    const sorted=lane.cars.filter(c=>c!==v).map(c=>c.coord).sort((a,b)=>a-b)
@@ -227,7 +373,8 @@ export class Traffic {
     gap=b-a;dest=loc
    }
    v.coord=gap?dest:v.coord+v.direction*(r+22)
-   v.yield=0;v.swerve=0;v.speed=v.desired
+   if(v.transit)v.transit=service(v.transit.stops,v.coord,v.direction)
+   v.yield=0;v.swerve=0;v.intent=0;v.speed=v.desired
    this.pose(v)
   }
  }

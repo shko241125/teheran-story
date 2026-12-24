@@ -3,6 +3,9 @@ import {cache,model,mats,CarView,ActorView,contact} from './assets'
 import type {Game} from '../game'
 import type {District} from './environment'
 import {CARS} from '../drive'
+import {BUS,VEHICLES} from '../transit'
+import {Ghost} from './ghost'
+import {BusView} from './bus'
 import {type Pose,dist,clamp,lerp,ease} from '../math'
 import {Draw,lambert} from './mesh'
 import type {City} from '../city'
@@ -12,21 +15,24 @@ const worker=['#e5edf4','#f4ebdf','#c4dce9','#537694','#f8fafb','#ecaa70','#4062
 const slacks=['#5f6f82','#596071','#464753','#344654','#96948f','#464f5f','#4a537d','#637f7d','#383f55']
 const npcNames=['citizen','citizen_f','courier']
 export async function loadFleet(){
- await Promise.all([...CARS.flatMap(c=>[c.id,c.id+'-low']),'isol',...npcNames].map(model))
+ await Promise.all([...VEHICLES.flatMap(c=>[c.id,c.id+'-low']),'isol',...npcNames].map(model))
 }
 class Stream {
  meshes:{mesh:T.InstancedMesh;paint:boolean}[]=[]
  count=0
  constructor(kind:number,cap:number,scene:T.Scene){
-  const source=cache.get(CARS[kind].id+'-low')!.scene
+  const source=cache.get(VEHICLES[kind].id+'-low')!.scene
   source.updateMatrixWorld()
   mats(source,(o,mat)=>{
    const paint=mat.name==='Paint'
-   const material=new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,metalness:paint?.32:.23,roughness:paint?.33:.55,envMapIntensity:.95})
-   if(paint)material.name='Paint'
+   const material=kind===BUS?mat.clone():new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,metalness:paint?.32:.23,roughness:paint?.33:.55,envMapIntensity:.95})
+   if(paint){
+    material.name='Paint'
+    if(kind===BUS)material.color.setHex(0xffffff)
+   }
    const geo=o.geometry.clone().applyMatrix4(o.matrixWorld)
    const mesh=new T.InstancedMesh(geo,material,cap)
-   mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true
+   mesh.frustumCulled=false;mesh.castShadow=kind!==BUS;mesh.receiveShadow=true
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
    this.meshes.push({mesh,paint});scene.add(mesh)
   })
@@ -72,21 +78,26 @@ export class Cast {
  readonly person=new ActorView('isol')
  readonly cars=CARS.map((_,i)=>new CarView(i))
  readonly spare:CARS_VIEW[]=[]
+ readonly buses=Array.from({length:4},()=>new BusView())
  readonly hunter=new CarView(2,0x253946)
  readonly streams:Stream[]=[]
  readonly shadows:T.InstancedMesh
  readonly crowd:CrowdSlot[][]=[[],[],[]]
  readonly lightBar:T.Mesh
  readonly scanner:T.Mesh
+ readonly ghost:Ghost
  private dt=0
  private seat=-1
  private lastCar=-1
  constructor(private district:District,private game:Game){
   const scene=district.scene
+  this.ghost=new Ghost(scene)
   for(let i=0;i<3;i++){
    scene.add(this.cars[i].root)
    this.streams.push(new Stream(i,160,scene))
   }
+  this.streams.push(new Stream(BUS,18,scene))
+  for(const b of this.buses)scene.add(b.root)
   const s=contact(1,1,.63)
   this.shadows=new T.InstancedMesh(s.geometry,s.material,240)
   this.shadows.frustumCulled=false;this.shadows.renderOrder=1;scene.add(this.shadows)
@@ -152,7 +163,7 @@ export class Cast {
  }
  update(dt:number){
   const g=this.game
-  this.setPlayer(dt);this.parked()
+  this.setPlayer(dt);this.parked();this.ghost.update(g)
   this.hunter.root.visible=g.chase.active
   if(g.chase.active){
    this.hunter.park(g.city,g.chase)
@@ -161,14 +172,18 @@ export class Cast {
   }
   const range=[120,185,238][this.district.quality]
   const cam=this.district.camera,forward=cam.getWorldDirection(new T.Vector3())
-  let shadowCount=0
+  let shadowCount=0,nearBuses=0
+  for(const b of this.buses)b.root.visible=false
   for(const v of g.traffic.all){
    const x=v.x-cam.position.x,z=v.z-cam.position.z,d=x*x+z*z
    if(d>range*range||d>52*52&&(x*forward.x+z*forward.z)<.32*Math.sqrt(d))continue
    if(Math.abs(v.z)>330||Math.abs(v.x-144)>1704)continue
-   this.streams[v.kind].insert(groundRotation(g.city,v),v.tint)
+   const mat=groundRotation(g.city,v)
+   const lod=[32,50,73][this.district.quality]
+   if(v.transit&&d<lod*lod&&nearBuses<this.buses.length)this.buses[nearBuses++].pose(g.city,v)
+   else this.streams[v.kind].insert(mat,v.tint)
    if(d<102*102){
-    const car=CARS[v.kind];tmp.scale.set(car.w*1.67,1,car.l*1.26);tmp.position.y+=.02;tmp.updateMatrix()
+    const car=VEHICLES[v.kind];tmp.scale.set(car.w*1.67,1,car.l*1.26);tmp.position.y+=.02;tmp.updateMatrix()
     this.shadows.setMatrixAt(shadowCount++,tmp.matrix)
    }
   }

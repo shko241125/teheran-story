@@ -25,7 +25,6 @@ function signalRing(){
 class Goals {
  private target=signalRing()
  private records:T.Group[]=[]
- private relayLights:T.Mesh[]=[]
  private arrows:T.InstancedMesh
  private frame=new T.Group()
  constructor(private view:District,private g:Game){
@@ -46,11 +45,6 @@ class Goals {
   for(const [x,y,z,w,h,d] of [[-3.49,.05,0,.104,.08,3.77],[3.49,.05,0,.104,.08,3.77],[0,.05,-1.84,6.92,.08,.11],[0,.05,1.84,6.92,.08,.11]]){
    const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);this.frame.add(mesh)
   }
-  for(const p of [kit,center,yeoksam]){
-   const light=new T.Mesh(new T.BoxGeometry(.38,.198,.063),solid(lime))
-   light.position.set(p.x+.19,g.city.height(p.x,p.z)+1.46,p.z+.69)
-   this.relayLights.push(light);scene.add(light)
-  }
   const arrow=new T.BufferGeometry()
   arrow.setAttribute('position',new T.Float32BufferAttribute([-.81,0,.44, 0,0,-.48, .81,0,.44, .81,0,.083, 0,0,-.86,-.81,0,.083],3))
   arrow.setIndex([0,1,4,0,4,5,1,2,3,1,3,4])
@@ -65,10 +59,6 @@ class Goals {
     obj.rotation.y=g.time*1.67+i
     obj.position.y=g.city.surface(obj.position.x,obj.position.z)+1.18+Math.sin(g.time*2.1+i)*.09
    }
-  })
-  this.relayLights.forEach((l,i)=>{
-   const m=l.material as T.MeshBasicMaterial
-   m.color.setHex(g.state.stage>=[2,8,10][i]?0x45f3ba:Math.sin(g.time*6)>0?0xffba22:0xbd5717)
   })
   this.frame.visible=false
   this.target.visible=!!t&&dist(g.player,t)<160&&!(g.walking&&dist(g.player,t)<1.85)
@@ -114,6 +104,8 @@ export class Director {
  private back=6
  private height=2.39
  private clearance=0
+ private oblique=0
+ private raised=0
  private last:Point={x:-5000,z:-5000}
  private playerYaw=0
  private target=new T.Vector3()
@@ -131,17 +123,19 @@ export class Director {
   const farMode=g.state.settings.view===1
   const vertical=cam.aspect<.82
   const carCamera=g.camYaw+g.camLook+(g.behind?Math.PI:0)
-  const turn=g.walking?g.camYaw:carCamera
+  const service=walk&&g.fixing&&!g.state.settings.reduced?1:0
+  this.oblique=reset?service:lerp(this.oblique,service,ease(service?4.1:6,dt))
+  const turn=walk?blendAngle(g.camYaw,1.02,this.oblique):carCamera
   const pos=walk?g.person:g.car
   const power=smooth(4,41,g.car.speed)
   const distance=walk?(farMode?4.4:3.23):nearMode?-1.17:(farMode?8.96:5.97)+(v.l-4.08)*.55+power*.95
-  const back=distance*(vertical?1.26:1)
-  const h=walk?1.88:nearMode?v.h*.82:farMode?3.88:2.32+(v.h-1.5)*.7+.22*power
+  const back=lerp(distance*(vertical?1.26:1),vertical?2.72:2.13,walk?this.oblique:0)
+  const h=walk?1.88-.145*this.oblique:nearMode?v.h*.82:farMode?3.88:2.32+(v.h-1.5)*.7+.22*power
   if(reset){this.back=back;this.height=h}
   this.back=lerp(this.back,back,ease(7.8,dt));this.height=lerp(this.height,h,ease(7.6,dt))
   const angle=g.camPitch
   const offX=Math.sin(turn)*this.back*Math.cos(angle),offZ=Math.cos(turn)*this.back*Math.cos(angle)
-  const f=walk?.22:0
+  const f=walk?.22+.138*this.oblique:0
   const eyes=walk?1.42:1.02
   const leftX=-Math.cos(turn)*f,leftZ=Math.sin(turn)*f
   const ground=city.surface(p.x,p.z)
@@ -160,16 +154,32 @@ export class Director {
    }
   }
   this.clearance=reset?lift:lerp(this.clearance,lift,ease(lift>this.clearance?14:5.9,dt))
-  const y=ground+this.height+Math.sin(angle)*this.back-Math.tan(grade.pitch)*this.back+this.clearance
-  const obstruction=city.ray(pos.x,pos.z,pos.x+offX+leftX,pos.z+offZ+leftZ,a,y-a)
+  const height=ground+this.height+Math.sin(angle)*this.back-Math.tan(grade.pitch)*this.back+this.clearance
+  // A short wall should not force a cut through the avatar. Sweep an
+  // arc above low obstructions before falling back to a shortened boom.
+  const dx=offX+leftX,dz=offZ+leftZ
+  let obstruction=city.ray(pos.x,pos.z,pos.x+dx,pos.z+dz,a,height-a,walk)
+  let recover=0
+  if(walk&&obstruction<.92){
+   for(const lift of [.26,.48,.74,.94,1.1]){
+    const far=Math.cos(lift)
+    if(city.ray(pos.x,pos.z,pos.x+far*dx,pos.z+far*dz,a,height-a+this.back*Math.sin(lift),walk)>=1){
+     recover=lift;break
+    }
+   }
+  }
+  this.raised=reset||!walk?recover:lerp(this.raised,recover,ease(recover>this.raised?19:5.8,dt))
+  const reach=Math.cos(this.raised)
+  const y=height+Math.sin(this.raised)*this.back
+  if(this.raised>.002)obstruction=city.ray(pos.x,pos.z,pos.x+reach*dx,pos.z+reach*dz,a,y-a,walk)
   const t=obstruction<1?Math.max(.04,obstruction-.085):1
-  let x=pos.x+(offX+leftX)*t,z=pos.z+(offZ+leftZ)*t
+  let x=pos.x+dx*reach*t,z=pos.z+dz*reach*t
   let py=Math.max(city.surface(x,z)+.52,lerp(a,y,t))
   if(!g.state.settings.reduced){
    py+=.031*g.shake*Math.sin(g.time*75)
    x+=.07*g.shake*Math.cos(g.time*57)
   }
-  const pitch=(nearMode?.026:walk?.134:farMode?.178:.106)+angle-grade.pitch+(walk?Math.atan2(this.clearance,Math.max(2,this.back))*.87:0)
+  const pitch=walk?clamp(Math.atan2(y-a,Math.hypot(dx,dz)*reach)+.018+.044*this.oblique,-.38,1.27):(nearMode?.026:farMode?.178:.106)+angle-grade.pitch
   this.eye.set(x,py,z)
   const change=reset?1:ease(walk?27:38,dt)
   cam.position.lerp(this.eye,obstruction<.75?1:change)

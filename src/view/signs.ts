@@ -108,7 +108,7 @@ export class Signs {
    }else if(i<3){
     c.fillStyle=i===1?'#2c75c1':'#14a16c';c.fillRect(14,14,228,68)
     this.text(i===1?'간선버스':'지선버스',130,49,37,white)
-    this.text(i===1?'146   341':'3412',128,114,39,'#ffffff')
+    this.text(i===1?'217   146':'3412',128,114,39,'#ffffff')
     for(let j=0;j<6;j++)this.line(30,161+j*20,110+(j%4)*31,161+j*20,5,'#d8ebf0')
    }else if(i===3){
     this.text('고압 주의',128,62,42,'#18252d',208)

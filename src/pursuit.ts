@@ -1,10 +1,13 @@
 import type {City} from './city'
+import {carOverlap,type TrafficCar} from './traffic'
 import {type Pose,type Point,clamp,dist,lerp,wrap,yawTo} from './math'
 
+export const SCAN_HALF_ANGLE=.445
 export type ChaseResult='running'|'speed'|'corner'|'caught'
 /** The automated recovery vehicle follows the last observed road trajectory.
  * It has its own acceleration and turning limit, and can lose visual contact. */
 export class Pursuit implements Pose{
+ readonly kind=2
  x=0;z=0;yaw=0;speed=0
  active=false
  time=0;gap=0;alert=0;escape=0;hidden=0;breaks=0
@@ -12,19 +15,29 @@ export class Pursuit implements Pose{
  lastBreak=-100;location:Point={x:0,z:0}
  lastYaw=0;lastCorner=0;wait=0
  sensorYaw=0;reacquire=0
+ backup=false;authorization=0
  trail:Pose[]=[]
- start(hero:Pose & {speed:number},city:City){
+ start(hero:Pose & {speed:number},city:City,others:readonly TrafficCar[]=[],backup=false){
+  this.backup=backup;this.authorization=0
   this.active=true;this.time=0;this.alert=0;this.escape=0;this.breaks=0;this.hidden=0
   this.lastBreak=-100;this.inSight=true;this.lastCorner=0;this.wait=0
-  this.x=hero.x+32;this.z=city.lane(this.x,2);this.yaw=city.avenueYaw(this.x)
+  // Look for a usable merge slot in the traffic stream. A car that is
+  // moving beside the recovery van need not be moved or removed.
+  const candidates=others.filter(v=>Math.abs(v.x-hero.x-35)<54&&Math.abs(v.z)<33)
+  enter:for(const gap of [32,27,38,43,49,24,56,61])for(const lane of [2,3,1,0]){
+   this.x=hero.x+gap;this.z=city.lane(this.x,lane);this.yaw=city.avenueYaw(this.x)
+   const margin=gap>50?7.9:13.3
+   if(candidates.every(v=>Math.abs(v.x-this.x)>margin+(v.transit?3.3:0)||Math.abs(v.z-this.z)>2.55))break enter
+  }
   this.speed=clamp(hero.speed*.94,6,24)
   this.gap=dist(this,hero)
   this.trail=[{x:hero.x,z:hero.z,yaw:hero.yaw}]
   this.lastYaw=hero.yaw;this.sensorYaw=this.yaw;this.reacquire=0
+  this.location={x:hero.x,z:hero.z}
  }
- step(hero:Pose & {speed:number},city:City,dt:number,attempts:number):ChaseResult{
+ step(hero:Pose & {speed:number},city:City,dt:number,attempts:number,others:readonly TrafficCar[]=[],preferCorners=false):ChaseResult{
   if(!this.active)return 'running'
-  this.time+=dt
+  this.time+=dt;this.authorization=Math.max(0,this.authorization-dt)
   const p=this.trail[this.trail.length-1]
   if(!p||dist(p,hero)>1.1)this.trail.push({x:hero.x,z:hero.z,yaw:hero.yaw})
   if(this.trail.length>380)this.trail.shift()
@@ -34,12 +47,18 @@ export class Pursuit implements Pose{
   // A forward-looking sensor takes time to pan. Once the target is
   // behind a wall or outside the cone, it must be tracked continuously
   // before the van can identify it again.
-  this.sensorYaw+=clamp(wrap(this.yaw-this.sensorYaw),-1.14*dt,1.14*dt)
-  const bearing=Math.abs(wrap(yawTo(this,hero)-this.sensorYaw))
+  this.sensorYaw=wrap(this.sensorYaw+clamp(wrap(this.yaw-this.sensorYaw)*4.2,-1.14,1.14)*dt)
+  const sightLine=yawTo(this,hero)
+  const bearing=Math.abs(wrap(sightLine-this.sensorYaw))
+  // The scanning head reads the rear tag. A sufficiently sharp turn
+  // foreshortens it, even if the van can see the side of the vehicle.
+  // At a crawl, the near sensor still acquires a stationary target.
+  const incidence=Math.abs(wrap(sightLine-hero.yaw))
+  const still=this.gap<6.25&&Math.abs(hero.speed)<2.25
   const clear=city.ray(this.x,this.z,hero.x,hero.z)>.99
-  const visible=clear && (bearing<.49 || this.gap<5.95)
+  const visible=clear&&(still||bearing<SCAN_HALF_ANGLE&&incidence<.706)
   if(!visible){
-   this.reacquire=1.76
+   this.reacquire=1.92
    this.inSight=false
   }else{
    this.reacquire=Math.max(0,this.reacquire-dt)
@@ -56,12 +75,22 @@ export class Pursuit implements Pose{
    }
   }else this.hidden=0
   if(this.time-this.lastBreak>22)this.breaks=0
-  if(this.gap>range && (Math.abs(hero.z-city.center(hero.x))<31||this.time>36))this.escape+=dt
+  // A queue can delay the van even at ordinary speeds. Leave time to
+  // reach a chosen alley. Full throttle or passing its entry still permits
+  // a change of plan and a genuine distance escape.
+  const onBoulevard=Math.abs(hero.z-city.center(hero.x))<31
+  const pullingAway=!preferCorners||hero.speed>23.5||hero.x< -124&&onBoulevard||this.time>36
+  if(this.gap>range&&pullingAway&&(onBoulevard||this.time>36))this.escape+=dt
   else this.escape=Math.max(0,this.escape-2*dt)
   if(this.escape>=3)return 'speed'
-  if(this.gap<7.1&&this.inSight&&this.time>3.3)this.alert+=dt
+  if(!this.authorization&&this.gap<7.1&&this.inSight&&this.time>3.3)this.alert+=dt
   else this.alert=Math.max(0,this.alert-dt*1.7)
-  if(this.alert>2.35+.3*difficulty)return 'caught'
+  if(this.alert>2.35+.3*difficulty){
+   if(!this.backup)return 'caught'
+   // A complete set of authenticated transmissions buys a single delay.
+   // The pursuer has to stop and re-read its stale recovery order.
+   this.backup=false;this.alert=0;this.authorization=4.2;this.wait=3.5
+  }
   if(this.time<1.6&&hero.speed<6)this.wait=.19
   this.wait-=dt
   // Drop samples already passed even when a curved segment was cut short.
@@ -98,6 +127,16 @@ export class Pursuit implements Pose{
   this.speed+=clamp(target-this.speed,-11.5*dt,4.7*dt)
   const travel=Math.min(this.speed*dt,Math.max(.0,this.gap-4.35))
   const x=this.x-Math.sin(this.yaw)*travel,z=this.z-Math.cos(this.yaw)*travel
+  // A clearing lane still has to be physically open. Follow a slower
+  // moving vehicle instead of cutting through its tail.
+  for(const v of others){
+   if(Math.abs(x-v.x)>9.1||Math.abs(z-v.z)>9.1)continue
+   const ahead=(x-v.x)*Math.sin(this.yaw)+(z-v.z)*Math.cos(this.yaw)
+   if(ahead>0&&carOverlap({x,z,yaw:this.yaw},this.kind,v,v.kind)){
+    this.speed=Math.min(this.speed,Math.max(0,v.speed*.82))
+    return 'running'
+   }
+  }
   if(city.blocked(x,z,.97)){
    // Recover the last unobstructed trail segment instead of driving
    // through a corner. The extra time is the reward for taking an alley.

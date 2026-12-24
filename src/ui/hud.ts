@@ -3,6 +3,8 @@ import type {Game} from '../game'
 import {awards} from '../state'
 import type {Director} from '../view/director'
 import type {TouchKey,Controls} from '../controls'
+import {followingAlert,type FollowingAlert} from '../advice'
+import {parkingCamera} from './parking'
 import {Atlas} from './map'
 import {type Ctx,type Icon,glass,edge,panel,ink,acid,aqua,coral,milk,dim,path,round,disk,shade,linear,label,measure,glyph,lengthLabel,decimal,seconds} from './paint'
 
@@ -19,6 +21,7 @@ export class HUD {
  private edge=0;private top=0;private end=0;private base=0
  private timeTip=0
  private hint=''
+ private warning:FollowingAlert|null=null
  private goalBox=0
  constructor(readonly canvas:HTMLCanvasElement,readonly g:Game,readonly director:Director,readonly controls:Controls){
   this.c=canvas.getContext('2d')!
@@ -68,7 +71,13 @@ export class HUD {
  private mission(){
   const c=this.c,m=this.small,g=this.g,stage=g.state.stage,p=this.portrait
   const x=this.edge+(m&&!p?146:0),y=this.top
-  const alert=g.chase.active
+  const alert=g.chase.active,a=g.approach
+  const steering=!!a&&!!a.turn&&a.ahead<85
+  const past=!!a?.past&&!g.prompt
+  const slowing=a&&(a.brake||a.pressing&&a.ahead<a.range+12)&&!past
+  const next=steering&&a&&a.ahead<13&&!a.past
+  const imminent=!!a&&(!a.turn?a.ahead-a.range<Math.max(6,g.car.speed*.97)&&a.ahead>0&&g.car.speed>4:a.ahead<50)
+  const show=a&&(slowing||past||steering||imminent)&&!g.prompt
   const w=m?Math.min(274,this.end-x-(p?94:156)):322,h=m?77:112
   const col=alert?coral:g.story?acid:aqua
   c.save()
@@ -95,7 +104,24 @@ export class HUD {
   }
   const tx=m?13:18
   label(c,g.taskName,tx,m?41:59,m?19.5:27,milk,840,'left',w-2*tx)
-  label(c,g.instructions,tx,m?63:89,m?13.2:16.6,'#e2e9ed',565,'left',w-2*tx)
+  if(this.warning&&!(a?.brake||next)){
+   const {car,gap,braking}=this.warning
+   const text=(car.transit?'버스 ':'앞차 ')+Math.max(1,Math.round(gap))+' m  ·  '+(braking?'감속 중':this.touch?'제동하세요':'S 키로 제동')
+   const cy=m?63:89,size=m?13.2:16.6,color=braking?aqua:'#ffb058'
+   glyph(c,'slow',tx+size*.64,cy,size*1.26,color,2.2)
+   label(c,text,tx+size*1.65,cy,size,color,780,'left',w-2*tx-size*1.65)
+  }else if(show){
+   const color=slowing&&!a.pressing?'#ffb058':a.pressing||next?aqua:acid
+   const arrow=a.turn==='left'?'좌회전':'우회전'
+   const brake=this.touch?'제동 페달':'S 키'
+   const heading=past?(a.turn?'경로를 다시 확인하세요':'목표를 지났습니다') :
+    slowing&&!a.pressing?(a.turn?'감속 후 '+arrow:brake+'로 제동하세요'):
+    next?(arrow+' · '+a.point.name):a.pressing?(a.turn?'감속 중 · '+arrow:'제동 중 · 정차하세요'):
+    steering?Math.round(a.distance)+' m 앞 '+arrow:('곧 정차 · '+brake+' 준비')
+   const cy=m?63:89,sz=m?13.2:16.6
+   glyph(c,past?'route':slowing||!a.turn?'slow':a.turn==='right'?'arrow':'left',tx+sz*.64,cy,sz*1.26,color,2.2)
+   label(c,heading,tx+sz*1.65,cy,sz,color,760,'left',w-2*tx-sz*1.65)
+  }else label(c,g.instructions,tx,m?63:89,m?13.2:16.6,'#e2e9ed',565,'left',w-2*tx)
   c.restore()
   this.goalBox=y+h
   if(g.story&&(stage===5||stage===6)){
@@ -106,7 +132,7 @@ export class HUD {
    round(c,x,by,width,bh,9,panel,edge)
    glyph(c,'route',x+20,by+bh/2,17,acid)
    label(c,title,x+36,by+bh/2+.5,m?13:15,milk,740)
-   if(!this.touch){round(c,x+118,by+8,23,22,4,milk);label(c,'Q',x+129.5,by+19.5,14,ink,800,'center')}
+   if(!this.touch){round(c,x+(m?97:112),by+bh*.5-11,23,22,4,milk);label(c,'Q',x+(m?108.5:123.5),by+bh*.5+.5,14,ink,800,'center')}
    label(c,rest,x+width-12,by+bh/2+.5,m?12.5:14,acid,720,'right')
    this.area(x+width*.5,by+bh*.5,width,bh+4,'route')
    this.goalBox=by+bh
@@ -135,6 +161,12 @@ export class HUD {
   const c=this.c,g=this.g,m=this.small,p=this.portrait
   const r=m?(p?51:53):94
   const x=this.edge+r+(m?4:10),y=m?(p?Math.max(this.goalBox+60,this.top+157):this.top+r+5):this.base-r-38
+  const spot=g.parking
+  if(spot&&spot.distance<25){
+   parkingCamera(c,g,spot,x,y,r,m)
+   this.area(x,y,r*2,r*2,'map')
+   return
+  }
   this.atlas.mini(c,g,x,y,r,m)
   this.area(x,y,r*2,r*2,'map')
   const z=y+r+(m?19:25)
@@ -172,6 +204,10 @@ export class HUD {
    label(c,String(speed),right-49,y-1,43,milk,800,'right',56,true)
    label(c,'km/h',right-38,y+8,12.8,milk,750)
    label(c,gear,right-38,y-10,13,acid,840)
+   if(this.touch){
+    glyph(c,'horn',right-15,y-10,16,milk,1.78)
+    this.area(right-56,y,113,55,'horn')
+   }
    return
   }
   c.save()
@@ -263,6 +299,8 @@ export class HUD {
  private subtitle(){
   const g=this.g,c=this.c,m=this.small,p=this.portrait
   if(!g.radioTime||g.move||g.fixing||g.prompt||g.story&&g.state.stage===9)return
+  const a=g.approach
+  if(a&&(a.brake||a.pressing&&a.ahead<a.range+10||a.turn&&a.ahead<20))return
   const [name,phrase]=g.radio.split('  /  ')
   if(!phrase)return
   const size=m?13.7:17.5
@@ -290,12 +328,12 @@ export class HUD {
  private context(){
   const g=this.g,c=this.c,m=this.small
   const f=g.fixing,prompt=g.prompt
-  if(!f&&!prompt)return
+  if(!f&&!prompt){this.guidance();return}
   const isFinal=g.state.stage===9&&g.story
   const value=f?f.target.action+' 중':prompt!.msg
   const width=measure(c,value,m?15:18,770)+(m?58:83)
   const x=this.w*.5
-  const y=this.small?(this.portrait?this.h*.667:this.h*.816):this.h*.79
+  const y=this.small?(this.portrait?this.h*(isFinal?.667:.722):this.h*(isFinal?.816:.86)):this.h*(isFinal?.79:.857)
   if(isFinal)this.puzzle(x,y-(m?76:93))
   c.save()
   c.translate(x,y)
@@ -318,6 +356,34 @@ export class HUD {
   label(c,value,ix+(m?15:26),.5,m?15:18,f?milk:ink,770)
   c.restore()
  }
+ private guidance(){
+  const g=this.g,a=g.approach
+  if(!a||a.past)return
+  const pressing=a.pressing&&a.ahead<a.range+10
+  const corner=a.turn&&a.ahead<20
+  if(!a.brake&&!pressing&&!corner)return
+  const c=this.c,m=this.small,p=this.portrait
+  const turn=a.turn==='left'?'좌회전':'우회전'
+  const brake=a.brake&&!a.pressing
+  const color=brake?'#ffb34d':aqua
+  const indication=brake?(this.touch?'제동':'S  제동'):corner?turn+'  '+Math.round(a.distance)+' m':a.turn?'감속 중':'정차 중'
+  const sz=m?14:17,w=measure(c,indication,sz,810)+(m?48:60),h=m?36:43
+  const y=m?(p?Math.min(this.h*.745,this.base-174):this.base-31):this.base-70
+  const x=m&&!p&&g.chase.active?Math.max(this.edge+146+w*.5,this.w*.5-110-w*.5):this.w*.5
+  c.save()
+  c.translate(x,y)
+  shade(c,.44,10,2)
+  round(c,-w*.5,-h*.5,w,h,h*.5,brake?color:panel,brake?'#ffe4bb':color,1.2)
+  shade(c,0)
+  const col=brake?ink:color,center=-w*.5+(m?19:24)
+  if(!brake&&corner){
+   const side=a.turn==='left'?-1:1
+   path(c,[center-side*6,7,center-side*6,-4,center+side*8,-4],undefined,col,2.6,false)
+   path(c,[center+side*3,-9,center+side*8,-4,center+side*3,1],undefined,col,2.6,false)
+  }else glyph(c,'slow',center,0,m?19:23,col)
+  label(c,indication,center+(m?15:18),.5,sz,col,810)
+  c.restore()
+ }
  private puzzle(x:number,y:number){
   const c=this.c,g=this.g,w=Math.min(this.small?288:404,this.w-100)
   c.save();c.translate(x-w/2,y)
@@ -334,18 +400,19 @@ export class HUD {
   if(!q.active)return
   const f=q.alert/(2.35+.3*Math.min(g.state.attempts,3)),v=q.inSight
   const u=clamp(g.state.choice==='side'?q.breaks*.5+Math.min(1,q.hidden/2)*.5:q.escape/3,0,1)
-  const col=f>0?coral:v?'#ffbd59':aqua
+  const col=f>0?coral:q.authorization>0?aqua:v?'#ffbd59':aqua
   const h=m?55:67,w=m?185:288
   const x=m&&p?this.end-w:this.w/2-w/2,y=m?(p?this.top+201:this.base-h-2):this.top
   c.save();c.translate(x,y)
   round(c,0,0,w,h,m?12:15,panel,edge)
   glyph(c,'target',m?18:24,h*.37,m?17:21,col)
-  const message=f>0?'포착 위험':v?'추적 중':'시야 차단'
+  const message=q.authorization>0?'인증 · 가속!':f>0?'포착 위험':v?'추적 중':'시야 차단'
   label(c,message,m?33:43,h*.38,m?13.6:16,col,780)
-  const text=Math.ceil(q.gap)+' m'+(g.state.choice==='side'?'   '+q.breaks+'/2':'')
+  const text=q.authorization>0?Math.ceil(q.authorization)+'초':Math.ceil(q.gap)+' m'+(g.state.choice==='side'?'   '+q.breaks+'/2':'')
+  if(q.backup)glyph(c,'bolt',w-22-measure(c,text,m?14:17,820),h*.38,m?14:19,acid,2.4)
   label(c,text,w-15,h*.38,m?14:17,milk,820,'right')
   round(c,15,h-20,w-30,6,3,'#526675')
-  if(f||u)round(c,15,h-20,Math.max(1,(w-30)*clamp(f||u,0,1)),6,3,f?coral:aqua)
+  if(f||u||q.authorization>0)round(c,15,h-20,Math.max(1,(w-30)*clamp(q.authorization/4.2||f||u,0,1)),6,3,f?coral:aqua)
   if(f>0){
    c.restore();c.save()
    const p=clamp(f*.37,0,.37)
@@ -406,9 +473,10 @@ export class HUD {
   const r=this.end-4,b=this.base-6
   const pedal=(cx:number,cy:number,w:number,h:number,key:TouchKey,name:Icon,txt:string,primary=false)=>{
    const on=u.held(key)
-   const fill=on?milk:primary?'#dfff56d9':filling
+   const warn=key==='slow'&&((g.approach?.brake&&!g.approach.pressing)||(this.warning&&!this.warning.braking))
+   const fill=on?milk:warn?'#ffb34d':primary?'#dfff56d9':filling
    round(c,cx-w/2,cy-h/2,w,h,22,fill,primary?acid:stroke,1.55)
-   const col=primary||on?ink:milk
+   const col=primary||on||warn?ink:milk
    glyph(c,name,cx,cy-10,key==='gas'?36:31,col)
    label(c,txt,cx,cy+19,13,col,750,'center')
    this.area(cx,cy,w+7,h+9,key)
@@ -442,6 +510,7 @@ export class HUD {
   c.fillRect(0,h-k,w,k)
   c.fillStyle=linear(c,0,0,0,this.h*.21,'#07182b45','#07182b00')
   c.fillRect(0,0,w,h*.21)
+  this.warning=followingAlert(g)
   this.mission();this.mini();this.speed();this.utility()
   this.marker();this.hints()
   this.alerts();this.chase()

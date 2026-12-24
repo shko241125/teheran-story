@@ -20,7 +20,9 @@ export const sync:Objective[]=[
  {x:1004,z:-10.64,name:'송신점 02'},
  {x:889,z:-13.4,name:'송신점 03'}
 ]
-export const posco:Objective={x:841,z:-11.7,name:'포스코사거리',action:'신호 전송'}
+// The stop bar spans x = 834.24–834.25. Keep a vehicle-length buffer
+// beyond the first queuing position for longer support vans.
+export const posco:Objective={x:849,z:-11.7,name:'포스코사거리',action:'신호 전송'}
 export const seolleung:Objective={x:97,z:-9.64,name:'선릉역'}
 export const center:Objective={x:-584,z:-23,name:'센터필드',action:'전원 연결'}
 export const yeoksam:Objective={x:-1109,z:-26,name:'역삼역 5번 출구',action:'단말 수리'}
@@ -51,25 +53,15 @@ export const chips=[
  {x:-540,z:-51,name:'전력의 온도',text:'언주로의 수리 기사들은 접점이 식을 때까지 유리문을 열고 기다렸다.'},
  {x:-798,z:21,name:'가장 높은 길',text:'역삼으로 향하는 오르막. 이솔은 자신이 살린 초록불을 차창 너머로 한참 바라봤다.'}
 ]
+// Curb rendezvous in the regular westbound approach. The two opposite
+// footways are reached via the nearby marked crossings at x=773 and -774.
+export const pullovers=[1237,783,468,124,-352,-527,-761]
 export const run=[
- {x:-1031,z:9,name:'역삼 출발'},
- {x:-626,z:12,name:'센터필드'},
- {x:-111,z:6,name:'선릉 진입'},
- {x:252,z:9,name:'테헤란로63길'},
- {x:764,z:4,name:'포스코센터'},
- {x:1114,z:7,name:'무역센터'},
- {x:1417,z:4,name:'삼성 도착'}
-]
-export const broadcasts=[
- '혜진  /  오후 두 시 십칠 분, 테헤란로 전 구간 정전이야. 삼성역 5번 출구에 비상 모듈이 있어.',
- '이솔  /  단말이 보인다. 내려서 모듈을 꺼낼게.',
- '혜진  /  모듈 연결됐어. 차를 타고 포스코사거리로 와.',
- '이솔  /  세 곳의 송신점을 지나면 신호 주기가 맞을 거야.',
- '혜진  /  교차로 앞에서 멈춰 줘. 차 안에서 신호를 보낼 수 있어.',
- '혜진  /  신호가 돌아왔어. 그런데 선릉 쪽에서 무인 회수차가 모듈을 쫓고 있어.',
- '이솔  /  날 미등록 장비로 인식한 거야. 속도를 내거나 골목에서 시야를 끊어야 해.',
- '혜진  /  신호가 끊겼어. 센터필드 앞에서 예비 회선을 연결해 줘.',
- '이솔  /  이제 역삼역만 남았어. 마지막 단말은 직접 맞춰야 해.',
- '혜진  /  바늘이 초록색에 들어오면 세 번 맞춰 줘.',
- '이솔  /  신호가 다시 흐른다. 이제 길은 모두의 것이야.'
+ {x:-1031,z:10.19,name:'역삼 출발'},
+ {x:-626,z:5.85,name:'센터필드'},
+ {x:-111,z:9.87,name:'선릉 진입'},
+ {x:252,z:5.54,name:'테헤란로63길'},
+ {x:764,z:6.94,name:'포스코센터'},
+ {x:1114,z:1.6,name:'무역센터'},
+ {x:1417,z:3.68,name:'삼성 도착'}
 ]

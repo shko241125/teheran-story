@@ -31,7 +31,7 @@ export type Junction=Point & {
  connections:{from:number;to:number;move:string;group:number;valid:boolean}[]
 }
 export interface Cits {junctions:Junction[]; route:{nodes:(Point & {name:string})[];west:{lanes:number;speed:number}[]}}
-export type Wall={a:XZ;b:XZ;height:number;lo:number;solid:boolean}
+export type Wall={a:XZ;b:XZ;height:number;lo:number;solid:boolean;edge:boolean;relay:boolean}
 type RoadSegment={road:Road;i:number;a:XZ;b:XZ;dx:number;dz:number}
 export type Closest=RoadSegment & Point & {d:number;side:number;on:boolean;yaw:number}
 export const laneOffset=(lane:number)=>3.0+lane*3.48
@@ -83,7 +83,7 @@ export class City {
    if(extent(x,z)>310 || Math.abs(z-this.center(x))<2)continue
    this.barrier(rect(x,z,1,0,.32*s,.32*s),3.4,false)
   }
-  for(const {x,z} of [kit,center,yeoksam])this.barrier(rect(x,z,0,1,1.53,.997),2.24,true)
+  for(const {x,z} of [kit,center,yeoksam])this.barrier(rect(x,z,0,1,1.53,.997),2.24,true,false,true)
   for(const piece of data.places||[])this.install(piece)
   const boundary:XZ[]=[]
   for(let i=0;i<=56;i++)boundary.push([1422+300*Math.sin(i*Math.PI/56),-300*Math.cos(i*Math.PI/56)])
@@ -100,7 +100,7 @@ export class City {
    this.barrier(rect(x,z,-Math.sin(a),Math.cos(a),w,d),h,true)
   }
  }
- barrier(poly:XZ[],h:number,solid:boolean,edge=false){
+ barrier(poly:XZ[],h:number,solid:boolean,edge=false,relay=false){
   const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1])
   if(solid)this.obstacles.put(poly,Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
   for(let j=0;j<poly.length;j++){
@@ -108,7 +108,7 @@ export class City {
    if(len(a,b)<.035)continue
    const ha=this.height(...a),hb=this.height(...b),lo=edge?-35:Math.min(ha,hb)-1.5,hi=edge?120:Math.max(ha,hb)+Math.min(7,h)
    this.wallBuffer.push(a[0],a[1],b[0],b[1],lo,hi)
-   this.walls.put({a,b,lo,height:Math.max(ha,hb)+h,solid},a[0],a[1],b[0],b[1],3)
+   this.walls.put({a,b,lo,height:Math.max(ha,hb)+h,solid,edge,relay},a[0],a[1],b[0],b[1],3)
   }
  }
  height(x:number,z:number){
@@ -158,25 +158,26 @@ export class City {
   return false
  }
  surface(x:number,z:number){return this.height(x,z)+(this.onRoad(x,z)?0:.108)}
- blocked(x:number,z:number,r=.32){
-  if(extent(x,z)>299.8-r)return true
+ blocked(x:number,z:number,r=.32,includeBoundary=true){
+  if(includeBoundary&&extent(x,z)>299.8-r)return true
   if(this.obstacles.at(x,z).some(p=>inside(x,z,p)))return true
-  for(const {a,b} of this.walls.at(x,z)){
+  for(const {a,b,edge} of this.walls.at(x,z)){
+   if(edge&&!includeBoundary)continue
    const t=segment(x,z,...a,...b)
    if((x-lerp(a[0],b[0],t))**2+(z-lerp(a[1],b[1],t))**2<r*r)return true
   }
   return false
  }
  // Parametric line-of-sight test. Values below one indicate occlusion.
- ray(x:number,z:number,u:number,v:number,y=0,dy=0){
+ ray(x:number,z:number,u:number,v:number,y=0,dy=0,fadeRelay=false){
   const dx=u-x,dz=v-z,n=Math.ceil(Math.hypot(dx,dz)/3.5)||1
   let first=1,last=NaN
   for(let i=0;i<=n && i/n<first+.12;i++){
    const xa=x+dx*i/n,za=z+dz*i/n,key=this.walls.key(xa,za)
    if(key===last)continue
    last=key
-   for(const {a,b,height,solid} of this.walls.at(xa,za)){
-    if(!solid)continue
+   for(const {a,b,height,solid,relay} of this.walls.at(xa,za)){
+    if(!solid||fadeRelay&&relay)continue
     const vx=b[0]-a[0],vz=b[1]-a[1],den=dx*vz-dz*vx
     if(Math.abs(den)<1e-5)continue
     const kx=a[0]-x,kz=a[1]-z

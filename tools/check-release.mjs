@@ -48,13 +48,13 @@ for(const name of files){
  }
 }
 const required=['city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','index.html','arrival.webp','arrival-vertical.webp']
-for(const asset of ['city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire'])required.push('audio/'+asset+'.mp3')
+for(const asset of ['city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch'])required.push('audio/'+asset+'.mp3')
 for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station'])required.push('textures/'+asset+'.webp')
 for(const id of ['hatch','van','sport']){
  for(const shot of ['front','side','door','cab','rim'])required.push('garage/'+id+'-'+shot+'.webp')
  required.push('models/'+id+'.glb','models/'+id+'-low.glb')
 }
-for(const f of [...required,'models/isol.glb','models/citizen.glb','models/citizen_f.glb','models/courier.glb'])assert.ok(has.has(f),f)
+for(const f of [...required,'city/walk.bin','models/haru.glb','models/haru-low.glb','models/isol.glb','models/citizen.glb','models/citizen_f.glb','models/courier.glb'])assert.ok(has.has(f),f)
 const wasm=await WebAssembly.instantiate(await open('drive.wasm'))
 for(const entry of ['reserve','ground','scenery','place','drive','deflect'])assert.equal(typeof wasm.instance.exports[entry],'function')
 const ground=await open('city/ground.bin')

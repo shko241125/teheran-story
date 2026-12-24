@@ -1,23 +1,25 @@
+import {readPace,type PaceRecord} from './trial'
+import {restoreMessages,type Dispatch} from './radio'
 import {type Pose,wrap,type Point} from './math'
 export type GameMode='story'|'roam'
 export type RouteChoice='avenue'|'side'
-export type Settings={quality:number;sound:boolean;music:boolean;steer:number;assist:boolean;reduced:boolean;view:number;volume:number;paints:number[]}
+export type Settings={ghost:boolean;quality:number;sound:boolean;music:boolean;steer:number;assist:boolean;reduced:boolean;view:number;volume:number;paints:number[]}
 export type Progress={
  version:number;mode:GameMode;stage:number;choice:RouteChoice;kind:number;
  car?:Pose;walk?:Pose;spares?:(Pose&{kind:number})[];corner?:number
- activity?:'park'|'chips'|'sprint';bay?:number;destination?:Point
- badges:string[];collected:number[];best:number;bestRun:number;challengeBest:number;
+ pace?:PaceRecord;activity?:'park'|'chips'|'sprint';bay?:number;destination?:Point
+ received:Dispatch[];badges:string[];collected:number[];best:number;bestRun:number;challengeBest:number;
  sync:number;perfect:number;attempts:number;elapsed:number;distance:number;routeWin:string;
  parked:number[];settings:Settings;zone:number
 }
 export const defaults=():Progress=>({
- version:1,mode:'story',stage:0,choice:'avenue',kind:0,badges:[],collected:[],best:0,bestRun:0,challengeBest:0,
+ version:1,mode:'story',stage:0,choice:'avenue',kind:0,received:[],badges:[],collected:[],best:0,bestRun:0,challengeBest:0,
  sync:0,perfect:0,attempts:0,elapsed:0,distance:0,routeWin:'',parked:[],zone:0,
- settings:{quality:2,sound:true,music:true,steer:1,assist:true,reduced:false,view:0,volume:.72,paints:[0,0,0]}
+ settings:{ghost:true,quality:2,sound:true,music:true,steer:1,assist:true,reduced:false,view:0,volume:.72,paints:[0,0,0]}
 })
 export const awards:Record<string,[string,string]>={
  field:['현장 기사','삼성역에서 첫 모듈을 회수하세요.'],
- green:['그린 웨이브','세 개의 동기화 구간을 적정 속도로 모두 통과하세요.'],
+ green:['그린 웨이브','송신점 세 곳을 정확히 통과해 예비 인증을 받으세요.'],
  posco:['신호를 잇는 사람','포스코사거리의 신호를 켜세요.'],
  speed:['시야 밖으로','회수차와 거리를 벌려 추격에서 벗어나세요.'],
  corner:['골목 설계자','서로 다른 두 모퉁이에서 시야를 끊으세요.'],
@@ -25,6 +27,7 @@ export const awards:Record<string,[string,string]>={
  clear:['다시 흐르는 도시','역삼역까지 모든 전력망을 복구하세요.'],
  perfect:['한 치의 오차도 없이','최종 위상 조정을 실수 없이 세 번 맞히세요.'],
  all:['숨은 주파수','거리의 기록 칩 7개를 모두 수집하세요.'],
+ clean:['진동 주의','동쪽 급송을 큰 충격 없이 완주하세요.'],
  trip:['두 번째 출근길','자유 주행에서 동쪽 급송을 완주하세요.'],
  gold:['오후의 기록','동쪽 급송을 115초 안에 끝내세요.'],
  parking:['주차의 달인','세 곳의 주차 의뢰를 모두 완료하세요.'],
@@ -51,12 +54,14 @@ export function copyState(input:unknown):Progress{
   const vehicles=s.spares.map(v=>({...pose(v),kind:integer(v?.kind,2)}))
   if(vehicles.every(v=>v.x!==undefined))p.spares=vehicles as Progress['spares']
  }
+ p.received=restoreMessages(s.received)
  p.badges=Array.isArray(s.badges)?Array.from(new Set(s.badges.filter(v=>typeof v==='string'&&Object.hasOwn(awards,v)))):[]
  p.collected=list(s.collected,6);p.parked=list(s.parked,2)
  p.best=integer(s.best,999)
  p.zone=integer(s.zone,7);p.sync=integer(s.sync,3);p.perfect=integer(s.perfect,3)
  p.attempts=integer(s.attempts,999999)
  p.elapsed=finite(s.elapsed);p.challengeBest=finite(s.challengeBest)
+ p.pace=readPace(s.pace,p.challengeBest)
  p.distance=finite(s.distance);p.bestRun=finite(s.bestRun)
  p.routeWin=s.routeWin==='speed'||s.routeWin==='corner'?s.routeWin:''
  p.corner=integer(s.corner,4)
@@ -72,7 +77,7 @@ export function copyState(input:unknown):Progress{
   p.settings.steer=finite(m.steer,1,.6,1.4)
   p.settings.volume=finite(m.volume,.72,0,1)
   p.settings.paints=[0,1,2].map(i=>integer(m.paints?.[i],6))
-  for(const key of ['sound','assist','music','reduced'] as const)
+  for(const key of ['sound','assist','music','reduced','ghost'] as const)
    if(typeof m[key]==='boolean')p.settings[key]=m[key]
  }
  return p

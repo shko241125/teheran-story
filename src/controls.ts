@@ -89,10 +89,11 @@ export class Controls{
   const k=(a:string,b:string)=>+(this.pressed.has(a)||this.pressed.has(b))
   const dead=(v:number)=>Math.sign(v)*clamp((Math.abs(v)-.07)/.93,0,1)
   const gas=this.held('gas'),slow=this.held('slow')
+  const forward=!!k('KeyW','ArrowUp')||gas,reverse=!!k('KeyS','ArrowDown')||slow
   const input={
-   throttle:clamp(k('KeyW','ArrowUp')-k('KeyS','ArrowDown')+Number(gas)-Number(slow)+(walk?dead(this.stickY):0),-1,1),
+   throttle:clamp(Number(forward)-Number(reverse)+(walk?dead(this.stickY):0),-1,1),
    turn:clamp(k('KeyD','ArrowRight')-k('KeyA','ArrowLeft')+dead(this.stickX),-1,1),
-   brake:+(this.pressed.has('KeyB')||this.held('brake')||(slow&&gas)),
+   brake:+(this.pressed.has('KeyB')||this.held('brake')||(!walk&&forward&&reverse)),
    hand:this.pressed.has('Space')||this.held('drift'),
    sprint:!!k('ShiftLeft','ShiftRight')||this.held('sprint')||(walk&&Math.hypot(this.stickX,this.stickY)>.82),
    touch:this.mobile,lookX:this.dx+6.3*(Number(this.pressed.has('KeyL'))-Number(this.pressed.has('KeyJ'))),lookY:this.dy,back:this.pressed.has('KeyX')||this.held('back'),tap:this.taps

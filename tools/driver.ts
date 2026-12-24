@@ -2,6 +2,7 @@
  * the same normalized analog/keyboard commands consumed by the client. */
 import {readFileSync} from 'node:fs'
 import {City} from '../src/city'
+import {Footpath} from '../src/footpath'
 import {Game} from '../src/game'
 import {defaults,type Progress} from '../src/state'
 import {neutral,type Frame} from '../src/controls'
@@ -9,10 +10,11 @@ import {type Point,dist,clamp,wrap,yawTo,lerp} from '../src/math'
 import {kit,sync,center,yeoksam,alley,posco,run} from '../src/content'
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'))
 export const city=new City(read('public/city/world.json'),read('public/city/cits.json'))
+const walkable=new Footpath(readFileSync('public/city/walk.bin'))
 const module=await WebAssembly.compile(readFileSync('public/drive.wasm'))
 export async function freshGame(overrides:Partial<Progress>={}){
  const instance=await WebAssembly.instantiate(module)
- return new Game(city,instance,{...defaults(),...overrides})
+ return new Game(city,instance,{...defaults(),...overrides},walkable)
 }
 export function walk(g:Game,p:Point,rad=.95){
  const f=neutral(),dd=dist(g.person,p)

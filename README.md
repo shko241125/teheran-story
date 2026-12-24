@@ -4,7 +4,7 @@
 
 ## 플레이
 
-스마트폰 또는 PC의 WebGL 2와 WebAssembly를 지원하는 최신 브라우저에서 실행한다. 키보드로는 아래와 같이 조작한다. 모바일에서는 왼쪽 스틱, 오른쪽 페달 또는 행동 버튼을 사용한다. 손가락으로 빈 곳을 밀면 시점이 돌아간다. 기기별 진행 상황은 현재 사이트의 브라우저 저장소에 남는다.
+스마트폰 또는 PC의 WebGL 2와 WebAssembly를 지원하는 최신 브라우저에서 실행한다. 키보드로는 아래와 같이 조작한다. 모바일에서는 왼쪽 스틱, 오른쪽 페달 또는 행동 버튼을 사용한다. 손가락으로 빈 곳을 밀면 시점이 돌아간다. 속도계를 누르면 경적이 울린다. 정차 목표에서 제동을 계속 누르면 일시 정지하고, 발을 떼었다가 다시 누르면 후진한다. 기기별 진행 상황은 현재 사이트의 브라우저 저장소에 남는다.
 
 | 동작 | 키보드 |
 | --- | --- |
@@ -18,9 +18,9 @@
 | 추격 경로 전환, 위치 복귀 | Q, R |
 | 스토리와 자유 주행 전환 | G |
 
-첫 목표는 삼성역 5번 출구다. 노란 마커 옆에서 시속 7km 이하로 감속해 하차하고 단말에 걸어가 모듈을 회수한다. 차량으로 돌아와 포스코사거리로 향한다. 골목에서는 연속된 두 모퉁이에서 시야를 끊고, 대로에서는 거리를 벌린다. 역삼역의 마지막 과제는 초록 구간에서 입력하는 타이밍 게임이다.
+첫 목표는 149m 앞에 있는 삼성역 5번 출구다. 노란 마커 옆에서 시속 7km 이하로 감속해 하차하고 단말에 걸어가 모듈을 회수한다. 차량으로 돌아와 포스코사거리로 향한다. 송신점 셋을 정확한 위치에서 시속 25~85km로 통과하면 추격에서 한 번 포착되어도 약 4초간 탈출 기회가 생긴다. 지나간 무전은 복구 본부에서 다시 읽을 수 있다. 골목에서는 연속된 두 모퉁이에서 시야를 끊고, 대로에서는 거리를 벌린다. 역삼역의 마지막 과제는 초록 구간에서 입력하는 타이밍 게임이다.
 
-자유 주행에서는 지도를 눌러 위치를 정하거나 차고에서 차량과 색상을 바꿀 수 있다. 동쪽 급송과 주차 의뢰, 기록 칩 수집에 도전할 수 있다. 모든 배지는 스토리를 다시 시작해도 유지된다.
+자유 주행에서는 지도를 눌러 위치를 정하거나 차고에서 차량과 색상을 바꿀 수 있다. 동쪽 급송과 주차 의뢰, 기록 칩 수집에 도전할 수 있다. 주차칸 25m 안에서는 미니맵이 주차 보조 화면으로 바뀐다. 급송 최고 주행은 최대 5분, 초당 6개 좌표로 로컬에 보관한다. 설정에서 민트색 잔상을 숨길 수 있다. 기록 칩 7개와 전력 복구를 모두 완료하면 배지 탭에 후일담이 열린다. 모든 배지는 스토리를 다시 시작해도 유지된다.
 
 ## 실행과 배포
 
@@ -51,8 +51,14 @@ npm run check:release
 npm run test:story
 npx tsx tools/check-city.ts
 npx tsx tools/lab.ts inspect
+npx tsx tools/onramp.ts prompt all
+npx tsx tools/transit.ts 420
+npx tsx tools/chase.ts
+npx tsx tools/collector.ts 0
 npx tsx tools/lab.ts park
-npx tsx tools/lab.ts sprint
+npx tsx tools/rush.ts 0,6 10
+PILOT=1 npx tsx tools/rush.ts 0,6 10
+PILOT=1 npx tsx tools/rush.ts 6,0,12,20 0
 npx tsx tools/lab.ts traffic 66
 npx tsx tools/lab.ts chaos 12
 node tools/measure.mjs
@@ -61,4 +67,6 @@ node tools/bench.mjs
 
 `test:story`는 입력값을 실시간으로 조정해 세 차종으로 대로와 골목을 각각 완주한다. 마우스 및 터치와 동일한 정규화 입력을 넘긴다. 차의 위치를 직접 바꾸지 않는다. `QA_DIR`에 이미 존재하는 출력 폴더를 지정하면 회차별 이동 경로와 결과 JSON을 저장할 수 있다. `bench.mjs`는 두 버전의 Rapier 기반 차량 제어 비용만 비교한다.
 
-물리 모듈을 수정할 때는 Rust stable 및 wasm32-unknown-unknown 표적을 설치한 뒤 `npm run sim:build`를 실행한다. `tools/actors/`와 `tools/vehicles/`의 Blender 스크립트는 인물, 차량 및 저해상도 모델 제작용이다. 도로와 높이 자료의 처리 방법은 `docs/`와 `tools/traffic/`에 있다. 배포 시 지도 표시와 저작권 고지 파일을 함께 유지한다.
+보행 경로는 건물과 길가 시설물을 포함한 도시 데이터를 완성한 후 `npx tsx tools/footgrid.ts`로 다시 계산한다. `tools/collector.ts`의 마지막 숫자는 차종 번호(0~2)다. `tools/chase.ts`는 출발 시간을 바꿔 추격 경로를 반복하고, `tools/transit.ts`는 순환버스의 정류장 오차와 문 열림, 차간 거리, 시설물 간섭을 기록한다.
+
+물리 모듈을 수정할 때는 Rust stable 및 wasm32-unknown-unknown 표적을 설치한 뒤 `npm run sim:build`를 실행한다. `tools/actors/`와 `tools/vehicles/`의 Blender 스크립트는 인물, 차량 및 저해상도 모델 제작용이다. 구체적인 회귀 검사 결과, 조건과 한계는 [검증 기록](docs/QA.md)에 정리했다. 도로와 높이 자료의 처리 방법은 `docs/`와 `tools/traffic/`에 있다. 배포 시 지도 표시와 저작권 고지 파일을 함께 유지한다.

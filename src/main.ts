@@ -1,4 +1,5 @@
 import './ui/shell.css'
+import {Footpath} from './footpath'
 import {City} from './city'
 import {compileDrive} from './drive'
 import {District} from './view/environment'
@@ -38,14 +39,14 @@ async function start(){
  const save=new Save()
  const fonts=Promise.all([document.fonts?.load('800 18px Pretendard'),document.fonts?.load('italic 800 55px Barlow')])
  const vehicles=loadFleet()
- const [data,traffic,ground,instance,state]=await Promise.all([
+ const [data,traffic,ground,instance,state,walk]=await Promise.all([
   get('/city/world.json').then(r=>r.json()),get('/city/cits.json').then(r=>r.json()),
-  get('/city/ground.bin').then(r=>r.arrayBuffer()),compileDrive(),save.read()])
+  get('/city/ground.bin').then(r=>r.arrayBuffer()),compileDrive(),save.read(),get('/city/walk.bin').then(r=>r.arrayBuffer())])
  progress('테헤란로 지형을 불러오는 중',38)
  const city=new City(data,traffic)
  const canvas=document.querySelector<HTMLCanvasElement>('#game')!
  const district=new District(canvas,city)
- const game=new Game(city,instance,state)
+ const game=new Game(city,instance,state,new Footpath(new Uint8Array(walk)))
  const controls=new Controls(document.querySelector<HTMLElement>('#ui')!)
  game.record=s=>save.write(s)
  district.detail(state.settings.quality)

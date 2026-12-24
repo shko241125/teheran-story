@@ -3,7 +3,7 @@
 © OpenStreetMap contributors · 서울특별시 · 서울교통공사 · 소상공인시장진흥공단
 해당 배포판의 /credits.html 문서에 원자료 링크, 가공 내역 및 별도 조건을 수록했습니다.
 
-world.json, ground.bin, light.webp의 가공 데이터베이스
+world.json, ground.bin, light.webp, walk.bin의 가공 데이터베이스
 Open Data Commons Open Database License 1.0
 https://opendatacommons.org/licenses/odbl/1-0/
 https://www.openstreetmap.org/copyright
@@ -68,3 +68,13 @@ sources의 원자료 정보, policy의 저작권 정책, changes의 변경 내�
 junctions에는 접근로 approaches, 차로 lanes와 연결 관계 connections가 있습니다.
 valid가 거짓인 연결은 실제로 이어진다고 가정하면 안 됩니다. 정지선은 근사치이며
 신호의 위상과 주기는 게임 시뮬레이션에서 따로 정합니다.
+6. walk.bin
+
+건물·시설물과 플레이 경계, 도로, 횡단보도 위치를 반영한 게임용 0.5m 간격의 보행 경로 탐색 자료입니다.
+파일 첫 4바이트는 TBF1입니다. 모든 숫자는 리틀 엔디언입니다.
+4·6번 바이트부터 열 수와 행 수(uint16), 8·10번부터 왼쪽 위 원점의 x·z 좌표(int16, m),
+12번부터 1m당 표본 수(uint16)를 읽습니다. 14·15번은 예약 영역입니다.
+16번부터 각 1바이트는 상위 2비트에 구역 코드, 하위 6비트에 반복 횟수에서 1을 뺀 값이 들어 있습니다.
+행 우선, x 증가 순서입니다. 코드 0은 통행 불가, 1은 일반 통행과 횡단보도, 2는 기타 도로,
+3은 간선도로 차도입니다. 횡단보도는 cits.json 정지선을 참고해 게임 화면과 맞췄습니다.
+차량 위치 및 임시 장애물은 실행 중에만 계산합니다.

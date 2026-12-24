@@ -1,0 +1,106 @@
+import type {Game} from './game'
+import type {Objective} from './content'
+import {kit,posco,center,yeoksam,alley} from './content'
+import {clamp,dist} from './math'
+
+/** Measured deceleration (m/s²) on flat asphalt at 60 Hz, from 36–162 km/h.
+ * Include continued throttle during a short human response interval. This
+ * predicts a useful action window without modifying the vehicle's speed. */
+const braking=[9.57,10.17,8.45]
+const acceleration=[4.9,6.3,3.45]
+const maximum=[40,49,32]
+export function brakingRange(kind:number,speed:number,pitch:number,pedal:number,exit=0,delay=.385){
+ const grade=clamp(Math.sin(pitch)*9.81,-1.8,1.8)
+ const rolling=acceleration[kind]*pedal*clamp(1-(speed/maximum[kind])**2,0,1)-grade
+ const v1=Math.max(0,speed+rolling*delay)
+ const coast=(speed+v1)*.5*delay
+ return coast+Math.max(0,(v1*v1-exit*exit)/(2*(braking[kind]+grade)))
+}
+
+export type Approach={
+ point:Objective
+ distance:number
+ /** Path distance ahead of the front seat, before the turn-in point. */
+ ahead:number
+ brake:boolean
+ pressing:boolean
+ turn:'left'|'right'|''
+ past:boolean
+ range:number
+}
+// All four turns are the right/left prompt seen *from the incoming road*.
+const turns=['right','left','left','right'] as const
+const incoming=[[-1,0],[0,-1],[-1,0],[0,1]]
+export function approach(g:Game):Approach|null{
+ if(g.move||g.fixing||g.walking||!g.driveStarted||g.page)return null
+ const s=g.state,k=s.stage,c=g.car
+ let point:Objective|undefined,turn:Approach['turn']=''
+ let n=g.away
+ // The next route segment can appear early on the map. Keep the
+ // foreground cue for this turn until the driver actually steers.
+ if(n&&dist(c,alley[n-1])<14){
+  const [vx,vz]=incoming[n-1]
+  if(-Math.sin(c.yaw)*vx-Math.cos(c.yaw)*vz>.6)n--
+ }
+ const corner=s.choice==='side'&&(k===6||k===7&&s.routeWin==='corner'&&(c.z< -31||n<g.away))&&n<alley.length
+ if(g.story){
+  if(corner){point=alley[n];turn=turns[n]}
+  else if(k<2)point=kit
+  else if(k===3||k===4)point=posco
+  else if(k===7)point=center
+  else if(k===8)point=yeoksam
+ }else if(g.challenge==='chips'||g.marker)point=g.target||undefined
+ if(!point)return null
+ const distance=dist(c,point)
+ if(distance>202)return null
+ const dx=point.x-c.x,dz=point.z-c.z
+ const axis=turn?incoming[n]:g.story?[-1,0]:[-Math.sin(c.yaw),-Math.cos(c.yaw)]
+ const along=dx*axis[0]+dz*axis[1]
+ const side=Math.abs(dx*axis[1]-dz*axis[0])
+ const past=along<-(turn?9:11)
+ if(side>(turn?17:g.story?32:48)||distance>74&&past)return null
+ const v=Math.max(0,c.speed)
+ const pitch=g.city.grade(c.x,c.z,c.yaw).pitch
+ const range=brakingRange(c.kind,v,pitch,c.snap[15],turn?5.8:0)
+ const ahead=along-(turn?6.2:g.story?1:1.5)
+ const facing=-Math.sin(c.yaw)*axis[0]-Math.cos(c.yaw)*axis[1]
+ const brake=!past&&ahead<=range&&facing>.53&&v>(turn?6.5:1.85)
+ const pressing=c.snap[27]===1&&v>1
+ return {point,distance,ahead,brake,turn,pressing,past,range}
+}
+
+import {VEHICLES} from './transit'
+import type {TrafficCar} from './traffic'
+
+export type FollowingAlert={car:TrafficCar;gap:number;threshold:number;braking:boolean}
+/** Anticipate the bumper-to-bumper closing distance along the car's
+ * heading. Ignore faster traffic, adjacent lanes and crossing traffic.
+ * This function only informs the HUD. The driver always operates the brakes. */
+export function followingAlert(g:Game):FollowingAlert|null{
+ const a=g.car
+ if(g.walking||g.move||g.fixing||g.page||a.speed<5.7||g.behind||Math.abs(g.camLook)>.42)return null
+ const si=-Math.sin(a.yaw),co=-Math.cos(a.yaw)
+ const pitch=g.city.grade(a.x,a.z,a.yaw).pitch
+ const accel=braking[a.kind]+clamp(9.81*Math.sin(pitch),-1.8,1.8)
+ const hero=VEHICLES[a.kind]
+ let nearest:FollowingAlert|null=null
+ for(const v of g.traffic.all){
+  const dx=v.x-a.x,dz=v.z-a.z
+  if(Math.abs(dx)>114||Math.abs(dz)>114)continue
+  const along=dx*si+dz*co
+  if(along<=0||along>114||Math.cos(a.yaw-v.yaw)<.88)continue
+  const shape=VEHICLES[v.kind]
+  const lateral=Math.abs(dx*co-dz*si)
+  if(lateral>(hero.w+shape.w)*.5-.11)continue
+  const gap=along-(hero.l+shape.l)*.5
+  if(gap<-.12||nearest&&nearest.gap<=gap)continue
+  const delta=a.speed-v.speed
+  if(delta<3.8)continue
+  const lead=v.stop?Math.max(0,v.speed-4):v.speed
+  const closing=a.speed-lead
+  const threshold=Math.min(105,closing*.54+closing*closing/(2*accel)+3)
+  if(gap>threshold)continue
+  nearest={car:v,gap:Math.max(0,gap),threshold,braking:a.snap[27]===1}
+ }
+ return nearest
+}

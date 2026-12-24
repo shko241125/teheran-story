@@ -277,3 +277,23 @@ input[type=range]{width:clamp(100px,17vw,187px);height:37px;margin:0;accent-colo
  .result>svg{display:none}
 }
 @media(prefers-reduced-motion:reduce){button,.car-image img{transition:none!important}}
+.logbook{margin:30px 3px 6px}
+.logbook h3{display:flex;align-items:center;gap:12px}
+.logbook h3 svg,.logbook strong{color:var(--mint)}
+.logbook ol{list-style:none;padding:0;margin:18px 0}
+.logbook li{display:grid;grid-template-columns:90px 1fr;align-items:baseline;gap:16px;padding:13px 8px;border-bottom:1px solid var(--stroke)}
+.logbook strong{font-size:15px}
+#menu .coda p{margin-top:10px}
+@media(max-width:580px){
+ .logbook li{display:block}
+ #menu .logbook p{margin-top:4px}
+ .logbook strong{font-size:14px}
+}
+.splits{margin-top:18px}
+#menu .splits p{margin-top:7px}
+.splits ol{list-style:none;padding:0;margin:20px 0 0}
+.splits li{padding:12px 0;display:grid;align-items:center;grid-template-columns:36px 1fr 94px 104px;border-top:1px solid var(--stroke);font-variant-numeric:tabular-nums}
+.splits li span,.splits li b{text-align:right}
+.splits li span{color:var(--sub)}
+.splits li b{color:var(--mint)}
+@media(max-width:550px){.splits li{font-size:13.4px;grid-template-columns:27px 1fr 63px 68px}}

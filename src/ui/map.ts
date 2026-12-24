@@ -40,6 +40,7 @@ function diamond(c:Ctx,x:number,y:number,r:number,color=acid){
  path(c,[x-r,y,x,y-r,x+r,y,x,y+r],color,ink,1.6)
  disk(c,x,y,r*.31,ink)
 }
+import {SCAN_HALF_ANGLE} from '../pursuit'
 export class Atlas{
  sheet=document.createElement('canvas')
  constructor(readonly city:City){
@@ -103,6 +104,8 @@ export class Atlas{
     label(c,'2',u,v+.3,size*1.47,milk,900,'center')
    }
   }
+  const ghost=g.ghost
+  if(ghost)dot(ghost,aqua,5.2)
   if(g.walking)dot(g.car,milk,4.2)
   for(const car of g.parked)dot(car,'#81baff',3.5)
   for(let i=0;i<chips.length;i++)if(!g.state.collected.includes(i))dot(chips[i],aqua,3.2)
@@ -110,7 +113,8 @@ export class Atlas{
    const q=g.chase,[u,v]=point(q)
    const rr=Math.min(68*scale,51)
    c.save();c.translate(u,v);c.rotate(rotation-q.sensorYaw)
-   path(c,[0,0,-.55*rr,-rr,.55*rr,-rr],'#ff4f434d')
+   const width=Math.tan(SCAN_HALF_ANGLE)*rr
+   path(c,[0,0,-width,-rr,width,-rr],'#ff4f434d')
    c.restore();disk(c,u,v,5.5,coral,'#ffe1b6',1.2)
   }
   const t=g.target

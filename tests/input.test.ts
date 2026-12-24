@@ -57,3 +57,12 @@ test('keyboard holds and single press actions survive a fixed-step render loop',
  input.clear();assert.equal(input.read(false).brake,0)
 })
 
+test('pressing S while W remains down commands the brake instead of coasting',()=>{
+ const {input,key}=setup()
+ key('down','KeyW');key('down','KeyS')
+ assert.equal(input.read(false).brake,1)
+ assert.equal(input.read(true).brake,0)
+ key('up','KeyW')
+ const held=input.read(false)
+ assert.equal(held.brake,0);assert.equal(held.throttle,-1)
+})

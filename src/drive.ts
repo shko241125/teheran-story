@@ -1,5 +1,5 @@
 import type {City} from './city'
-import type {Pose} from './math'
+import {clamp,type Pose} from './math'
 export const CARS=[
  {id:'hatch',name:'온새 EV',color:'#ffac16',type:'전기 해치백',w:1.77,l:4.08,h:1.5,r:.325,seat:[-.39,.505,-.07]},
  {id:'sport',name:'선율 GT',color:'#1362c5',type:'스포츠 세단',w:1.88,l:4.78,h:1.43,r:.35,seat:[-.41,.465,-.045]},
@@ -46,7 +46,16 @@ export class Drive {
  step(pedal:number,turn:number,brake=0,hand=false,grip=1,boost=0,assist=false){
   return this.update(this.api.drive(pedal,turn,brake,+hand,grip,boost,+assist))
  }
- bump(x:number,z:number,spin=0){this.api.deflect(x,z,spin)}
+ bump(x:number,z:number,spin=0,dx=0,dz=0){this.api.deflect(x,z,spin,dx,dz)}
+ /** Contact with a vehicle on a guided lane. Remove just the closing
+  * component. Tangential tyre motion, wheel phase and suspension persist. */
+ separate(nx:number,nz:number,gap:number,relative:number){
+  const impulse=clamp(-relative*(relative< -5?1.064:1.008),0,68)
+  const correction=clamp(gap+.008,0,1.12)
+  const spin=clamp((nx*Math.cos(this.yaw)-nz*Math.sin(this.yaw))*impulse*.021,-.38,.38)
+  this.bump(nx*impulse,nz*impulse,spin,nx*correction,nz*correction)
+  return impulse
+ }
  get x(){return this.snap[0]}
  get y(){return this.snap[1]}
  get z(){return this.snap[2]}
