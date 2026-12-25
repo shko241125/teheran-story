@@ -69,6 +69,12 @@ export function signalPanel(c:Ctx,g:Game,b:Box,hit:Hit){
  const bottom=base-foot
  let cap=bottom-31
  const quit=e.returnToCard?'엽서로':'낮으로'
+ if(stage!=='intro'&&stage!=='done'){
+  const width=Math.min(hdw,touch?100:128),y=top+hd+8
+  round(c,left,y,width,43,14,fill,edge)
+  label(c,(touch?'':'F  ')+quit,left+width/2,y+21.5,m?14:16,milk,770,'center',width-12)
+  hit(left+width/2,y+21.5,width,43,'enter')
+ }
  if(stage==='intro'){
   const t=tiny?52:83
   round(c,l,bottom-t-10,wide,t,16,fill,edge)

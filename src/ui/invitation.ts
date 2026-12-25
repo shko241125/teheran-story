@@ -29,7 +29,9 @@ export function saveInvitation(director:Director){
   const idx=signal.choice,h=v?340:193
   round(c,22,-(v?118:84),v?364:245,v?84:57,8,'#10242ee8')
   disk(c,v?62:49,v?-76:-55,v?18:12,'#6de4c8')
-  label(c,'06:17   /   역삼역',v?96:74,v?-76:-55,v?34:23,'#fffaf1',815)
+  const time=g.clockMinutes
+  const stamp=[Math.floor(time/60),time%60].map(n=>String(n).padStart(2,'0')).join(':')
+  label(c,stamp+'   /   역삼역',v?96:74,v?-76:-55,v?34:23,'#fffaf1',815)
   label(c,'테헤란로 블랙아웃     /     우리만의 신호',0,v?61:39,v?35:22,rust,786)
   label(c,['“내일도 같은 자리요.”','“소금빵은 제가 살게요.”','“내일은 세 잔 어때요?”'][idx],0,v?150:93,v?65:48,night,875,'left',793)
   c.save()
