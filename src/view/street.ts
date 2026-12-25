@@ -178,7 +178,7 @@ export class Street {
    flag.face(p,0,2.17,.096,.99,1.48,white,this.signs.uv(small?142:141))
    flag.box(det,0,3.1,0,1.12,.2,.22,0x459a7b)
    // Independent advertising lightbox visible to oncoming traffic.
-   const billboard=frame(...f.pt(w*.42,0,0),a-Math.PI/2)
+   const billboard=frame(...f.pt(w*.42,0,small?0:-.506),a-Math.PI/2)
    billboard.box(d,0,1.31,0,1.74,2.44,.191,dark)
    billboard.face(p,0,1.31,.102,1.61,2.31,white,this.signs.uv(small?142:141))
   }

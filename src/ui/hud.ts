@@ -8,6 +8,7 @@ import type {Director} from '../view/director'
 import type {TouchKey,Controls} from '../controls'
 import {busAhead,followingAlert,signalAhead,type FollowingAlert} from '../advice'
 import {parkingCamera} from './parking'
+import {fare} from './fare'
 import {Atlas} from './map'
 import {cockpitActive} from '../view/pilot'
 import {type Ctx,type Icon,glass,edge,panel,ink,acid,aqua,coral,milk,dim,path,round,disk,shade,linear,label,measure,glyph,lengthLabel,decimal,seconds} from './paint'
@@ -129,7 +130,7 @@ export class HUD {
    const a=this.hits[i]
    if(Math.abs(x-a.x)<a.w*.5 && Math.abs(y-a.y)<a.h*.5)return a.key
   }
-  if(this.touch&&x<this.w*.39&&y>this.h*.54)return 'stick'
+  if(this.touch&&!this.g.ride.active&&x<this.w*.39&&y>this.h*.54)return 'stick'
   return 'orbit'
  }
  private button(x:number,y:number,r:number,icon:Icon,key:TouchKey,tint=milk,fill=glass){
@@ -724,6 +725,11 @@ export class HUD {
   c.fillRect(0,h-k,w,k)
   c.fillStyle=linear(c,0,0,0,this.h*.21,'#07182b45','#07182b00')
   c.fillRect(0,0,w,h*.21)
+  if(g.ride.active){
+   this.utility()
+   fare(c,g.ride,{left:this.edge,right:this.end,top:this.top,base:this.base,small:m,touch:this.touch},this.area.bind(this))
+   return
+  }
   if(g.listening){
    this.utility();this.alerts();this.subtitle()
    if(this.touch)this.buttons()

@@ -100,3 +100,37 @@ test('fitted 48 mm shoulder and lap straps move to the correct seat, retain thei
   assert(!b.visible)
  }
 })
+
+test('the left wrist reaches each reader on a banked bus without changing the source gait',async()=>{
+ const rig=await readRig('isol','Walk',false)
+ const person={skin:rig.scene} as ActorView
+ const mixer=new T.AnimationMixer(person.skin)
+ mixer.clipAction(rig.animations[0]).play()
+ const grip=new DriverGrip(person)
+ const bus=new T.Group(),root=new T.Group()
+ bus.position.set(1211.67,34,-21.1)
+ bus.rotation.set(.087,1.574,.064,'YXZ')
+ bus.add(root);root.add(person.skin)
+ const wrist=person.skin.getObjectByName('HandL')!
+ const finger=person.skin.getObjectByName('DigitsL')!
+ const right=person.skin.getObjectByName('HandR')!
+ const vec=(n:T.Object3D)=>bus.worldToLocal(n.getWorldPosition(new T.Vector3()))
+ for(const entering of [true,false]){
+  const s=entering?1:-1,q=entering?1.527:4.63
+  const target=new T.Vector3(.912+s*.146,1.437,q-5.47)
+  root.position.set(entering?1.148:.718,.377,entering?-4.48:-.218)
+  root.rotation.y=s*Math.PI/2
+  for(let j=0;j<60;j++){
+   mixer.update(1/60)
+   bus.updateMatrixWorld()
+   const base=vec(wrist),untouched=vec(right)
+   grip.tapReader(root,bus,entering,1)
+   const actual=vec(wrist),delta=vec(finger).sub(actual).normalize()
+   assert(actual.distanceTo(target)<.003,actual.distanceTo(target).toString())
+   assert(delta.y>.985)
+   assert(vec(right).distanceTo(untouched)<1.e-7)
+   grip.restore()
+   assert(vec(wrist).distanceTo(base)<1.e-6)
+  }
+ }
+})

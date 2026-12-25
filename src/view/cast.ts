@@ -9,6 +9,7 @@ import {CityCars,isCab} from './citycars'
 import {Ghost} from './ghost'
 import {carShade} from './occlusion'
 import {BusView} from './bus'
+import {CoachView,prepareInterior,interiorReady} from './passenger'
 import {DriverGrip} from './grip'
 import {Seatbelt} from './restraint'
 import {cockpitActive} from './pilot'
@@ -105,6 +106,7 @@ export class Cast {
  private seat=-1
  private lastCar=-1
  private castsDriver=true
+ private coach?:CoachView
  constructor(private district:District,private game:Game){
   const scene=this.ensemble
   district.scene.add(scene)
@@ -129,6 +131,13 @@ export class Cast {
   if(this.lastCar!==k){
    this.cars.forEach((v,i)=>v.root.visible=i===k);this.lastCar=k
   }
+  if(g.ride.active){
+   hero.root.visible=false
+   const r=g.ride
+   r.cabinReady=interiorReady()
+   const fallback=!r.cabinReady&&(r.phase==='enter'&&r.elapsed>.954||r.phase==='alight'&&r.elapsed<3.11)
+   p.root.visible=!r.seated&&!fallback
+  }
   const castDriver=g.walking||!!g.move||cockpitActive(g)
   if(castDriver!==this.castsDriver){
    this.castsDriver=castDriver
@@ -140,19 +149,36 @@ export class Cast {
   this.bulbs[k].tick(g)
   hero.color(g.state.settings.paints[k]);hero.drive(g.car,g.city,g.door,g.doorSide)
   if(g.walking||g.move){
-   if(this.seat!==-2){
+   const r=g.ride,b=r.bus
+   const wasSeated=this.seat!==-2
+   if(wasSeated){
     this.ensemble.add(p.root);this.seat=-2
    }
-   p.root.position.set(g.person.x,g.city.surface(g.person.x,g.person.z)+.014,g.person.z)
-   p.root.rotation.set(0,g.person.yaw,0)
-   if(g.move){
+   const sit=r.settling
+   if(b&&r.riding){
+    const grade=g.city.grade(b.x,b.z,b.yaw)
+    const x=g.person.x-b.x,z=g.person.z-b.z,cs=Math.cos(b.yaw),sn=Math.sin(b.yaw)
+    p.root.rotation.set(grade.pitch,b.yaw,grade.roll,'YXZ')
+    p.root.position.set(cs*x-sn*z,r.height,sn*x+cs*z).applyQuaternion(p.root.quaternion)
+    p.root.position.x+=b.x;p.root.position.z+=b.z;p.root.position.y+=g.city.height(b.x,b.z)+.009
+    p.root.rotateY(g.person.yaw-b.yaw)
+   }else{
+    p.root.position.set(g.person.x,g.city.surface(g.person.x,g.person.z)+.014,g.person.z)
+    p.root.rotation.set(0,g.person.yaw,0)
+   }
+   if(sit!==null){
+    p.play('Settle',0,0)
+    const action=p.actions.get('Settle')
+    if(action)action.time=sit
+   }else if(g.move){
     const name=g.move.enter?'Enter':'Exit'
     p.play(name,1,.09)
     const a=p.actions.get(name)
     if(a)a.time=clamp(g.move.elapsed-dt,0,1.198)
    }else if(g.fixing||g.state.stage===9)p.play('Repair')
    else if(g.footSpeed>.27)p.play(g.footSpeed>3.14?'Run':'Walk',clamp(g.footSpeed/(g.footSpeed>3.14?4.8:1.44),.65,1.5))
-   else p.play('Idle')
+   else p.play('Idle',1,wasSeated||r.phase==='wait'?.0:.19)
+   p.shadow.visible=!r.riding
   }else if(this.seat!==k){
    p.setDriver(hero);this.seat=k
   }
@@ -208,6 +234,16 @@ export class Cast {
   const g=this.game
   this.setPlayer(dt);this.passenger(dt);this.parked();this.ghost.update(g)
   this.hunter.follow(g,dt)
+  if(g.ride.active||g.nearPlatform)prepareInterior()
+  if(g.ride.active&&interiorReady()&&!this.coach){
+   this.coach=new CoachView()
+   this.ensemble.add(this.coach.root)
+   this.district.lighting.bind(this.coach.root)
+  }
+  if(this.coach){
+   this.coach.update(g,dt)
+   this.grip.tapReader(this.person.root,this.coach.root,g.ride.phase==='enter',g.ride.reach)
+  }
   const range=[120,185,238][this.district.quality]
   const cam=this.district.camera,forward=cam.getWorldDirection(this.forward)
   this.vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
@@ -230,7 +266,8 @@ export class Cast {
    }
    const mat=groundRotation(g.city,v)
    const lod=inMirror?18:[32,50,73][this.district.quality]
-   if(v.transit&&d<lod*lod&&nearBuses<this.buses.length)this.buses[nearBuses++].pose(g.city,v)
+   if(v===g.ride.bus&&this.coach?.root.visible){ /* the passenger vehicle is already posed */ }
+   else if(v.transit&&d<lod*lod&&nearBuses<this.buses.length)this.buses[nearBuses++].pose(g.city,v)
    else if(v.transit||!this.commute.insert(mat,v,d,inMirror?13:[17,32,46][this.district.quality],g.time))
     this.streams[v.kind].insert(mat,isCab(v)?0xff8832:v.tint)
    if(d<102*102){
@@ -248,6 +285,7 @@ export class Cast {
   for(const v of near){
    const k=v.type,d=dist(g.player,v)
    if(g.waiting&&dist(v,g.passenger)<1.64)continue
+   if(g.ride.active&&Math.min(dist(v,g.ride.platform),dist(v,g.ride.platform.exit))<1.23)continue
    if(d>98||n[k]>=this.crowd[k].length||this.district.quality===0&&n[k]>2)continue
    if(d>9&&(v.x-cam.position.x)*forward.x+(v.z-cam.position.z)*forward.z<0)continue
    const obj=this.crowd[k][n[k]++],p=obj.person

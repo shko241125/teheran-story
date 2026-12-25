@@ -17,6 +17,7 @@
 | 왼쪽·오른쪽 방향지시등, 비상등 | 쉼표, 마침표, 빗금 |
 | 지도, 일시정지 | M, P 또는 Esc |
 | 추격 경로 전환, 위치 복귀 | Q, R |
+| 217번 대기·하차벨, 빠르게, 차내 카메라, 탑승 종료 | E, Q, C, R |
 | 스토리와 자유 주행 전환 | G |
 | 옥상 카메라 조준과 확대 | 방향키 또는 WASD, 휠 또는 +와 − |
 | 촬영, 처음 구도, 자유 촬영 추천 구도 | E 또는 Space, C, Q |
@@ -41,6 +42,14 @@
 4. 센터필드에 차를 세우고 07호가 도착하면 걸어서 전원을 연결한다. 배지 ‘두 대의 전원’과 이음 V의 특수 사양 ‘회수반 12호’가 열린다. 모의 추격에서는 반송 기록을 따로 잰다. 후속 동행은 본편에서만 할 수 있다.
 
 차고에서 ‘3D로 보기’를 연다. F로 한이솔을 태우거나 내리고 C로 외관과 실내를 오간다. 이솔이 타고 있으면 조수석에서 운전석을 볼 수 있다. 왼쪽·오른쪽 방향키로 운전대와 앞바퀴를 돌리고 위쪽 방향키로 정렬한다. 터치로는 ‘이솔 탑승’과 화살표를 누른다.
+
+### 217번 버스 타기
+
+1. 자유 주행에서 ‘217번 버스’를 열고 노선표에 있는 정류장을 누른다. 도보로 접근하면 앞문 승강장에서 E로 탈 수 있다. 서울시 정류소 자료를 바탕으로 만든 양방향 노선이다. 한쪽에 8개 정류장이 있고 종점에서는 내리기만 한다.
+2. 승강장에서 기다리면 차도에 다니는 217번이 도착해 문을 연다. 이솔이 승차 카드를 찍고 창가에 앉는다. 대기 중 E는 취소, Q는 시간 배율을 전환한다.
+3. C로 창가, 차내, 앞자리, 버스 뒤 시점을 바꾼다. 화면을 밀거나 방향키로 둘러본다. 앉은 뒤 Q를 누르면 교통이 빨리 흐른다. 정류장이 가까워지면 원래 속도로 돌아온다.
+4. 화면 왼쪽 위에 내릴 정류장이 보이면 E 또는 하차벨을 누른다. 종점에서는 자동으로 내린다. R로 중단하면 최근 정류장으로 돌아간다. 노란 표시에 있는 차량까지 걸어가 F로 운전을 이어갈 수 있다.
+5. 처음 내리면 ‘창가 자리’ 배지를 받는다. 양방향에서 두 곳씩 다른 정류장에 내리면 ‘첫차부터 종점까지’가 열린다. 탑승 중 저장하면 차량 위치와 하차 예약, 승하차 동작의 진행 시점이 함께 남는다.
 
 ### 세 장의 서울
 
@@ -81,6 +90,10 @@ npx tsx tools/check-city.ts
 npx tsx tools/lab.ts inspect
 npx tsx tools/onramp.ts prompt all
 npx tsx tools/transit.ts 420
+npx tsx tools/rider.ts all 0,10 1 0
+npx tsx tools/rider.ts 1,4,9,12 10 1 0 wait,enter,travel,trip,request,alight
+LATE=1 npx tsx tools/rider.ts all 10 1 8
+npx tsx tools/rider.ts rejoin
 npx tsx tools/chase.ts
 npx tsx tools/reply-driver.ts copy,retry 0,3,6,11,20 16.75,18 .55
 npx tsx tools/convoy.ts careful 0,3,6,11,20
@@ -101,7 +114,9 @@ node tools/bench.mjs
 
 `test:story`는 입력값을 실시간으로 조정해 세 차종으로 대로와 골목을 각각 완주한다. 마우스 및 터치와 동일한 정규화 입력을 넘긴다. 차의 위치를 직접 바꾸지 않는다. `QA_DIR`에 이미 존재하는 출력 폴더를 지정하면 회차별 이동 경로와 결과 JSON을 저장할 수 있다. `relay-story.ts`는 세 차종으로 반송, 07호와의 공동 복구, 민서의 녹음, 최종 동기화까지 진행한다. walk와 convoy는 도중에 저장하고 새 WASM 인스턴스로 불러와 진행한다. `bench.mjs`는 두 버전의 Rapier 기반 차량 제어 비용만 비교한다.
 
-보행 경로는 건물과 길가 시설물을 포함한 도시 데이터를 완성한 후 `npx tsx tools/footgrid.ts`로 다시 계산한다. `tools/collector.ts`의 인자는 차종 번호(0~2)와 출발 지연 시간(초)이다. PILOT=1은 신호등과 앞차 간격에 따라 감속한다. `tools/chase.ts`는 출발 시간을 바꿔 추격 경로를 반복하고, `tools/transit.ts`는 순환버스의 정류장 오차와 문 열림, 차간 거리, 시설물 간섭을 기록한다.
+길가 시설물을 배치한 뒤 `npx tsx tools/doorways.ts`로 217번 뒷문 근처의 통로를 확보한다. 보행 경로는 그 후 `npx tsx tools/footgrid.ts`로 다시 계산한다. `tools/collector.ts`의 인자는 차종 번호(0~2)와 출발 지연 시간(초)이다. PILOT=1은 신호등과 앞차 간격에 따라 감속한다. `tools/chase.ts`는 출발 시간을 바꿔 추격 경로를 반복하고, `tools/transit.ts`는 순환버스의 정류장 오차와 문 열림, 차간 거리, 시설물 간섭을 기록한다.
+
+217번의 운행용 고해상도와 저해상도, 승객용 버전은 `tools/vehicles/build_bus.py`로 만든다. 승객용만 다시 만들려면 `--cabin-only`를 붙인다. `tools/vehicles/pack_bus.mjs`로 압축하고 모형의 표시 노드와 유리, 독립되는 문과 바퀴를 다시 확인한다. `tools/actors/check_actors.py`는 이솔의 발바닥과 착석 동작의 양 끝을 수치로 비교한다.
 
 운전대와 거울, 운전석 기준점 등은 `tools/vehicles/build_vehicles.py`에서 만든다. 배포용 패킹에는 `tools/vehicles/pack_vehicles.mjs`와 `tools/vehicles/traffic-detail.mjs`를 쓴다. `src/view/grip.ts`에서 어깨, 팔꿈치와 손목을 조향각에 맞춰 움직인다. 블렌더 출력 폴더에 `npx tsx tools/vehicles/belt.ts 출력폴더/seatbelt.json`으로 안전벨트 좌표를 쓴 다음 `studio.py`의 `--driver`에 이솔의 원본 GLB를 넘기면 갤러리의 탑승 장면을 다시 렌더링할 수 있다. 패킹한 뒤 `python tools/vehicles/audit_geometry.py 출력폴더 public/models`로 형상과 방향을 검사한다. 한글을 추가한 뒤에는 Python의 `fonttools[woff]`를 설치하고 `python tools/typeface.py`로 가변 서체의 글리프 목록을 갱신할 수 있다.
 

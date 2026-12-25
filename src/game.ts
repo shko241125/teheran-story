@@ -4,6 +4,7 @@ import type {Footpath} from './footpath'
 import {Trial,playback} from './trial'
 import {parkingPosition,HOLD_SECONDS} from './parking'
 import {approach} from './advice'
+import {Ride,perSide,bound} from './ride'
 import {Escort} from './escort'
 import {Indicators,blindSpots,LEFT,RIGHT} from './motoring'
 import {City,laneOffset,station} from './city'
@@ -20,7 +21,7 @@ import {chapters,kit,sync,posco,seolleung,alley,center,yeoksam,chips,pullovers,p
 
 export const DT=1/60
 export type Notice={head:string;body:string;time:number;good:boolean}
-export type Effect='crosswalk'|'tire'|'impact'|'door'|'horn'|'foot'|'relay'|'radio'|'sensor'|'breaker'|'air'|'latch'
+export type Effect='crosswalk'|'tire'|'impact'|'door'|'horn'|'foot'|'relay'|'radio'|'sensor'|'breaker'|'air'|'latch'|'passcard'|'busbell'
 export interface Vehicle extends Pose {kind:number}
 export type Challenge='sprint'|'park'|'chips'|'drill'|'survey'|''
 type Transfer={from:Point;to:Point;enter:boolean;elapsed:number}
@@ -29,6 +30,7 @@ export class Game {
  readonly car:Drive
  readonly traffic:Traffic
  readonly people:FootTraffic
+ readonly ride:Ride
  readonly passenger:Point
  responding=0
  readonly chase=new Pursuit()
@@ -147,6 +149,7 @@ export class Game {
   this.nav=new Navigation(city)
   this.passenger=rendezvous(city)
   this.traffic=new Traffic(city);this.people=new FootTraffic(city)
+  this.ride=new Ride(city,this.traffic)
   this.parked=parks.map(p=>({x:p.x+p.side*8.6,z:p.z,yaw:p.yaw,kind:p.kind}))
   this.traffic.onBusDoor=(p,open)=>{
    const d=dist(p,this.player)
@@ -179,6 +182,11 @@ export class Game {
    }else if(state.destination&&extent(state.destination.x,state.destination.z)<300){
     this.marker={...state.destination,name:station(state.destination.x)+' 부근'}
    }
+  }
+  if(!this.story&&!this.challenge&&state.ticket&&this.ride.restore(this,state.ticket)){
+   this.driveStarted=true
+   this.marker=null
+   this.secureBays()
   }
   this.oldPlayer=this.player
   this.updateRoute()
@@ -243,6 +251,7 @@ export class Game {
   return this.marker
  }
  get target():Objective|null{
+  if(this.ride.active)return null
   if(!this.story)return this.challengeObjective
   if(this.walking&&(this.state.stage>=2&&this.state.stage<=6||this.state.stage===8&&dist(this.person,yeoksam)>80) && !this.fixing)return {...this.carPose(),name:'내 차'}
   switch(this.state.stage){
@@ -259,12 +268,14 @@ export class Game {
   }
  }
  get taskName(){
+  if(this.ride.active)return '217번 · '+bound(this.ride.platform)
   if(this.story)return this.chapter.title
   if(this.challenge==='survey')return '세 장의 서울'
   if(this.training)return names[routeIndex(this.escapeChoice)]
   return this.challenge==='sprint'?'동쪽 급송':this.challenge==='park'?'주차 의뢰':this.challenge==='chips'?'숨은 주파수':'자유 주행'
  }
  get instructions(){
+  if(this.ride.active)return this.ride.phase==='wait'?'승강장 대기 중':this.ride.target!.short+' · '+(this.ride.request>=0?'하차 예정':'하차벨로 정류장 선택')
   if(this.challenge==='survey'){
    if(this.walking&&this.target?.name==='내 차')return '차량으로 돌아가 다음 역으로 이동'
    const next=lookouts[this.nextLookout]
@@ -347,13 +358,18 @@ export class Game {
  get canTalk(){
   return this.waiting&&this.state.stage===8&&!this.sampled&&this.walking&&dist(this.person,this.passenger)<3.23
  }
+ get nearPlatform(){
+  return this.walking&&!this.ride.active&&!this.story&&!this.challenge&&!this.move&&!this.fixing?this.ride.nearby(this.person):undefined
+ }
  get prompt(){
-  if(this.move||this.fixing||this.page)return null
+  if(this.move||this.fixing||this.page||this.ride.active)return null
   const t=this.target
   if(this.story&&this.state.stage===9)return {key:'E',msg:'동기화'}
   if(this.canTalk)return {key:'E',msg:'민서의 녹음 받기'}
   if(this.canSurvey)return {key:'E',msg:'옥상 카메라 연결'}
   if(this.walking&&this.nearChip>=0)return {key:'E',msg:'기록 칩 회수'}
+  const stop=this.nearPlatform
+  if(stop)return {key:'E',msg:'217번 · '+bound(stop)+' 탑승'}
   if(t&&this.story&&t.action&&this.canUse(t))return {key:'E',msg:this.escort.status==='ready'?'07호와 공동 복구':this.escort.linked?'단독 복구 · 07호 이동 중':t.action}
   if(this.walking){
    const v=this.nearCar
@@ -399,6 +415,7 @@ export class Game {
  }
  save(){
   const state=this.state
+  state.ticket=this.ride.snapshot()
   state.convoy=this.story&&state.stage===7?this.escort.snapshot():undefined
   state.spares=this.parked.map(v=>({...v}))
   state.corner=this.away
@@ -409,6 +426,10 @@ export class Game {
   else if(!this.city.blocked(this.car.x,this.car.z,1.03)&&this.car.snap[30]>.91){
    state.car=this.carPose()
    state.walk=this.walking&&!this.move?{...this.person}:undefined
+  }
+  if(this.ride.active){
+   const {x,z}=this.ride.platform
+   state.walk={x,z,yaw:this.ride.platform.dir<0?PI:0}
   }
   this.lastSave=this.time;this.record(this.state)
  }
@@ -477,6 +498,7 @@ export class Game {
   this.save()
  }
  mode(goStory:boolean){
+  if(this.ride.active)this.endTrip(false)
   this.escort.clear();this.marker=null;this.challenge='';this.viewfinder=-1;this.goal=0;this.timer=0;this.gateTime=0
   this.chase.active=false;this.page='';this.fixing=null
   if(this.state.stage===6)this.state.stage=5
@@ -493,7 +515,7 @@ export class Game {
   this.updateRoute(true);this.save()
  }
  get garageLocked(){
-  return this.challenge==='sprint'&&this.goal>0||this.chase.active||this.escort.linked||!!this.fixing||!!this.move||this.story&&this.state.stage===9
+  return this.ride.active||this.challenge==='sprint'&&this.goal>0||this.chase.active||this.escort.linked||!!this.fixing||!!this.move||this.story&&this.state.stage===9
  }
  change(kind:number){
   if(this.garageLocked||kind===this.state.kind||!Number.isInteger(kind)||!CARS[kind])return false
@@ -508,6 +530,7 @@ export class Game {
   return old!==kind
  }
  sideJob(type:Challenge,park=0){
+  if(this.ride.active)this.endTrip(false)
   if(this.story)this.mode(false)
   if(this.training)this.chase.active=false
   this.viewfinder=-1;this.challenge=type;this.timer=0;this.goal=0;this.gateTime=0;this.taskPark=type==='park'?park:0
@@ -542,10 +565,11 @@ export class Game {
   this.updateRoute(true);this.save()
  }
  setMarker(point:Objective){
-  if(this.story||this.training)this.mode(false)
+  if(this.story||this.training||this.ride.active)this.mode(false)
   this.challenge='';this.marker=point;this.updateRoute(true);this.save()
  }
  reset(){
+  if(this.ride.active){this.endTrip(false);return}
   if(this.story)this.checkpoint()
   else if(this.training)this.sideJob('drill',routeIndex(this.state.practice))
   else if(this.challenge==='park'||this.challenge==='sprint')this.sideJob(this.challenge,this.taskPark)
@@ -561,6 +585,50 @@ export class Game {
   this.save()
  }
 
+ private secureBays(){
+  // Spares normally stay in the out-of-lane parallel bays. A previous
+  // car swap mustn't leave a solid van permanently obstructing a stop.
+  this.parked.forEach((v,i)=>{
+   const p=parks[i]
+   if(Math.abs(v.z-this.city.center(v.x))<17.75)Object.assign(v,{x:p.x+p.side*8.6,z:p.z,yaw:p.yaw})
+  })
+ }
+ takeBus(id:number){
+  const p=this.ride.line[id]
+  if(!p||p.terminal||!Number.isInteger(id))return false
+  if(this.story||this.challenge||this.ride.active)this.mode(false)
+  this.escort.clear();this.indicators.clear()
+  this.marker=null;this.radioTime=0;this.notice=null
+  this.secureBays();this.firstMotion()
+  if(!this.ride.begin(p))return false
+  this.ride.place(this,p)
+  this.save()
+  return true
+ }
+ endTrip(arrived:boolean){
+  const r=this.ride
+  if(!r.active)return
+  const p=r.platform,exit=arrived?p.exit:p
+  const stamp=arrived&&r.here!==r.from
+  const covered=Math.round(Math.abs(p.bay-r.line[r.from].bay))
+  const list=this.state.stamps
+  if(stamp){
+   this.award('passenger')
+   if(!list.includes(p.id))list.push(p.id)
+   if([0,1].every(k=>list.filter(n=>Math.floor(n/perSide)===k).length>=2))this.award('regular')
+  }
+  r.clear()
+  // A recovery vehicle is dispatched nearby on the inside lane. Keep
+  // the curb lane and the doors of the 11 m passenger bus clear.
+  const x=p.bay+p.dir*(extent(p.bay+p.dir*24,p.z)>287?-23:23)
+  this.teleport(this.spawnAt(x,2,p.dir<0))
+  r.place(this,p)
+  Object.assign(this.person,exit)
+  this.person.yaw=this.camYaw=yawTo(this.person,this.car)
+  this.marker={x:this.car.x,z:this.car.z,name:'지원 차량'}
+  this.message(stamp?p.short+' 하차':'217번 탑승 종료',(stamp?covered+' m 이동 · ':'')+'앞쪽에 지원 차량이 있습니다',true,4.2)
+  this.updateRoute(true);this.save()
+ }
  private board(){
   if(this.move||this.fixing||this.state.stage===9)return
   if(!this.walking){
@@ -676,6 +744,8 @@ export class Game {
    }
    this.save();return
   }
+  const stop=this.nearPlatform
+  if(stop){this.takeBus(stop.id);return}
   const t=this.target
   if(this.story&&t&&this.canUse(t)){
    this.fixing={target:t,elapsed:0,total:this.state.stage===4?1.77:2.08}
@@ -996,6 +1066,11 @@ export class Game {
   if(input.turn||input.throttle||input.tap.has('enter')||input.tap.has('use'))this.firstMotion()
   if(input.tap.has('reset')){this.reset();return}
   if(input.tap.has('mode')){this.mode(!this.story);return}
+  if(this.ride.active){
+   this.ride.step(this,input,DT)
+   if(this.time-this.lastSave>8)this.save()
+   return
+  }
   if(input.tap.has('camera')&&this.walking){
    this.focus=1;this.camPitch=0
   }else if(input.tap.has('camera')){
@@ -1013,7 +1088,7 @@ export class Game {
   if(input.tap.has('horn')&&!this.walking){this.sound('horn');this.traffic.honk=2.8}
   if(input.tap.has('enter'))this.board()
   else if(input.tap.has('use')&&!dismiss)this.interact()
-  if(this.viewfinder>=0)return
+  if(this.viewfinder>=0||this.ride.active)return
   this.behind=input.back
   if(input.lookX||input.lookY){
    this.focus=0

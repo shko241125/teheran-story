@@ -143,7 +143,7 @@ def optimize(path):
         accs.append(copy)
         return subsets[key]
     def simplify(clip,samp,kind):
-        if clip not in ('Idle','Repair','Drive') or samp.get('interpolation')=='STEP':return
+        if clip not in ('Idle','Repair','Drive','Ride') or samp.get('interpolation')=='STEP':return
         src=accs[samp['output']]
         count=src['count']
         if count<8:return

@@ -12,8 +12,8 @@ export class BusView {
  private wheels:T.Object3D[]=[]
  private doors:{leaf:T.Object3D;origin:T.Vector3;span:number}[]=[]
  private brakes:T.MeshStandardMaterial[]=[]
- constructor(){
-  const root=this.root=cache.get(HARU.id)!.scene.clone(true)
+ constructor(rig:string=HARU.id){
+  const root=this.root=cache.get(rig)!.scene.clone(true)
   mats(root,(o,m)=>{
    o.castShadow=true;o.receiveShadow=true
    if(m.name==='Brake'){

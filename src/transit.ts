@@ -6,7 +6,7 @@ export const BUS=3
 export const HARU={id:'haru',name:'하루 217',l:11.02,w:2.526,h:3.24,r:.496}
 export const VEHICLES=[...CARS,HARU] as const
 
-type Stop={x:number;name:string;shift:number}
+export type Stop={x:number;name:string;shift:number}
 export interface Service {
  stops:Stop[]
  next:number
@@ -37,6 +37,7 @@ export function service(platforms:Stop[],x:number,direction:number):Service{
  const next=platforms.findIndex(t=>(t.x-x)*direction>39)
  return {stops:platforms,next:Math.max(0,next),dwell:0,curb:0,doors:0,serving:false}
 }
+export const doorPosition=(remaining:number)=>smooth(.62,1.49,remaining)*smooth(0,.86,6.5-remaining)
 export function busLimit(s:Service,x:number,dir:number,dt:number,period:number){
  const stop=s.stops[s.next]
  if(!stop)return Infinity
@@ -45,11 +46,11 @@ export function busLimit(s:Service,x:number,dir:number,dt:number,period:number){
  if(s.serving){
   s.dwell-=dt
   if(s.dwell<=0){
-   s.serving=false;s.next=(s.next+1)%s.stops.length
+   s.serving=false;s.dwell=0;s.next=(s.next+1)%s.stops.length
    s.doors=0
    return Infinity
   }
-  s.doors=smooth(.62,1.49,s.dwell)*smooth(0,.86,6.5-s.dwell)
+  s.doors=doorPosition(s.dwell)
   return 0
  }
  const desired=stop.shift*smooth(0,23,33-distance)

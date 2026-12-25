@@ -1,12 +1,12 @@
 import {clamp} from './math'
 import type {Effect,Game} from './game'
 import {cues,duration,extras,type SceneClip} from './coda'
-type Layer='drive'|'pursuit'|'motor'|'electric'|'tire'|'city'
+type Layer='drive'|'pursuit'|'motor'|'electric'|'tire'|'city'|'cabin'
 type Sample=Effect|Layer|SceneClip
 type Loop={track:AudioBufferSourceNode;channel:GainNode}
-const vol={crosswalk:1.21,door:.83,foot:.68,horn:.55,impact:.85,relay:.94,tire:.25,radio:.36,sensor:.64,breaker:.73,air:.85,latch:.86}
-const layers:Layer[]=['motor','electric','city','tire','drive','pursuit']
-const samples:Sample[]=['foot','door','relay','impact','horn','radio','sensor','breaker','air','latch',...layers]
+const vol={passcard:.46,busbell:.54,crosswalk:1.21,door:.83,foot:.68,horn:.55,impact:.85,relay:.94,tire:.25,radio:.36,sensor:.64,breaker:.73,air:.85,latch:.86}
+const layers:Layer[]=['motor','electric','city','tire','drive','pursuit','cabin']
+const samples:Sample[]=['foot','door','relay','impact','horn','radio','sensor','breaker','air','latch','passcard','busbell',...layers]
 /** Playback and mixing only. All sources are decoded audio files. */
 export class Mixer{
  ctx?:AudioContext
@@ -152,7 +152,7 @@ export class Mixer{
    const l=this.loops.get(name)
    if(!l)return
    target(l.channel.gain,volume,fade)
-   if(name==='electric'||name==='motor'||name==='tire')target(l.track.playbackRate,rate,.055)
+   if(name==='electric'||name==='motor'||name==='tire'||name==='cabin')target(l.track.playbackRate,rate,.055)
   }
   if(this.scene){
    for(const k of layers)loop(k,k==='city'?.087:0,1,.055)
@@ -163,9 +163,12 @@ export class Mixer{
   const drift=clamp((Math.abs(a.slip)-1.23)*.22,0,1)
   const braking=a.snap[27]*clamp((n-8)/45,0,.4)
   const score=s.music&&g.driveStarted?(g.radioTime?.154:.235):0
-  loop('drive',g.chase.active?0:score,1,.5)
+  const riding=g.ride?.riding
+  const motion=riding?clamp((g.ride.bus?.speed||0)/10.8,0,1):0
+  loop('cabin',riding?.33+.5*motion:0,.86+motion*.17,.2)
+  loop('drive',g.chase.active?0:riding?score*.47:score,1,.5)
   loop('pursuit',g.chase.active?score*1.48:0,1,.32)
-  loop('city',g.walking?.29:.16)
+  loop('city',riding?.096:g.walking?.29:.16)
   const throttle=g.walking?0:.085+load*.26+rpm*.16
   loop('electric',ev?throttle*1.52:0,.68+rpm*.96+load*.14)
   loop('motor',ev?0:throttle,(.68+rpm*.64+load*.19)*(g.state.kind===2?.86:1))

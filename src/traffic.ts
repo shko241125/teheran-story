@@ -1,6 +1,6 @@
 import {City,laneOffset,type Junction} from './city'
 import type {Drive} from './drive'
-import {BUS,VEHICLES,service,stops,busLimit,type Service} from './transit'
+import {BUS,VEHICLES,service,stops,busLimit,doorPosition,type Service} from './transit'
 import {type Point,type Pose,type XZ,clamp,lerp,rng,extent,dist,wrap} from './math'
 
 export type Signal='go'|'amber'|'stop'|'dark'
@@ -408,6 +408,17 @@ export class Traffic {
   if(this.collisionWait>0)return 0
   if(strongest>2)this.collisionWait=.19
   return strongest
+ }
+ // On reload the ordinary morning traffic gets a fresh seed. Reinsert the
+ // passenger's bus on the saved lane after making room for its full body.
+ resumeBus(dir:number,coord:number,next:number,curb:number,dwell:number,speed:number){
+  const v=this.main.find(v=>v.direction===dir&&v.transit)
+  if(!v?.transit||!v.transit.stops[next])return null
+  this.clear(coord,this.city.lane(coord,3,dir<0)+dir*curb,11.8)
+  v.coord=coord;v.speed=dwell?0:speed;v.stop=!!dwell;v.slow=v.yield=v.swerve=v.intent=0
+  Object.assign(v.transit,{next,curb,dwell,serving:dwell>0,doors:doorPosition(dwell)})
+  this.pose(v)
+  return v
  }
  clear(x:number,z:number,r=13){
   for(const v of this.all)if(Math.hypot(x-v.x,z-v.z)<r+(v.transit?3.4:0)){

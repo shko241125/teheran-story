@@ -119,7 +119,7 @@ def inspect(name,dsc,rig,actions,objects,out,samples,width, imported=False):
             rig.data.pose_position='REST'
         if clip!='Base':rig.data.pose_position='POSE'
         for obj in objects:
-            if obj.name.startswith('Backpack'):obj.hide_render=clip in ('Drive','Enter','Exit')
+            if obj.name.startswith('Backpack'):obj.hide_render=clip in ('Drive','Enter','Exit','Ride','Settle')
         zones={
            'cane':(2.48,.51,.90,.818),'wrist':(.53,.34,.92,1),
            'face':(.353,.008,1.588,1),'head':(.443,-.030,1.56,1.02),
@@ -154,7 +154,7 @@ def main():
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     out=args.out.resolve()
     out.mkdir(exist_ok=True,parents=True)
-    names=TIMINGS if args.actor=='isol' else ('Idle','Walk')
+    names=TIMINGS if args.actor=='isol' else ('Idle','Walk','Ride')
     performance=pose
     if args.actor in ('minseo','taeseong'):
         from cast217 import motions

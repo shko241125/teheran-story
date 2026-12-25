@@ -157,14 +157,14 @@ class Actor:
         print(f' {clip} both soles at {rate} Hz: depth {max(0,-ground.min())*1000:.2f} mm, peak planted median drift {value*1000:.2f} mm')
         assert value<.006,(clip,value)
     def check(self,verbose=False):
-        expected={'Idle':4,'Walk':1}
-        if self.hero:expected.update(Run=2/3,Drive=2,Repair=2,Enter=1.2,Exit=1.2)
+        expected={'Idle':4,'Walk':1,'Ride':4}
+        if self.hero:expected.update(Run=2/3,Drive=2,Repair=2,Enter=1.2,Exit=1.2,Settle=1)
         assert set(expected)==set(self.clips)
         assert (self.tris<45000 if self.hero else self.tris<=3300 and self.calls<=6)
         for clip,seconds in expected.items():
             dur=self.durations[clip]
             assert abs(dur-seconds)<1.e-5
-            if clip not in ('Enter','Exit'):
+            if clip not in ('Enter','Exit','Settle'):
                 diff=np.abs(self.world(clip,0)-self.world(clip,round(seconds*FPS))).max()
                 assert diff<2.e-5,(clip,diff)
         mask=np.ones(len(self.p),bool)
@@ -176,7 +176,29 @@ class Actor:
             if clip in self.clips:
                 if verbose:self.gait(clip,True)
                 self.contact_test(clip)
+        for key in (0,31,68,88,117):
+            ride=self.world('Ride',key)
+            seat=self.joint(ride,'Hips')
+            body=self.pose(ride,~self.mask_bag)
+            heel=body[:,1].min()
+            if key==0:print('  Ride heel',round(heel,5),'hand',np.round(self.joint(ride,'Hand.R')-seat,3))
+            assert abs(heel-.430)<.026,(key,heel)
+            for side in ['.L','.R']:
+                dx,dy,dz=self.joint(ride,'Hand'+side)-seat
+                assert abs(dx)<.162 and .035<dy<.1 and -.331<dz<-.19
         if self.hero:
+            for sample,name,shift in [(0,'Idle',[0,0,0]),(FPS,'Ride',[0,-.43,.373])]:
+                target=self.pose(self.world(name,0),~self.mask_bag)+shift
+                actual=self.pose(self.world('Settle',sample),~self.mask_bag)
+                err=np.linalg.norm(actual-target,axis=1).max()
+                print(f' Settle {name} endpoint {err*1000:.3f} mm')
+                assert err<.0014,(name,err)
+            heels=[]
+            for i in range(FPS+1):
+                feet=self.pose(self.world('Settle',i),self.p[:,1]<.13)
+                heels.append(feet[:,1].min())
+            print(' Settle min/max sole height (mm)',np.round([min(heels)*1000,max(heels)*1000],3))
+            assert max(map(abs,heels))<.007
             w=self.world('Drive',0)
             seat=self.joint(w,'Hips')
             assert np.abs(seat-[0,.932,0]).max()<.0001

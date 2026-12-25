@@ -11,11 +11,12 @@ import type {HUD} from './hud'
 import {Chart} from './chart'
 import {svg,lengthLabel} from './paint'
 import {Viewfinder} from './viewfinder'
+import {prepareInterior} from '../view/passenger'
 import {Studio} from '../view/studio'
-import {tabs,action,iconBtn,mapPanel,summary,jobs,garage,collection,settings,guide,finale,inspect,gallery,type Page} from './panels'
+import {tabs,action,iconBtn,mapPanel,summary,jobs,line,garage,collection,settings,guide,finale,inspect,gallery,type Page} from './panels'
 
 type Showing={back:'ending'|'badges';ready:boolean;t:number;paused:boolean;said:string}
-const layouts={story:summary,map:mapPanel,jobs,garage,badges:collection,settings,help:guide}
+const layouts={story:summary,map:mapPanel,jobs,line,garage,badges:collection,settings,help:guide}
 export class Menu {
  open=false
  page:Page='story'
@@ -135,17 +136,18 @@ export class Menu {
    this.studio.control(this.root.querySelector('#turntable')!)
    this.studio.frame(.016)
   }else if(page!=='failed'&&page!=='ending'){
-   const title=page==='map'?'테헤란로 지도':tabs.find(([a])=>a===page)![1]
+   const title=page==='map'?'테헤란로 지도':page==='line'?'217번 노선표':tabs.find(([a])=>a===page)![1]
    this.root.innerHTML=`<div class="desk ${page==='map'?'wide':''}">
    <header class="desk-top"><div class="brand">${svg('bolt',30)}<h1>테헤란로 <em>블랙아웃</em></h1></div>
    <div class="save ${this.save.available?'':'warn'}">${this.save.available?'이 기기에 저장됨':'저장 공간을 확인하세요'}</div>
    ${action('resume','계속하기','play','resume')}</header>
-   <nav aria-label="게임 메뉴">${tabs.map(([k,n,icon])=>action('tab-'+k,n,icon,'',page===k)).join('')}</nav>
+   <nav aria-label="게임 메뉴">${tabs.map(([k,n,icon])=>action('tab-'+k,n,icon,'',page===k||page==='line'&&k==='jobs')).join('')}</nav>
    <article class="page page-${page}" aria-label="${title}">${layouts[page](g)}</article>
    </div>`
    const nav=this.root.querySelector<HTMLElement>('nav .chosen')
    nav?.scrollIntoView?.({block:'nearest',inline:'center'})
    if(page==='map')this.mountMap()
+   if(page==='line')prepareInterior()
   }
   this.root.focus({preventScroll:true})
  }
@@ -217,6 +219,7 @@ export class Menu {
    case 'reset':case 'retry':g.reset();break
    case 'after':if(g.training)g.mode(false);else g.page='';break
    case 'drill':g.sideJob('drill',index);break
+   case 'ride':if(!g.takeBus(index))return;break
    case 'resume':break
    case 'roam':case 'clear':g.mode(false);break
    case 'story':g.mode(true);break

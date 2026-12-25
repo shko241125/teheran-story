@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {inCabin,cockpitActive} from './pilot'
+import {busLens} from './passenger'
 import {Dashboard} from './dashboard'
 import type {Atlas} from '../ui/map'
 import {Game} from '../game'
@@ -156,6 +157,11 @@ export class Director {
   const g=this.game,p=g.player,v=g.vehicle,city=g.city
   const cam=this.district.camera,walk=g.walking
   const view=g.state.settings.view
+  if(g.ride.active){
+   busLens(g,cam)
+   this.last={x:p.x,z:p.z};this.previousCamera=8
+   return
+  }
   const current=g.listening&&castReady()?7:cockpitActive(g)?3:walk?4:g.behind?5:g.move?6:view
   if(this.previousCamera!==current)reset=true
   this.previousCamera=current
@@ -206,12 +212,15 @@ export class Director {
   // A short wall should not force a cut through the avatar. Sweep an
   // arc above low obstructions before falling back to a shortened boom.
   const dx=offX+leftX,dz=offZ+leftZ
-  let obstruction=city.ray(pos.x,pos.z,pos.x+dx,pos.z+dz,a,height-a,walk)
+  // Follow the lower edge of the sightline as well. Otherwise a
+  // waist-high cabinet behind a stop can fill most of the frame.
+  const boomRay=(k:number,y:number)=>city.ray(pos.x,pos.z,pos.x+k*dx,pos.z+k*dz,a-(walk?.68:0),y-a+(walk?.12:0),walk)
+  let obstruction=boomRay(1,height)
   let recover=0
   if(walk&&obstruction<.92){
    for(const lift of [.26,.48,.74,.94,1.1]){
     const far=Math.cos(lift)
-    if(city.ray(pos.x,pos.z,pos.x+far*dx,pos.z+far*dz,a,height-a+this.back*Math.sin(lift),walk)>=1){
+    if(boomRay(far,height+this.back*Math.sin(lift))>=1){
      recover=lift;break
     }
    }
@@ -219,7 +228,7 @@ export class Director {
   this.raised=reset||!walk?recover:lerp(this.raised,recover,ease(recover>this.raised?19:5.8,dt))
   const reach=Math.cos(this.raised)
   const y=height+Math.sin(this.raised)*this.back
-  if(this.raised>.002)obstruction=city.ray(pos.x,pos.z,pos.x+reach*dx,pos.z+reach*dz,a,y-a,walk)
+  if(this.raised>.002)obstruction=boomRay(reach,y)
   const t=obstruction<1?Math.max(.04,obstruction-.085):1
   let x=pos.x+dx*reach*t,z=pos.z+dz*reach*t
   let py=Math.max(city.surface(x,z)+.52,lerp(a,y,t))

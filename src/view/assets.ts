@@ -164,15 +164,15 @@ export class ActorView {
   if(fade>0)prev?.fadeOut(fade)
   else prev?.stop()
   action.reset()
-  if(name==='Enter'||name==='Exit'){
+  if(name==='Enter'||name==='Exit'||name==='Settle'){
    action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true
   }
   if(fade>0&&prev)action.fadeIn(fade)
   action.play()
   this.current=name
-  this.shadow.visible=name!=='Drive'
+  this.shadow.visible=!['Drive','Ride','Settle'].includes(name)
   const bag=this.skin.getObjectByName('Backpack')
-  if(bag)bag.visible=name!=='Drive'
+  if(bag)bag.visible=!['Drive','Ride','Settle'].includes(name)
  }
  setDriver(car:CarView){
   const seat=CARS[car.kind].seat

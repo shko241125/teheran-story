@@ -42,6 +42,9 @@ export function measure(c:Ctx,s:string,size:number,weight=650,number=false){
  type(c,size,weight,number);return c.measureText(s).width
 }
 export const paths={
+ bus:'M7 3h10q3 0 3 3v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6q0-3 3-3ZM4 7h16M4 14h16m-13 2.5h1m8 0h1m-11 3v1.7m12-1.7v1.7',
+ bell:'M4 17c2-2 2-4 2-7a6 6 0 0 1 12 0c0 3 0 5 2 7ZM10 20c1 2 3 2 4 0M12 2v1',
+ fast:'M2 5l9 7-9 7ZM12 5l9 7-9 7Z',
  bolt:'M14.6 1 3 14h7l-1.2 9L21 9.6h-7.6Z',
  pause:'M5.5 4h4.8v16H5.5zM14 4h4.7v16H14z',
  play:'M6 3.3 21 12 6 20.7Z',

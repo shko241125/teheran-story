@@ -7,7 +7,7 @@ from math import radians as rd
 HZ=30
 H=932
 SIDES=(-1,1)
-TIMINGS={'Idle':120,'Walk':30,'Run':20,'Enter':36,'Exit':36,'Drive':60,'Repair':60}
+TIMINGS={'Idle':120,'Walk':30,'Run':20,'Enter':36,'Exit':36,'Drive':60,'Repair':60,'Ride':120,'Settle':30}
 
 def side(s):
     return '.R' if s>0 else '.L'
@@ -132,7 +132,48 @@ class FK:
         self.set(b,bv.rotation_difference(d*axis-q))
         self.set(c,orientation)
 
+def settle(table,t):
+    """A reversible sit into the first low seat, sampled from rest.
+    The rig remains planted on the aisle floor. At the last sample it
+    coincides with the separately instanced passenger in coach space."""
+    start=pose(table,'Idle',0);end=pose(table,'Ride',0)
+    shift=V((0,-373,-430))
+    u=smooth(.032,.972,t)
+    weight=sin(pi*u)**2
+    def mix(name):
+        return start.q[name].slerp(end.q[name],u)
+    def move(name):
+        return start.j[name].lerp(end.j[name]+shift,u)
+    centre=move('Hips')
+    centre.y-=32*weight
+    centre.z+=21*weight
+    f=FK(table,centre)
+    for name,deg in [('Hips',14),('Waist',24),('Chest',32),('Neck',27),('Head',20),
+                     ('Tail',10),('TailTip',5),('Blink',20)]:
+        if name in table:f.set(name,rot(-deg*weight)@mix(name))
+    f.blink=smooth(.35,.393,t)*(1-smooth(.393,.456,t))
+    for s in SIDES:
+        e=side(s)
+        foot=mix('Foot'+e)
+        f.ik('Thigh'+e,'Calf'+e,'Foot'+e,move('Foot'+e),
+             (s*(.032+.011*u),1,.095*u),foot)
+        f.set('Sole'+e,foot)
+        f.set('Clavicle'+e,f.q['Chest'])
+        wrist=move('Hand'+e)
+        wrist.y+=175*weight
+        wrist.z+=103*weight
+        wrist.x+=s*41*weight
+        hand=mix('Hand'+e)
+        f.ik('Arm'+e,'Forearm'+e,'Hand'+e,wrist,(s*.54,-.6,-1),hand)
+        ease=smooth(0,.205,t)
+        for name in ('Arm','Forearm','Hand'):
+            f.set(name+e,start.q[name+e].slerp(f.q[name+e],ease))
+        for name in ('Digits','Tips'):
+            if name+e in table:f.set(name+e,mix(name+e))
+    return f
+
 def pose(table,action,t):
+    if action=='Settle':return settle(table,t)
     ang=t*tau;wave=sin(ang);cycle=cos(ang)
     running=action=='Run'; walk=action=='Walk'
     moving=walk or running
@@ -140,6 +181,7 @@ def pose(table,action,t):
     boarding=action in ('Enter','Exit')
     crossing=1-t if action=='Exit' else t
     drive=action=='Drive'
+    ride=action=='Ride'
     held=action=='Repair'
     mount=smooth(.18,.95,crossing) if boarding else float(drive)
     crouch=sin(pi*crossing)**2 if boarding else 0
@@ -165,6 +207,14 @@ def pose(table,action,t):
         chestq=rot((-16+lift*2.4) if running else (-4+lift*.82),-pelvis_roll*.91,-twist*.96)
         headq=rot((-5.3+1.1*lift) if running else (-1.8+.42*lift),-.46*pelvis_roll,-twist*.14)
         hairq=rot(1.5*lift-(18 if running else 4), (14 if running else 8)*wave,-twist*.75)
+    elif ride:
+        # A passenger sits slightly forward of the canted plastic back.
+        # Slow motion of the head is independent of the grip of the driver.
+        pelvis=V((0,13,H+72))
+        hipq=rot(6,-.35*wave,0)
+        chestq=rot(5+.72*cycle,.8*wave,1.6*sway)
+        headq=rot(-4+3.3*sway,2.2*wave,-9-13*sway+1.3*cycle)
+        hairq=rot(1.3+1.74*wave,-2*sway,3*wave)
     elif held:
         pelvis=V((-15+wave*8,-27+cycle*8,898-3*cos(2*ang)))
         hipq=rot(-6,-2,4)
@@ -208,6 +258,12 @@ def pose(table,action,t):
                 leg_pole=(s*(.032+.078*leg+.17*crouch),1,.05*leg)
                 # Boot soles lean into the footwell.
                 footq=footq.slerp(rot(40 if s>0 else 38,0,-s*1.7),leg)
+            if ride:
+                # Front seats are 502 mm above the gangway. Keep both
+                # soles flat, toes slightly outward, at rest.
+                ankle=V((s*102,397+22*s,H-411))
+                footq=rot(0,0,-s*5.7)
+                leg_pole=(s*.043,1,.095)
             toq=footq
         f.ik('Thigh'+e,'Calf'+e,'Foot'+e,ankle,leg_pole,footq)
         f.set('Sole'+e,toq)
@@ -267,6 +323,12 @@ def pose(table,action,t):
                         for limb,initial in (('Arm',a),('Forearm',b),('Hand',h)):
                             f.set(limb+e,initial.slerp(f.q[limb+e],blend))
                 curl=38*gripf
+            elif ride:
+                # Slightly staggered palms resting above the thighs.
+                qh=rot(84+1.17*wave,-s*68,s*7)
+                wrist=V((s*115,260+14*s,H+139+1.7*cycle))
+                f.ik('Arm'+e,'Forearm'+e,'Hand'+e,wrist,(s*.54,-.6,-1),qh)
+                curl=9+1.3*wave
             else:curl=1.5*wave
         f.set('Digits'+e,f.q['Hand'+e]@rot(0,s*curl,0))
         f.set('Tips'+e,f.q['Hand'+e]@rot(0,s*curl*1.9,0))
@@ -306,7 +368,7 @@ def animate(arm,table,clips,performance=pose):
         for fc in act.fcurves:
             for kp in fc.keyframe_points:kp.interpolation='LINEAR'
         clips_baked[action]=act
-        if action in ['Drive','Run','Walk','Repair']:
+        if action in ['Drive','Run','Walk','Repair','Ride']:
             s=performance(table,action,0)
             print('motion',action, {name:tuple(round(i,1) for i in s.j[name]) for name in ('Hips','Head','Calf.R','Foot.R','Hand.R')},flush=True)
     anim.action=clips_baked['Idle']

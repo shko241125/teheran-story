@@ -13,13 +13,21 @@ edits={
 'electric':(.33,7.39,1.4,False),'motor':(.21,9.6,.56,False),
 'foot':(.43,1.00,0,False),'tire':(1.065,2.865,.24,False),
 'horn':(0,.85,0,False),'impact':(.00,1.36,0,False),
-'door':(.32,1.92,0,False),'relay':(.48,3.04,0,False)}
+'door':(.32,1.92,0,False),'relay':(.48,3.04,0,False),
+'cabin':(0,14,.92,True),'busbell':(.208,2.058,0,True),'passcard':(0,.71,0,True)}
 for name,(s,e,f,stereo) in edits.items():
+ if len(sys.argv)>1 and name not in sys.argv[1:]:continue
  rate,w=wavfile.read(src/f'{name}.wav')
  assert w.dtype==np.int16
  w=w.astype('f')/32768
  if w.ndim>1 and not stereo:w=w.mean(1)
  clip=w[round(s*rate):round(e*rate)].copy()
+ if name=='busbell':
+  # The mechanical press and the actual ringing notice have separate takes.
+  r,ring=wavfile.read(src/'request.wav')
+  assert r==rate and ring.dtype==np.int16
+  clip*=.61
+  clip+=ring[:len(clip)].astype('f')/32768
  if f:
   n=round(f*rate)
   mix=np.linspace(0,1,n,dtype='f').reshape((-1,1) if clip.ndim>1 else (-1,))

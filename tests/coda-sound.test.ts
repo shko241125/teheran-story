@@ -60,3 +60,33 @@ test('the recording changes what the passenger and driver say at the crossing',(
  for(const t of [7,11,16])assert.notEqual(passage(t,true)?.[3],passage(t,false)?.[3])
  assert.equal(passage(23,true),passage(23,false))
 })
+
+test('cabin loop follows the passenger bus without running the parked motor or depending on the music toggle',()=>{
+ const state=defaults()
+ state.settings.sound=true;state.settings.volume=.68
+ const bus={speed:0},ride={riding:false,bus}
+ const g={state,driveStarted:true,walking:true,ride,car:{speed:23,slip:5,snap:new Float32Array(32)},chase:{active:false}} as unknown as Game
+ const m=new Mixer(g)
+ const param=()=>({value:0,setTargetAtTime(n:number){this.value=n}})
+ const track=()=>({channel:{gain:param()},track:{playbackRate:param()}})
+ const motor=track(),road=track(),air=track(),tire=track(),city=track(),cabin=track()
+ const loops=new Map(Object.entries({motor,electric:road,cabin,tire,drive:air,city}))
+ const out={gain:param()}
+ Object.assign(m,{ctx:{currentTime:1},loops,out})
+ const volume=(t:ReturnType<typeof track>)=>t.channel.gain.value
+ m.sync(true)
+ const outdoor=volume(city)
+ assert.equal(volume(cabin),0)
+ ride.riding=true;m.sync(true)
+ assert(volume(city)<outdoor&&volume(cabin)>0)
+ const parked=volume(cabin),atStop=cabin.track.playbackRate.value
+ bus.speed=13;state.settings.music=false
+ m.sync(true)
+ assert(volume(cabin)>parked&&cabin.track.playbackRate.value>atStop)
+ for(const t of [motor,road,tire,air])assert.equal(volume(t),0)
+ ride.riding=false;m.sync(true)
+ assert.equal(volume(cabin),0)
+ assert.equal(volume(city),outdoor)
+ state.settings.sound=false;m.sync(true)
+ assert.equal(out.gain.value,0)
+})

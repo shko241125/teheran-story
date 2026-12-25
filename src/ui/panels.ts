@@ -7,12 +7,13 @@ import {names,routeNames,routeIndex} from '../reply'
 import {awards} from '../state'
 import {radio,ending,epilogue} from '../radio'
 import {dist} from '../math'
+import {bound,perSide} from '../ride'
 
 export const tabs=[
  ['story','복구 본부','bolt'],['map','지도','map'],['jobs','자유 주행','flag'],['garage','차고','car'],
  ['badges','배지','badge'],['settings','설정','settings'],['help','도움말','info']
 ] as const
-export type Page=typeof tabs[number][0]|'failed'|'ending'|'inspect'
+export type Page=typeof tabs[number][0]|'failed'|'ending'|'inspect'|'line'
 export const action=(act:string,name:string,icon?:Icon,cls='',active=false,disabled=false)=>
  `<button type="button" data-act="${act}" class="${cls}${active?' chosen':''}"${disabled?' disabled':''}>${icon?svg(icon):''}<span>${name}</span></button>`
 export const iconBtn=(act:string,name:string,icon:Icon)=>
@@ -79,6 +80,7 @@ export function jobs(g:Game){
  return `${heading('테헤란로 전 구간','자유 주행',g.story?'스토리 진행은 저장됩니다. 본부에서 이어갈 수 있어요.':g.challenge?'진행 중인 의뢰 · '+g.taskName:'지도에서 목적지를 찍거나 의뢰를 고르세요.')}
  <div class="job-grid">
  ${list('compass','도시 탐색','차에서 내려 골목까지 걸어 보세요. 파란 점으로 표시된 지원 차량에 올라탈 수도 있습니다.',action('roam',g.story?'주행 시작':g.challenge?'의뢰 종료':'계속 주행','play','primary'))}
+ ${list('bus','217번 버스','양쪽 16개 정류장에서 창밖의 테헤란로를 감상하세요. 원하는 정류장에 도착하기 전에 하차벨을 누르세요.<br>하차 기록&nbsp; '+s.stamps.length+' / 14',action('tab-line','정류장 선택','bus'))}
  ${list('camera','세 장의 서울','삼성·선릉·역삼역에서 내려 보도 단말을 찾고 옥상 카메라로 세 건물을 찍으세요.<br>촬영한 사진&nbsp; '+g.photoCount+' / 3',action(g.photoCount===3?'tab-badges':'survey',g.photoCount===3?'사진첩과 자유 촬영':'단말 찾기','camera'))}
  ${list('flag','동쪽 급송','예비 시계를 삼성역까지 운반하세요. 115초 이내 도착과 무충격 완주에 각각 배지가 있습니다.<br>최고 기록&nbsp; '+(s.challengeBest?s.challengeBest.toFixed(2)+'초':'—'),action('sprint','역삼에서 출발','arrow'))}
  ${list('target','모의 추격 · 대로 돌파','선릉역에서 회수차와 65m를 벌려 3초간 유지하세요. 회수차가 과열될 때가 기회입니다.<br>최고 기록&nbsp; '+(s.practiceBest[0]?s.practiceBest[0].toFixed(2)+'초':'—'),action('drill-0','대로 훈련','arrow'))}
@@ -164,6 +166,7 @@ export function guide(){
  ]
  return `${heading('플레이 안내','조작 방법','차량은 정차 직전 시속 7km 이하에서 내릴 수 있습니다. 도보에서는 C로 목표 쪽을 바라봅니다.')}
  <div class="keys box"><div><b>키보드</b><b>동작</b><b>터치</b></div>${keys.map(([a,b,c])=>`<div><strong>${a}</strong><span>${b}</span><small>${c}</small></div>`).join('')}</div>
+ <section class="box explainer"><h3>217번 버스</h3><p>자유 주행에서 정류장에 걸어가 E를 누르거나, 노선표에서 출발할 정류장을 고르세요. 정차하면 앞문으로 탑니다. E로 하차벨을 누르면 다음 정류장에서 뒷문으로 내립니다. 종점에서는 자동으로 내려요. Q로 빠르게 이동하고 C로 시점을 바꿉니다. 화면을 밀거나 방향키로 둘러보세요. R로 중단하면 마지막 정류장에서 계속 걸을 수 있습니다.</p>${action('tab-line','217번 노선표','bus')}</section>
  <section class="box explainer"><h3>차고에서 둘러보기</h3><p>3D로 보기에서 이솔을 태운 뒤 좌우 화살표로 조향하세요. 위쪽 방향키를 누르면 바퀴가 정렬됩니다. F로 승하차하고 C로 실내와 외관을 오갑니다. 조수석에서는 핸들을 잡는 동작을 가까이 볼 수 있습니다.</p></section>
  <section class="box explainer"><h3>주행 보조</h3><p>옆 차가 가까워지면 속도계와 사이드미러에 주황색 경고가 켜집니다. 기본 설정에서는 큰 조향이나 골목 안내에 맞춰 깜빡이가 작동합니다. 쉼표와 마침표 키로 좌우를 직접 선택할 수 있습니다. 빗금 키는 비상등입니다. 같은 버튼을 다시 누르면 꺼집니다. 앞 버스가 정류장에 접근하면 차간 거리와 왼쪽 차로를 확인하세요. 정차 중에는 출발까지 걸리는 시간을 표시합니다.</p></section>
  <section class="box explainer"><h3>진행과 저장</h3><p>이 브라우저에 도전 기록, 배지, 차량과 복구 진행을 자동 저장합니다. 평소에는 마지막 주행 또는 도보 위치에서 이어집니다. 추격과 최종 수리는 직전 체크포인트로 돌아갑니다. 07호와 주행할 때는 두 차량의 위치가 저장됩니다. 동행 재시작을 누르면 반송 중계기부터 다시 달립니다. 동쪽 급송의 시간 측정은 출발점에서 다시 시작합니다. 사진은 촬영한 구도와 배율만 저장해 다시 그립니다. 배지에서 열고 사진 저장을 누르면 PNG 파일을 받을 수 있습니다. 사이트 데이터를 지우면 저장 정보도 사라집니다.</p></section>
@@ -217,4 +220,25 @@ export function gallery(i:number,k:number,crew=false){
  <div class="actions">${action('return-studio','3D로 돌아가기','left')}<h3>${title}</h3></div>
  <img src="/garage/${special?'crew':car.id}-${view}.webp" alt="${title} ${names[k]}">
  <div class="actions">${names.map((v,n)=>action('angle-'+n,v,undefined,'',n===k)).join('')}</div></div>`
+}
+
+export function line(g:Game){
+ const ride=g.ride,stamps=g.state.stamps
+ const nearest=ride.closest(g.player)
+ const list=(k:number)=>{
+  const platform=ride.line.slice(k*perSide,(k+1)*perSide)
+  const visited=platform.filter(p=>stamps.includes(p.id)).length
+  return `<section class="box bus-line"><header>${svg('bus',24)}<h3>${bound(platform[0])}</h3><span>하차 ${visited} / ${perSide-1}</span></header>
+   <ol>${platform.map(p=>{
+    const last=p.terminal,near=nearest.id===p.id
+    const at=ride.active&&ride.here===p.id
+    const label=at?'현재':last?'종점':near?'가까운 곳':'탑승'
+    const icon=stamps.includes(p.id)?svg('check',15):''
+    return `<li class="${icon?'stamped':''}"><button type="button" data-act="${at?'resume':'ride-'+p.id}" ${last&&!at?'disabled':''} class="${at?'now':near?'nearest':''}"><span>${icon}</span><b>${p.name.replace('.',' · ')}</b><small>${label}</small></button></li>`
+   }).join('')}</ol></section>`
+ }
+ return `${heading('하루 217  /  삼성 · 선릉 · 역삼','정류장 선택',ride.active?'다른 출발지를 누르면 지금 타고 있는 버스에서 내립니다.':'정류장 이름을 누르면 승강장에서 시작합니다. 양방향에서 각 두 곳에 내리면 배지를 받습니다.')}
+ <div class="actions">${action('tab-jobs','자유 주행','left')}${ride.active?action('resume','계속 타기','play','primary')+action('reset','버스에서 내리기','door'):action('ride-'+nearest.id,'가까운 곳에서 탑승','bus','primary')}</div>
+ <div class="bus-grid">${list(0)}${list(1)}</div>
+ <p>공개 정류장 자료를 활용해 만든 게임 속 노선입니다. 반대 방향으로 돌아가려면 다른 쪽 정류장을 선택하세요.</p>`
 }

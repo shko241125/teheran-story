@@ -44,7 +44,7 @@ stop='Brake'
 
 def lettering(work):
     # Separate non-touching trims avoid texture bleed when mipmaps are small.
-    image=Image.new('RGB',(1024,1024),'#071421')
+    image=Image.new('RGB',(2048 if inside else 1024,1024),'#071421')
     brush=ImageDraw.Draw(image)
     bp='#1350c7'
     led='#08111b'
@@ -76,7 +76,66 @@ def lettering(work):
     lettering(545,799,446,83,'내리는 문',white,bp)
     brush.rectangle((0,903,1023,1023),fill='#132333')
     lettering(25,921,962,88,'비상 전원 운행 중','#ffbe42','#132333')
-    name=work/'haru-graphics.png'
+    if inside:
+        # One extra column in the close LOD only. All inches of text
+        # on the safety gear and maps share the exterior draw call.
+        ink='#133252';red='#d13b32';bay='#083069';milk='#f4fbff'
+        teal='#0a8a7b';mint='#c5ffe1';warm='#ffcd46'
+        brush.rectangle((1024,0,2047,201),fill=milk)
+        brush.rectangle((1024,0,1213,201),fill=bp)
+        lettering(1055,36,131,57,'217',white,bp)
+        lettering(1052,113,129,34,'테헤란로',white,bp)
+        brush.rectangle((1237,17,2033,46),fill=bay)
+        lettering(1261,23,282,18,'하루 순환  /  주요 정류장',white,bay)
+        brush.line((1275,97,1983,97),fill=teal,width=14)
+        for i,(word,major) in enumerate([('강남경찰서',0),('삼성역',1),('포스코',0),('선릉역',1),('상록회관',0),('역삼역',1)]):
+            x=1276+141*i;rad=23 if major else 13
+            brush.ellipse((x-rad,97-rad,x+rad,97+rad),fill=milk,outline=teal,width=7)
+            if major:lettering(x-6,88,12,18,'2',teal,milk)
+            width=len(word)*24
+            lettering(x-width//2,142,width,28,word,ink,milk)
+        brush.rectangle((1024,214,1545,474),fill=warm)
+        brush.rectangle((1024,214,1545,305),fill=ink)
+        lettering(1064,235,436,43,'안전하게 내리는 법',milk,ink)
+        lettering(1057,329,455,44,'완전히 멈춘 다음',ink,warm)
+        lettering(1057,396,455,45,'자리에서 일어나세요',ink,warm)
+        brush.rectangle((1552,214,2047,474),fill='#fff2ee')
+        brush.rectangle((1552,214,2047,302),fill=red)
+        lettering(1594,233,402,51,'교통약자 배려석',white,red)
+        lettering(1584,332,420,43,'필요한 분께 자리를',ink,'#fff2ee')
+        lettering(1584,393,420,42,'양보해 주세요',red,'#fff2ee')
+        brush.rectangle((1024,484,1267,592),fill=red)
+        lettering(1045,507,200,58,'소화기',white,red)
+        brush.rectangle((1279,484,1605,592),fill=red)
+        lettering(1292,511,302,48,'비상 망치',white,red)
+        for i,key in enumerate(['승차','하차']):
+            x=1614+i*219
+            brush.rectangle((x,484,x+209,592),fill=ink)
+            lettering(x+36,506,137,60,key,mint,ink)
+        # Two local exhibition posters. Flat shapes retain their colours
+        # when seen from the opposite end of the coach.
+        brush.rectangle((1024,604,1528,1023),fill=bay)
+        lettering(1068,648,252,24,'시민 사진전 공모',mint,bay)
+        lettering(1063,698,415,63,'세 장의 서울',milk,bay)
+        brush.ellipse((1314,804,1471,961),fill=warm)
+        for j in range(10):
+            x=1024+j*52
+            y=815+int(36*sin(j*5.37))+26*(j%3)
+            brush.rectangle((x,y,x+38,1023),fill=teal if j%3 else milk)
+            for k in range(2):
+                for row in range(4):
+                    x0=x+9+k*15;y0=y+12+21*row
+                    brush.rectangle((x0,y0,x0+6,y0+12),fill=bay)
+        brush.rectangle((1537,604,2047,1023),fill='#f2ebdb')
+        brush.rectangle((1537,604,2047,672),fill=teal)
+        lettering(1567,625,444,22,'강남의 소리를 모읍니다',white,teal)
+        lettering(1581,712,405,64,'동네 소리함',ink,'#f2ebdb')
+        for j in range(46):
+            x=1571+10*j
+            extent=12+int(51*abs(cos(j*.45)*sin(j*.178)))
+            brush.line((x,869-extent,x,869+extent),fill=teal if j<31 else red,width=6)
+        lettering(1621,955,332,30,'선릉역  ·  역삼역',ink,'#f2ebdb')
+    name=work/('haru-cabin-graphics.png' if inside else 'haru-graphics.png')
     image.save(name,optimize=True)
     img=bpy.data.images.load(str(name))
     img.pack()
@@ -84,7 +143,8 @@ def lettering(work):
 
 def graphic(pts,normal,bounds,obj='Body'):
     a,b,c,d=bounds
-    u=a/1024;w=c/1024;t=1-b/1024;h=1-d/1024
+    size=2048 if inside else 1024
+    u=a/size;w=c/size;t=1-b/1024;h=1-d/1024
     poly(pts,sticker,normal,obj,False,[(u,t),(w,t),(w,h),(u,h)])
 def flank(s,q0,q1,bottom,top,material,x=half,obj='Body',bounds=None):
     if s>0 and obj=='Body' and not lod and not bounds and x>1.165 and bottom<2.52:
@@ -102,9 +162,10 @@ def fascia(front,q,w,z0,z1,m,x=0,bounds=None):
     pts=[P(x+w*.5*u*sign,q,z) for u,z in [(1,z1),(-1,z1),(-1,z0),(1,z0)]]
     if bounds:graphic(pts,Y*sign,bounds)
     else:poly(pts,m,Y*sign)
-def setup(work,low):
-    global lod
+def setup(work,low,passenger=False):
+    global lod,inside
     lod=low
+    inside=passenger
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version=0
     bpy.context.scene.unit_settings.system='METRIC'
@@ -115,7 +176,13 @@ def setup(work,low):
     for k,(a,b) in enumerate(doors):
         for j in range(2):v.pivots['leaf_%d_%d'%(k,j)]=P(half-.02,a+(b-a)*j,1.36)
     v.make_material(blue,'1758c8',.254,.41,.32)
-    v.make_material(glass,'1b3146',.143,.36,.31)
+    if inside:
+        v.make_material(glass,'375872',.101,.21,.27,alpha=.39)
+        v.make_material('Seat','ffffff',.82,.0,vertex=True)
+        v.make_material('Cabin','ffffff',.59,.054,vertex=True)
+        v.make_material('Sheet','bedde0',.132,.18,.18,alpha=.235)
+        v.make_material('Lamps','dbedf7',.18,.09,glow=('deedff',1.5))
+    else:v.make_material(glass,'1b3146',.143,.36,.31)
     v.make_material('Trim','ffffff',.48,.32,vertex=True)
     v.make_material(sticker,'ffffff',.50,.08,image=lettering(work))
     v.make_material(stop,'bc1620',.33,.08,glow=('ff0d19',.3))
@@ -151,11 +218,12 @@ def tread(s,i):
 def coachwork():
     # The curved brow narrows at both ends. The centre portion stays flush
     # along the entry doors, preserving the clear aperture across the gangway.
-    box(P(-.43,length/2,.657),(.947,length-.228,.835),rub,bevel=.04)
-    box(P(-.56,length/2,1.592),(1.217,length-.489,1.79),black,bevel=.045)
-    for a,b in [(.203,doors[0][0]),(doors[0][1],doors[1][0]),(doors[1][1],length-.248)]:
-        box(P(.518,.5*(a+b),.657),(.758,b-a,.835),rub)
-        box(P(.603,.5*(a+b),1.592),(1.092,b-a,1.79),black)
+    if not inside:
+        box(P(-.43,length/2,.657),(.947,length-.228,.835),rub,bevel=.04)
+        box(P(-.56,length/2,1.592),(1.217,length-.489,1.79),black,bevel=.045)
+        for a,b in [(.203,doors[0][0]),(doors[0][1],doors[1][0]),(doors[1][1],length-.248)]:
+            box(P(.518,.5*(a+b),.657),(.758,b-a,.835),rub)
+            box(P(.603,.5*(a+b),1.592),(1.092,b-a,1.79),black)
     box(P(0,length/2,2.634),(2.358,length-.402,.318),cream,bevel=.054)
     for s in [-1,1]:
         # Cut out each well. The portion above the arch has continuous
@@ -238,7 +306,12 @@ def boarding():
             ob='Body' if lod else 'leaf_%d_%d'%(k,j)
             def door(z0,z1,m,edge=0,add=0):
                 flank(1,start+edge,end-edge,z0,z1,m,1.249+add,ob)
-            door(.24,2.52,black)
+            if inside:
+                for el in [start+.023,end-.023]:
+                    box(P(1.228,el,1.38),(.064,.046,2.28),black,ob,bevel=.009)
+                for z,h in [(.318,.156),(1.2,.29),(2.481,.078)]:
+                    box(P(1.226,(start+end)*.5,z),(.066,end-start-.044,h),rub,ob)
+            else:door(.24,2.52,black)
             door(.352,2.446,glass,.048,.006)
             door(1.057,1.347,blue,.012,.011)
             door(.31,.406,blue,.036,.012)
@@ -254,8 +327,8 @@ def boarding():
             # Split the legend between sliding leaves.
             x=3+509*k+253*(1-j)
             flank(1,start+.014,end-.014,1.075,1.331,blue,1.264,ob,(x,786,x+252,894))
-            box(P(1.18,(start+end)*.5,1.26),(.068,end-start-.008,2.01),rub,ob)
-        if not lod:
+            if not inside:box(P(1.18,(start+end)*.5,1.26),(.068,end-start-.008,2.01),rub,ob)
+        if not lod and not inside:
             # Recessed threshold and gangway. Door leaves reveal a separate
             # modelled vestibule with handrails, card validator and step.
             center=(a+b)*.5
@@ -293,7 +366,7 @@ def ends():
         xs=lin(-half,half,8 if lod else 20)
         horizon=[(.241,.322,black),(.322,.423,blue),(.423,.53,black if front else blue),(.53,.949,blue),(.949,1.06,black), (1.06,2.553,glass),(2.553,2.64,black),(2.64,2.781,blue),(2.781,2.89,cream)]
         for a,b,m in horizon:
-            grid([[position(x,z) for x in xs] for z in [a,b]],m,target=Y*sign)
+            grid([[position(x,z) for x in xs] for z in [a,b]],'Sheet' if inside and m==glass else m,target=Y*sign)
             for s in [-1,1]:
                 lines=[]
                 for z in [a,b]:
@@ -351,20 +424,26 @@ def ends():
                     fascia(False,length-.027,1.57,.73+.042*j,.751+.042*j,black)
                 for x in [-.75,-.615,.615,.75]:fascia(False,length-.016,.097,.482,.536,silver,x)
 
-def build(work,low):
-    setup(work,low)
+def build(work,low,passenger=False):
+    setup(work,low,passenger)
     coachwork()
     ends()
     boarding()
+    if inside:
+        from coach_interior import furnish
+        furnish(graphic)
     for name,mesh in v.meshes.items():mesh.emit(name)
     bpy.context.view_layer.update()
+    if inside:
+        from coach_interior import seat_ao
+        seat_ao(bpy.data.objects['Body'])
     places=[o.matrix_world@p.co for o in bpy.context.scene.objects for p in o.data.vertices]
     size=[[min(p[i] for p in places),max(p[i] for p in places)] for i in range(3)]
     stats={o.name:sum(len(f.vertices)-2 for f in o.data.polygons) for o in bpy.context.scene.objects}
     print('RAW',size,flush=True)
     assert abs(size[2][0])<.001 and 3.18<size[2][1]<3.32
     assert size[1][1]-size[1][0]<11.22 and size[0][1]-size[0][0]<2.97
-    name='haru-low' if lod else 'haru'
+    name='haru-cabin' if inside else 'haru-low' if lod else 'haru'
     print(name,'BOUNDS',size,'TRIANGLES',sum(stats.values()),stats,flush=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(work/(name+'.blend')),compress=True)
     bpy.ops.export_scene.gltf(filepath=str(work/(name+'.glb')),export_format='GLB',export_apply=False,
@@ -377,8 +456,11 @@ def build(work,low):
 if __name__=='__main__':
     cli=argparse.ArgumentParser()
     cli.add_argument('--work',type=Path,default=Path('art/vehicles'))
+    cli.add_argument('--cabin-only',action='store_true')
     args=cli.parse_args(sys.argv[sys.argv.index('--')+1:])
     root=args.work.resolve()
     root.mkdir(parents=True,exist_ok=True)
-    build(root,False)
-    build(root,True)
+    if not args.cabin_only:
+        build(root,False)
+        build(root,True)
+    build(root,False,True)

@@ -2,6 +2,7 @@ import {lensPose,type FramePose} from './lens'
 import {readPace,type PaceRecord} from './trial'
 import {restoreMessages,type Dispatch} from './radio'
 import {type Pose,wrap,type Point} from './math'
+import {readTicket,lastStop,perSide,type Ticket} from './ride'
 import {readConvoy,type ConvoySave} from './escort'
 import {parseRoute,stations,type RouteChoice} from './reply'
 export type GameMode='story'|'roam'
@@ -9,6 +10,7 @@ export type {RouteChoice} from './reply'
 export type Settings={ghost:boolean;signals:boolean;crewVan:boolean;quality:number;sound:boolean;music:boolean;steer:number;assist:boolean;reduced:boolean;view:number;volume:number;paints:number[]}
 export type Progress={
  version:number;mode:GameMode;stage:number;choice:RouteChoice;kind:number;
+ ticket?:Ticket;stamps:number[]
  convoy?:ConvoySave;rejoin?:{index:number;lane:number};car?:Pose;walk?:Pose;spares?:(Pose&{kind:number})[];corner?:number
  photos:(FramePose|null)[];pace?:PaceRecord;activity?:'park'|'chips'|'sprint'|'drill'|'survey';bay?:number;destination?:Point
  received:Dispatch[];badges:string[];collected:number[];best:number;bestRun:number;challengeBest:number;
@@ -17,7 +19,7 @@ export type Progress={
  parked:number[];settings:Settings;zone:number
 }
 export const defaults=():Progress=>({
- version:1,mode:'story',stage:0,choice:'avenue',kind:0,photos:[null,null,null],received:[],badges:[],collected:[],best:0,bestRun:0,challengeBest:0,
+ version:1,mode:'story',stamps:[],stage:0,choice:'avenue',kind:0,photos:[null,null,null],received:[],badges:[],collected:[],best:0,bestRun:0,challengeBest:0,
  sync:0,perfect:0,attempts:0,elapsed:0,distance:0,routeWin:'',parked:[],zone:0,practice:'avenue',replyBest:0,practiceBest:[0,0],
  settings:{ghost:true,signals:false,crewVan:false,quality:2,sound:true,music:true,steer:1,assist:true,reduced:false,view:0,volume:.72,paints:[0,0,0]}
 })
@@ -35,6 +37,8 @@ export const awards:Record<string,[string,string]>={
  perfect:['한 치의 오차도 없이','최종 위상 조정을 실수 없이 세 번 맞히세요.'],
  all:['숨은 주파수','거리의 기록 칩 7개를 모두 수집하세요.'],
  clean:['진동 주의','동쪽 급송을 큰 충격 없이 완주하세요.'],
+ passenger:['창가 자리','217번을 타고 다른 정류장에서 내리세요.'],
+ regular:['첫차부터 종점까지','217번으로 양방향 두 곳씩, 서로 다른 네 정류장에 내리세요.'],
  trip:['두 번째 출근길','자유 주행에서 동쪽 급송을 완주하세요.'],
  gold:['오후의 기록','동쪽 급송을 115초 안에 끝내세요.'],
  escape:['회수반 07','모의 추격에서 대로 돌파와 골목 잠행 기록을 모두 남기세요.'],
@@ -64,6 +68,7 @@ export function copyState(input:unknown):Progress{
   const vehicles=s.spares.map(v=>({...pose(v),kind:integer(v?.kind,2)}))
   if(vehicles.every(v=>v.x!==undefined))p.spares=vehicles as Progress['spares']
  }
+ p.stamps=list(s.stamps,lastStop).filter(i=>i%perSide!==0)
  p.received=restoreMessages(s.received)
  if(Array.isArray(s.photos))p.photos=[0,1,2].map(i=>lensPose(s.photos?.[i]))
  p.badges=Array.isArray(s.badges)?Array.from(new Set(s.badges.filter(v=>typeof v==='string'&&Object.hasOwn(awards,v)))):[]
@@ -84,6 +89,7 @@ export function copyState(input:unknown):Progress{
  }
  p.corner=integer(s.corner,4)
  if(s.activity==='park'||s.activity==='sprint'||s.activity==='chips'||s.activity==='drill'||s.activity==='survey')p.activity=s.activity
+ if((p.mode==='roam'||p.stage===10)&&!p.activity)p.ticket=readTicket(s.ticket)
  p.practice=parseRoute(s.practice)
  p.replyBest=finite(s.replyBest,0,1,1200)
  if(Array.isArray(s.practiceBest))p.practiceBest=[finite(s.practiceBest[0],0,1,1200),finite(s.practiceBest[1],0,1,1200)]
