@@ -90,6 +90,8 @@ export class Menu {
    return
   }
   if(this.open&&this.page==='inspect'&&this.stage<3&&!this.galleryOpen){
+   if(this.stage===1&&key==='use'){this.act('launchgt');return}
+   if(this.stage===1&&key==='route'){this.act('aero');return}
    if(key==='camera'){this.act('cabin');return}
    if(key==='enter'){this.act('seat');return}
   }
@@ -260,6 +262,17 @@ export class Menu {
    for(let i=0;i<3;i++)toggle('turn-'+i,view.steering===i-1)
    toggle('cabin',view.cabin,view.cabin?'외관 보기':view.seated?'조수석 보기':'실내 보기')
    toggle('spin',view.spin)
+  }
+  if(this.stage===1&&op==='launchgt'&&!g.garageLocked){
+   if(g.story||g.challenge)g.mode(false)
+   g.change(1);g.firstMotion()
+   g.sideJob('sprint')
+   g.message('바람의 기록','출발선부터 80 km/h 이상으로 3초 · 선릉을 지나 감속',true,6.3)
+   this.close();return
+  }
+  if(this.stage===1&&op==='aero'){
+   view.spoiler();pilot()
+   toggle('aero',view.wing,view.wing?'접기':'스포일러')
   }
   if(op==='wheel'){view.wheel();pilot()}
   if(op==='face'){

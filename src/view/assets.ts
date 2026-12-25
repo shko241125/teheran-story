@@ -6,7 +6,8 @@ import {CARS,colors,type Drive} from '../drive'
 import {autoFinish} from './autofinish'
 import {fitWheels} from './fastwheel'
 import {Suspension} from './suspension'
-import {stopLamp} from './stoplamp'
+import {stopLamp,guideHeight} from './stoplamp'
+import {foilLift,foilTravel,foilAngle} from '../aero'
 import type {City} from '../city'
 import {clamp,type Pose} from '../math'
 const columnAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
@@ -71,6 +72,13 @@ export class CarView {
  wheels:T.Object3D[]=[]
  wheelH:number[]=[]
  private suspension:Suspension
+ private foil?:T.Object3D
+ private home=0
+ deploy(amount:number){
+  if(!this.foil)return
+  this.foil.position.y=this.home+foilTravel*amount
+  this.foil.rotation.x=foilAngle*amount
+ }
  paintSlots:{material:T.MeshStandardMaterial;original:T.Color}[]=[]
  paintIndex=-1
  brakes:T.MeshStandardMaterial[]=[]
@@ -84,12 +92,16 @@ export class CarView {
   const info=CARS[kind]
   this.visual=cache.get(info.id)!.scene.clone(true)
   this.root.add(this.visual)
+  this.foil=this.visual.getObjectByName('Aerofoil')
+  this.home=this.foil?.position.y??0
   this.steering=this.visual.getObjectByName('steering')!
   this.shadow=contact(info.w*1.82,info.l*1.42,.92,true)
   this.root.add(this.shadow)
   const perCar=new Map<T.Material,T.Material>()
   mats(this.visual,(o,original)=>{
    o.castShadow=true;o.receiveShadow=true
+   if(original.name.startsWith('Brake')&&!o.geometry.hasAttribute('guideHeight'))
+    o.geometry.setAttribute('guideHeight',guideHeight(o.geometry))
    if(!perCar.has(original)){
     const m=original.clone();perCar.set(original,m)
     if(m.name.startsWith('Brake')){stopLamp(o.geometry,m,kind);this.brakes.push(m)}
@@ -123,7 +135,7 @@ export class CarView {
   }
  }
  park(city:City,p:Pose){
-  this.suspension.reset()
+  this.suspension.reset();this.deploy(0)
   const {pitch,roll}=city.grade(p.x,p.z,p.yaw)
   this.root.position.set(p.x,city.surface(p.x,p.z)+.008,p.z)
   this.root.rotation.set(pitch,p.yaw,roll,'YXZ')
@@ -135,6 +147,7 @@ export class CarView {
   this.root.position.set(s[0],s[1]+lift,s[2])
   this.root.quaternion.set(s[3],s[4],s[5],s[6])
   this.suspension.apply(this.root,s,showTransfer)
+  if(this.foil)this.deploy(showTransfer?foilLift(Math.max(0,s[11])*3.6):0)
   this.shadow.position.y=.027
   this.angle=clamp(-(s[25]+s[26])*.83,-.93,.93)
   this.steering.quaternion.setFromAxisAngle(columnAxis,this.angle)

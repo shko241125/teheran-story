@@ -271,7 +271,9 @@ export class Game {
    default:return null
   }
  }
+ get testingGT(){return this.challenge==='sprint'&&this.state.kind===1}
  get taskName(){
+  if(this.testingGT)return this.goal?'GT  /  '+this.trial.air.status(this.goal):'바람의 기록'
   if(this.dawn.active)return this.dawn.face
   if(this.ride.active)return '217번 · '+bound(this.ride.platform)
   if(this.story)return this.chapter.title
@@ -572,7 +574,8 @@ export class Game {
   if(type==='sprint'){
    this.trial.reset()
    this.teleport(this.spawnAt(-1068,2,false))
-   this.say('혜진  /  삼성역까지 예비 시계를 배달해 줘. 첫 게이트부터 잴게. 충격에 약하니까 조심해.')
+   if(this.testingGT)this.say('혜진  /  예비 시계를 싣고 출발해. 스포일러를 3초간 열어 봐. 선릉에서 다시 부를게.',7)
+   else this.say('혜진  /  삼성역까지 예비 시계를 배달해 줘. 첫 게이트부터 잴게. 충격에 약하니까 조심해.')
   }
   if(type==='park'){
    this.teleport(this.spawnAt(parks[park].x+(park===1?-59:59),3,park!==1))
@@ -684,6 +687,7 @@ export class Game {
    if(dist(v,this.person)>4.6){this.message('차량에 가까이 가세요',Math.ceil(dist(v,this.person))+'m 앞 · '+CARS[v.kind].name);return}
    const index=this.parked.indexOf(v)
    if(index!==-1){
+    this.trial.air.ticks=this.trial.air.final=0;this.trial.air.closed=false
     this.parked[index]={...this.carPose(),kind:this.state.kind}
     this.state.kind=v.kind;this.car.place(v.kind,v)
    }
@@ -1015,12 +1019,27 @@ export class Game {
     this.message('기록 시작','제한 시간 60초',true,1.6)
    }
   }else if(this.challenge==='sprint'){
-   if(this.goal>0)this.timer=this.trial.step(this.car)
+   if(this.goal>0){
+    this.timer=this.trial.step(this.car)
+    if(this.testingGT&&!this.walking&&!this.move){
+     const detail=this.trial.air.read(Math.max(0,this.car.speed)*3.6,this.trial.impacts,this.goal)
+     if(detail){
+      this.message('GT  /  바람의 기록',detail,this.trial.air.open,3.3)
+      if(this.trial.air.open)this.sound('relay',.47)
+     }
+    }
+   }
    const t=run[this.goal]
    if(!this.walking&&!this.move&&this.car.z>this.city.center(this.car.x)+.65&&this.gateCrossed(t,10.66)){
     const delta=this.trial.gate(this.car,this.state.pace)
     this.sound('relay',.6);this.goal++
     if(this.goal===run.length){
+     if(this.testingGT){
+      if(this.trial.air.verified){
+       this.award('aero')
+       this.say('혜진  /  두 곡선이 딱 맞아. 예비 시계도 잘 받았어. 이제 첫차가 출발할 수 있어!',6)
+      }else this.say('혜진  /  시계는 잘 받았어. 스포일러 검사는 다시 해 보자. 선릉을 지나 접고 포스코에서 다시 펴는 거야.',6)
+     }
      this.award('trip');if(this.timer<=115)this.award('gold')
      if(!this.trial.impacts)this.award('clean')
      const improved=!this.state.challengeBest||this.timer<this.state.challengeBest
@@ -1032,6 +1051,11 @@ export class Game {
      this.message(improved?'급송 최고 기록':'급송 완료',this.timer.toFixed(2)+'초   ·   '+clean,true,6)
      this.challenge='';this.save()
     }else{
+     if(this.testingGT){
+      const air=this.trial.air
+      if(this.goal===3&&air.open)this.say('혜진  /  선릉 신호 잡았어. 앞차와 간격을 두고 46까지 줄여 줘. 날개가 접히는지 볼게.',6)
+      if(this.goal===5&&air.closed)this.say('혜진  /  이제 마지막이야. 80 이상으로 2초만 더. 역삼에서 찍힌 값이랑 비교해 볼게.',6)
+     }
      const detail=delta===null?this.goal+' / '+run.length:(delta<0?'−':'+')+Math.abs(delta).toFixed(2)+'초  ·  이전 최고 대비'
      this.message(this.goal===1?'기록 시작':'구간 통과',detail,delta===null||delta<=0,2.34)
     }

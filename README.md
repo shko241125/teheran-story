@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.10.0　선율 GT · 바람의 기록
+
+[3D 차고와 시험 주행](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=gt) · [차체 변경 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html) · [제작 과정과 출처](docs/GT.md)
+
+선율 GT의 차고에서 드래그로 차를 돌리고 Q로 스포일러를 펼쳐 본다. E나 시험 주행을 누르면 역삼에서 삼성까지 동쪽 급송이 시작된다. 첫 게이트를 지난 후 80 km/h 이상을 연속 3초 유지하고, 선릉 진입 게이트를 통과한 뒤 46 km/h 이하로 줄인다. 포스코센터를 지나 다시 80 km/h 이상을 2초 유지하고 삼성에 도착하면 배지를 받는다. 충격이 생기면 계측만 다시 시작한다. 직접 링크의 도장과 기록은 본편과 별도로 이 기기에 남는다.
+
 ## 1.9.0　세 번째 잔
 
 [커피 배달 시작](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=delivery) · [모델과 거리 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)

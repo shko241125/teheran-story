@@ -44,6 +44,7 @@ export const awards:Record<string,[string,string]>={
  clear:['다시 흐르는 도시','역삼역까지 모든 전력망을 복구하세요.'],
  perfect:['한 치의 오차도 없이','최종 위상 조정을 실수 없이 세 번 맞히세요.'],
  all:['숨은 주파수','거리의 기록 칩 7개를 모두 수집하세요.'],
+ aero:['바람의 기록','동쪽 급송에서 선율 GT를 타고 역삼 80 이상 3초, 선릉 이후 46 이하, 포스코 이후 80 이상 2초를 차례로 기록하세요. 충격을 받으면 재측정합니다.'],
  clean:['진동 주의','동쪽 급송을 큰 충격 없이 완주하세요.'],
  passenger:['창가 자리','217번을 타고 다른 정류장에서 내리세요.'],
  regular:['첫차부터 종점까지','217번으로 양방향 두 곳씩, 서로 다른 네 정류장에 내리세요.'],
@@ -133,8 +134,8 @@ export function copyState(input:unknown):Progress{
  return p
 }
 export class Save {
- constructor(readonly episode:boolean|'signal'|'delivery'=false){}
- private get local(){return this.episode==='delivery'?'coffee-delivery':this.episode==='signal'?'sound-signal':this.episode?'first-morning':'local'}
+ constructor(readonly episode:boolean|'signal'|'delivery'|'gt'=false){}
+ private get local(){return this.episode==='gt'?'gt-test':this.episode==='delivery'?'coffee-delivery':this.episode==='signal'?'sound-signal':this.episode?'first-morning':'local'}
  private get key(){return this.episode?KEY+':'+this.local:KEY}
  db:IDBDatabase|null=null
  available=true

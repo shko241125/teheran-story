@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>세 번째 잔 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="삼성역에서 역삼역까지 커피 세 잔을 배달하세요. 이솔과 민서, 첫차 기사 태성의 아침이 이어집니다.">
-<meta property="og:image" content="/log/reunion.webp">
+<title>바람의 기록 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="선율 GT를 3D 차고에서 살펴보고 역삼역에서 삼성역까지 스포일러 시험 주행을 시작하세요.">
+<meta property="og:image" content="/log/gtSeoul.webp">
 <link rel="icon" href="/relay.svg">
 <style>
 @font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
@@ -54,16 +54,16 @@ button svg{display:block;width:calc(100% - 34px);height:46px;margin:0 17px 11px;
 figure{margin:0;position:relative}
 figure img{border-radius:11px}
 figcaption{font-size:14px;color:var(--fade);margin-top:11px}
-#light{--wipe:43%;border-radius:13px;overflow:hidden;position:relative;isolation:isolate}
-#light img{display:block;width:100%;border-radius:0}
-#light img+img{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--wipe)) 0 0)}
-#light span{position:absolute;top:16px;color:white;background:#0a1a21de;border-radius:6px;padding:4px 11px;font:italic 800 22px/1.3 Condensed,sans-serif}
-#light span:first-of-type{left:18px}
-#light span:last-of-type{right:18px;color:var(--sun)}
-#light i{position:absolute;left:var(--wipe);top:0;bottom:0;width:2px;background:white}
-#light i:before{content:'↔';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#101e23;display:grid;place-items:center;background:white;border-radius:50%;height:42px;width:42px;font-size:24px;font-weight:840}
+:is(#light,.wipe){--wipe:43%;border-radius:13px;overflow:hidden;position:relative;isolation:isolate}
+:is(#light,.wipe) img{display:block;width:100%;border-radius:0}
+:is(#light,.wipe) img+img{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--wipe)) 0 0)}
+:is(#light,.wipe) span{position:absolute;top:16px;color:white;background:#0a1a21de;border-radius:6px;padding:4px 11px;font:italic 800 22px/1.3 Condensed,sans-serif}
+:is(#light,.wipe) span:first-of-type{left:18px}
+:is(#light,.wipe) span:last-of-type{right:18px;color:var(--sun)}
+:is(#light,.wipe) i{position:absolute;left:var(--wipe);top:0;bottom:0;width:2px;background:white}
+:is(#light,.wipe) i:before{content:'↔';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#101e23;display:grid;place-items:center;background:white;border-radius:50%;height:42px;width:42px;font-size:24px;font-weight:840}
 input{position:absolute;inset:0;cursor:ew-resize;width:100%;height:100%;margin:0;opacity:0}
-#light:focus-within{outline:3px solid var(--sky);outline-offset:4px}
+:is(#light,.wipe):focus-within{outline:3px solid var(--sky);outline-offset:4px}
 kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 @media(max-width:740px){
  nav{padding:16px 0}nav a:first-child{font-size:15px}nav img{width:24px}
@@ -80,9 +80,63 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 <nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#record">제작 기록 ↓</a></nav>
 <main>
 <header>
-<img src="/log/reunion.webp" alt="역삼역에서 커피를 든 이솔과 태성, 민서" fetchpriority="high" style="object-position:42% center">
+<img src="/log/gtSeoul.webp" alt="테헤란로의 파란 선율 GT" fetchpriority="high">
+<small><span class="num">GT</span>　역삼역 → 삼성역　 /　1.10.0</small>
+<h1>바람의 기록</h1>
+<p>예비 시계 한 대와 세 번의 시험.<br>선율 GT를 타고 첫차의 시간을 되찾아 주세요.</p>
+<div class="cta"><a href="/?episode=gt">선율 GT 차고 열기 ▶</a><a href="/">본편 플레이</a></div>
+<span>차고에서 차를 돌려 보고 시험 주행을 누르세요. 기록은 별도로 저장됩니다.</span>
+</header>
+<section id="record">
+<small>선율 GT　/　앞모습</small><h2>두 펜더 사이로 낮아진 보닛</h2>
+<p>포르쉐 파나메라와 911 카레라의 실차 제원을 참고했습니다. 선율의 네 문과 좌석을 유지하고 앞뒤 곡면을 다시 빚었습니다. 아래 경계선을 움직여 바뀐 모습과 비교해 보세요.</p>
+<figure>
+<div class="wipe">
+<img src="/log/gtNew.webp" alt="같은 차고에서 본 앞모습 1.10" loading="lazy">
+<img src="/log/gtOld.webp" alt="같은 차고에서 본 앞모습 1.9" loading="lazy">
+<span>1.9</span><span>1.10</span><i></i><input type="range" min="0" max="100" value="43" aria-label="같은 차고에서 본 앞모습 비교">
+</div>
+<figcaption>왼쪽은 기존 선율 GT, 오른쪽은 새 차체입니다. 같은 카메라와 조명으로 렌더링했습니다.</figcaption>
+</figure>
+</section>
+<section class="pair">
+<figure><img loading="lazy" src="/log/gtLamp.webp" alt="선율 GT의 전조등 반사판과 발광부"><figcaption>빛을 내는 네 모서리와 중앙의 렌즈</figcaption></figure>
+<article><small>등화　/　곡면 위의 네 점</small><h2>펜더를 따라 흐르는 빛</h2>
+<p>한 줄로 이어지던 전조등을 좌우로 나눴습니다. 타원형 테두리 안에 반사판과 렌즈를 겹치고 네 개의 발광부를 각각 만들었습니다. 범퍼 옆 공기 흡입구에는 다섯 개씩 핀을 세웠습니다.</p>
+<a href="/log/gtBlue.webp">주행 중 앞모습 크게 보기 ↗</a></article>
+</section>
+<section class="pair">
+<figure>
+<div class="wipe">
+<img src="/log/gtBack.webp" alt="같은 차고에서 본 뒷모습 1.10" loading="lazy">
+<img src="/log/gtOldBack.webp" alt="같은 차고에서 본 뒷모습 1.9" loading="lazy">
+<span>1.9</span><span>1.10</span><i></i><input type="range" min="0" max="100" value="43" aria-label="같은 차고에서 본 뒷모습 비교">
+</div>
+<figcaption>가로로 가늘게 이어진 제동등과 양쪽 한 쌍씩의 배기구</figcaption>
+</figure>
+<article><small>후면　/　유리와 트렁크</small><h2>지붕 끝에서 이어지는 곡선</h2><p>뒤 유리 끝을 차체 뒤쪽으로 13.4cm 옮기고 트렁크 끝을 6cm 낮췄습니다. 후면의 차체 색이 비치는 작은 패널이 주행 중에 올라옵니다.</p></article>
+</section>
+<section class="pair">
+<figure>
+<div class="wipe">
+<img src="/log/gtOpen.webp" alt="스포일러의 수납과 전개 UP" loading="lazy">
+<img src="/log/gtShut.webp" alt="스포일러의 수납과 전개 DOWN" loading="lazy">
+<span>DOWN</span><span>UP</span><i></i><input type="range" min="0" max="100" value="43" aria-label="스포일러의 수납과 전개 비교">
+</div>
+<figcaption>차고에서 Q를 누르거나 스포일러 버튼을 눌러 직접 살펴보세요.</figcaption>
+</figure>
+<article><small>가동식 스포일러　/　128 mm</small><h2>두 지지대 위로 올라오는 날개</h2><p>46 km/h를 지나면 스포일러가 열리기 시작합니다. 80 km/h가 되면 12.8cm 올라와 8.5도 기울어집니다. 이 수치는 게임을 위해 설정했습니다.</p></article>
+</section>
+<section class="pair">
+<figure><img loading="lazy" src="/log/gtPlay.webp" alt="시험 주행에서 뒤 스포일러가 열린 선율 GT"><figcaption>일곱 지점을 통과하면서 계측을 마치면 ‘바람의 기록’ 배지를 받습니다.</figcaption></figure>
+<article><small>시험 주행　/　동쪽 급송</small><h2>혜진의 세 가지 부탁</h2>
+<p>역삼 출발선을 지난 뒤 80 km/h 이상으로 3초를 달리세요. 선릉 진입 지점을 지나 46 이하로 감속하고 포스코센터를 통과한 뒤 다시 80 이상을 2초간 유지하세요. 충격을 받으면 다시 측정할 수 있습니다.</p>
+<div class="cta"><a href="/?episode=gt">시험 주행하러 가기 ▶</a></div></article>
+</section>
+<header>
+<img src="/log/reunion.webp" alt="역삼역에서 커피를 든 이솔과 태성, 민서" loading="lazy" style="object-position:42% center">
 <small><span class="num">06:17</span>　삼성역 → 역삼역　 /　1.9.0</small>
-<h1>세 번째 잔</h1>
+<h2>세 번째 잔</h2>
 <p>“전 디카페인입니다.”<br>그날 건널목에서 기다려 준 첫차 기사님에게 아침 커피를 배달하세요.</p>
 <div class="cta"><a href="/?episode=delivery">커피 배달 시작 ▶</a><a href="/">본편 플레이</a></div>
 <span>바로 플레이하면 배달 기록은 이 기기에 따로 저장됩니다.</span>
@@ -95,7 +149,7 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 <figure><a href="/log/trio.webp"><img loading="lazy" src="/log/trio.webp" alt="내일 아침을 정하는 세 사람" ></a><figcaption>내일 아침을 정하는 세 사람</figcaption></figure>
 <article><small>02　/　역삼역 정류장</small><h2>같이 탈까요?</h2><p>오른쪽에 차를 세우고 걸어서 민서를 찾아가세요. 창가 자리, 우산 한 개, 다음 정거장 중 하나를 골라 내일을 약속하세요. 대화가 끝나면 <kbd>C</kbd> 또는 사진 버튼으로 점수와 답장이 담긴 기념사진을 남길 수 있습니다.</p><a href="/log/coffeePrint.webp">세로 화면으로 찍은 사진 보기 ↗</a></article>
 </section>
-<section id="record" class="pair">
+<section class="pair">
 <figure><a href="/log/newfaces.webp"><img loading="lazy" src="/log/newfaces.webp" alt="이솔과 민서, 태성의 얼굴 수정 전후" ></a><figcaption>이솔과 민서, 태성의 얼굴 수정 전후</figcaption></figure>
 <article><small>인물　/　눈과 입</small><h2>태성도 대답합니다</h2><p>눈꺼풀이 눈동자를 따라 움직이고 말끝에 입술이 닫힙니다. 태성의 얼굴에도 표정용 뼈 여덟 개를 심었습니다. 한글 모음과 받침에 맞춰 입을 벌리고 다무는 타이밍을 정했습니다.</p></article>
 </section>
@@ -218,8 +272,9 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 </main>
 <footer><span>지도 © OpenStreetMap contributors · 서울특별시</span><a href="/credits.html">자료와 제작 정보</a><a href="https://github.com/shko241125/teheran-story">GitHub ↗</a></footer>
 <script>
-const slider=document.querySelector('input')
-slider.oninput=()=>slider.parentNode.style.setProperty('--wipe',slider.value+'%')
+for(const slider of document.querySelectorAll('input[type=range]')){
+ slider.oninput=()=>slider.parentNode.style.setProperty('--wipe',slider.value+'%')
+}
 const tracks=Array.from(document.querySelectorAll('button'))
 const statusText=document.querySelector('#status')
 const stop=b=>{

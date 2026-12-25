@@ -13,7 +13,7 @@ The default lettering uses Noto Sans CJK KR Bold, SIL Open Font License 1.1
 World convention: Blender X right, Y forward, Z up. q is distance aft of the
 nose. glTF export rotates the forward axis to -Z. Body origin is the footprint
 centre at tyre contact height. All distance units are metres. No downloaded
-models or manufacturer references are used.
+models are used. GT reference dimensions and sources are in docs/GT.md.
 """
 import argparse
 import json
@@ -79,6 +79,16 @@ WHITE=colour('e3edf4'); TEAL=colour('008c91'); AQUA=colour('33e0d2')
 SEAT=colour('22282f'); BOLSTER=colour('343d49')
 TEALDEEP=colour('164545')
 
+# Reference measurements are millimetres. Keep the local axle and cabin
+# datums shared with the simulator. Transfer ratios, not absolute hardpoints.
+GT_SALOON=(5052,1937,1423,2950)
+GT_COUPE=(4542,1852,1302,2450,1597,1551)
+def gt_backlight():
+    # Project the difference in wheelbase fraction onto the existing
+    # four-door roof. Split it across the glass transition and deck.
+    delta=GT_SALOON[3]/GT_SALOON[0]-GT_COUPE[3]/GT_COUPE[0]
+    return round(4.246+4.78*delta*.63,3)
+
 SPECS={
   'hatch':dict(model='온새 EV',name='ONSAE',code='EV',plate='21빛 0221',
       dim=(4.08,1.77,1.50),wheelbase=2.56,front=.82,r=.325,tyre=.218,track=.753,
@@ -89,9 +99,9 @@ SPECS={
   'sport':dict(model='선율 GT',name='SEONYUL',code='GT',plate='27빛 0417',
       dim=(4.78,1.88,1.43),wheelbase=2.88,front=.94,r=.35,tyre=.254,track=.80,
       seat=(-.410,.465,-.045),paint='1362c5',base=.125,
-      glass=(1.338,2.224,3.201,4.246),doors=(1.414,2.625,3.727),
-      belt=[(0,.648),(.25,.736),(.96,.849),(1.44,.864),(2.54,.893),(3.05,.925),(3.83,1.003),(4.25,.986),(4.73,.988),(4.78,.966)],
-      top=[(0,.648),(.25,.736),(.96,.849),(1.338,.862),(1.51,.969),(1.94,1.244),(2.25,1.348),(2.61,1.370),(2.84,1.363),(3.20,1.323),(3.61,1.225),(4.09,1.055),(4.246,.986),(4.73,.988),(4.78,.966)]),
+      glass=(1.338,2.224,3.108,gt_backlight()),doors=(1.414,2.625,3.727),
+      belt=[(0,.568),(.16,.665),(.39,.767),(.86,.855),(1.21,.852),(1.44,.864),(2.54,.893),(3.05,.925),(3.76,1.029),(4.11,1.012),(gt_backlight(),.974),(4.67,.949),(4.78,.906)],
+      top=[(0,.648),(.25,.736),(.96,.849),(1.338,.862),(1.51,.969),(1.94,1.244),(2.25,1.348),(2.61,1.370),(2.84,1.358),(3.108,1.319),(3.61,1.203),(4.09,1.061),(gt_backlight(),.974),(4.73,.932),(4.78,.906)]),
   'van':dict(model='이음 V',name='IEUM',code='V',plate='30빛 0219',
       dim=(5.05,1.95,2.02),wheelbase=3.12,front=.93,r=.36,tyre=.247,track=.83,
       seat=(-.445,.805,-.765),paint='e8edea',base=.195,
@@ -427,7 +437,7 @@ def eave(q):
     h=max(z,interp(C['top'],q)) if c0<q<c3 else z
     a=clamp((h-z)/max(.06,H-.06-z))
     lower=bulge(q,z)
-    target=(W/2-(.179 if hatch else .201 if sport else .119))
+    target=(W/2-(.179 if hatch else .236 if sport else .119))
     width=mix(lower,target,a)-(.015 if not van else .006)*4*a*(1-a)
     width+=.014*bell((q-c3)/.25)*a
     return h,width,a
@@ -441,6 +451,14 @@ def top(q,u,off=0):
     if q<=c0:
         rise=(.022+.040*ease(q/c0))*(1-a*a)
         rise+=(.021*bell((a-.76)/.129)-.007*bell((a-.51)/.092))*sin(pi*q/c0)
+        if sport:
+            # The front lid drops between two distinct arch peaks. Blend to
+            # zero at the bumper, the waist seam and the windshield.
+            t=q/c0
+            shoulder=(a**3*(1-a))/.10546875
+            rise+=(.123*shoulder-.069*(1-a*a))*sin(pi*t)**.86
+            rise-=.022*bell((a-.46)/.093)*sin(pi*t)
+            y+=.039*(1-a*a)*bell((q-.14)/.154)*sin(pi*q/c0)
         y-=.084*(1-a*a)*ease(q/c0)
     elif q>=c3:
         rise=mix(.055,.024,ease((q-c3)/(L-c3)))*(1-a*a)
@@ -450,6 +468,8 @@ def top(q,u,off=0):
         y+=(-.084*ease((c1-q)/(c1-c0))+.049*ease((q-c2)/(c3-c2)))*(1-a*a)
         if van and q>c1+.15 and q<c2-.14:
             rise-=.009*bell((a-.71)/.055)*ease((q-c1-.15)/.2)*ease((c2-.14-q)/.2)
+    if sport and c2<q<c3:
+        rise+=.016*sin(pi*(q-c2)/(c3-c2))*bell((a-.906)/.158)*sin(pi*a)*3
     return P(w*u,y,h+rise+off)
 def lower(q):
     for centre in ax:
@@ -464,6 +484,7 @@ def unique(values):
     return result
 def body_stations():
     places=[0,L,d0,d1,d2,c0,c1,c2,c3,.16,L-.14]
+    if sport and not LOW:places+=[.013,.055,.119,.198,.385,.49]
     if not LOW:places+=lin(0,L,32)+[.034,.079,.24,.34,L-.038,L-.074,L-.265]
     else:
         # At long range the same sparse stations must be shared across the
@@ -529,7 +550,7 @@ def shell():
                     grid([[flank(q,z,s,.012) for z in [.818,.954]] for q in lin(qa,qb,6)],TEAL,X*s)
             if not van:
                 # Tail and headlight quarter wraps remain readable at distance.
-                for front in [False,True]:
+                for front in ([False] if sport else [False,True]):
                     foot=.224 if front else .302
                     def wp(q,z):
                         body_q=q if front else L-q
@@ -720,7 +741,12 @@ def roof_panels(stations):
     for s in (-1,1):
         # Vertical shut line on both sides of the bonnet with a high ridge.
         hood=lin(.076,c0-.008,18)
-        tube([top(q,s*(.74+.134*ease(q/c0)),.001) for q in hood],.0035,GAP,n=5)
+        if sport:
+            hood=lin(.06,c0-.008,27)
+            tube([top(q,s*(.456+.405*ease((q-.29)/(c0-.29))),.003) for q in hood],.0035,GAP,n=5)
+            tube([top(.06,u,.004) for u in lin(0,.456*s,9)],.0035,GAP,n=5)
+        else:
+            tube([top(q,s*(.74+.134*ease(q/c0)),.001) for q in hood],.0035,GAP,n=5)
         tube([top(q,.94*s,.002) for q in lin(c0,c1,17)],.0047,BLACK,n=5)
         if van:
             tube([top(q,s*.815,.004) for q in lin(c1+.16,c2-.13,17)],.019,INOX,n=8)
@@ -774,9 +800,25 @@ def roof_panels(stations):
             beam(pivot,blade[5]+Z*.005,.020,.012,BLACK)
             cyl(top(c3-.025,.127,-.003),pivot,.017,BLACK,n=10)
         else:
-            # The sport tail terminates in a folded duckbill.
-            grid([[top(L-.22+.20*t,u,.006+.035*t**1.8) for t in [0,.52,.84,1]] for u in lin(-.926,.926,24)],ROOF,Z)
-            grid([[top(L-.02,u,h) for h in (.004,.041)] for u in lin(-.926,.926,24)],BLACK,-Y)
+            # Recessed panel with a single rigid carrier and concealed
+            # slides. Its local origin is also the animation pivot.
+            name='Aerofoil'
+            pivots[name]=top(L-.29,0)
+            us=lin(-.94,.94,32)
+            def spoiler(u,t,h):
+                q=L-.326+.293*t+(.036-.075*t)*u*u
+                return top(q,u,h+.026*t*t+.011*sin(pi*t))
+            for h,m,axis in [(.019,PAINT,Z),(.004,BLACK,-Z)]:
+                grid([[spoiler(u,t,h) for t in lin(0,1,5)] for u in us],m,axis,name)
+            for t,axis in [(0,Y),(1,-Y)]:
+                grid([[spoiler(u,t,h) for h in [.004,.019]] for u in us],GUN,axis,name)
+            for side in (-1,1):
+                grid([[spoiler(.94*side,t,h) for h in [.004,.019]] for t in lin(0,1,5)],GUN,X*side,name)
+                anchor=spoiler(.545*side,.509,.004)
+                box(anchor-Z*.099,(.056,.094,.207),GUN,name,bevel=.008)
+                box(anchor-Z*.11-Y*.047,(.030,.006,.174),BLACK,name)
+                box(anchor-Z*.023,(.088,.128,.04),BLACK,bevel=.008)
+            grid([[spoiler(u,1,h)-Y*.002 for h in [.005,.014]] for u in lin(-.263,.263,18)],BRAKE,-Y,name)
     else:
         # Recessed amber marker bar sitting in the roof lip. Individual
         # reflector cells remain visible from the front at daytime exposure.
@@ -888,6 +930,45 @@ def nose(u,t,front,off=0):
     z=mix(base,belt(q),t)
     camber=(.022 if front else .024)*(1-u*u)*ease(t)
     return P(bulge(q,z)*u,q+retreat(q,z)+end_bow(q,z)*u*u-off*sign,z+camber)
+def gt_optics(s):
+    # A swept, convex reflector and four individually hooded lights.
+    # Parametrize in ground coordinates first and project each ring back
+    # onto the same analytic fender that carries the bonnet.
+    mid=GT_COUPE[4]/GT_COUPE[1]*W*.397
+    r=.081*GT_SALOON[1]/GT_SALOON[0]*L
+    def lens(x,y,h):
+        q=.263+.196*y
+        px=mid+r*x+.025*y
+        return top(q,s*px/eave(q)[1],h+.013+.021*max(0,1-x*x-y*y))
+    def ring(a,r,h):return lens(cos(a)*r,sin(a)*r,h)
+    axis=(Y*.85+Z).normalized()
+    arcs=lin(0,TAU,12 if LOW else 36)
+    def band(points,m):
+        grid([[ring(a,r,h) for r,h in points] for a in arcs],m,axis)
+    if not LOW:
+        band([(1.139,-.032),(1.083,-.011),(1.043,.002),(1.014,.004)],PAINT)
+        band([(1.014,.004),(.986,.006),(.946,.011)],GAP)
+        band([(.946,.011),(.922,.016),(.895,.012)],CHROME)
+        band([(.895,.012),(.868,.01),(.822,.005)],GUN)
+    band([(.824 if not LOW else 1,.005),(.49,.006),(.001,.007)],BLACK)
+    if not LOW:
+        band([(.784,.008),(.759,.010)],INOX)
+        for y in (-.351,.37):
+            for x in (-.393,.393):
+                def pad(w,d,z,m):
+                    grid([[lens(x+a*w,y+b*d,z) for b in [-1,0,1]] for a in [-1,0,1]],m,axis)
+                pad(.223,.177,.011,GUN)
+                pad(.198,.144,.018,BLACK)
+                pad(.147,.074,.022,LAMP)
+        for a0,a1 in [(1.98,2.71),(.43,1.16),(-2.71,-1.98),(-1.16,-.43)]:
+            grid([[ring(a,r,.014) for r in (.80,.856)] for a in lin(a0,a1,7)],LAMP,axis)
+        # Glazed round projector, its milled bezel and blue lens.
+        for a,b,z,m in [(.274,.197,.013,INOX),(.202,.151,.018,BLACK),(.157,.012,.025,metal('294759'))]:
+            grid([[lens(cos(t)*k,sin(t)*k*.737,z) for k in [a,b]] for t in lin(0,TAU,19)],m,axis)
+        grid([[lens(i,j,.028) for i in (-.082,.082)] for j in (.027,.066)],WHITE,axis)
+    else:
+        band([(.83,.017),(.65,.018)],LAMP)
+
 def fascia(front):
     norm=Y if front else -Y
     us=lin(-1,1,10 if LOW else 44)
@@ -921,11 +1002,11 @@ def fascia(front):
                      for t in lin(t0,t1,2 if not LOW else 1)] for theta in lin(0,pi/2,6 if not LOW else 2)],
                  material,(norm+X*sgn).normalized())
     if not van:
-        if front:
+        if front and not sport:
             join_corner(.765,.898,.012,.008,ROOF)
             join_corner(.845,.879,.023,.013,LAMP)
             if not LOW:join_corner(.818,.841,.017,.014,AMBER)
-        else:
+        elif not front:
             join_corner(.733,.936,.010,.009,ROOF)
             join_corner(.788,.904,.015,.014,RED)
             join_corner(.865,.899,.022,.018,BRAKE)
@@ -940,20 +1021,42 @@ def fascia(front):
         for s in (-1,1):
             grid([[flank(q,base+h,s,.016 if h<.06 else .004) for h in [0,.058,.135]] for q in (lin(0,.30,8) if front else lin(L-.29,L,8))],BLACK,X*s)
     if front:
-        # Recessed radiator and triangular brake-cooling ducts.
-        patch([(-.673,.148,.170),(-.619,.122,.309),(-.545,.118,.469),(-.46,.105,.492),(0,.103,.504),(.46,.105,.492),(.545,.118,.469),(.619,.122,.309),(.673,.148,.170)],GAP,.011,4)
-        patch([(.653,.375,.456),(.742,.167,.533),(.895,.151,.606),(.948,.252,.581),(.972,.455,.550)],BLACK,.011,3,True)
-        patch([(.680,.161,.19),(.782,.13,.209),(.904,.138,.503),(.943,.277,.558)],GUN,.016,2,True)
-        if not LOW:
-            for j in range(7):
-                x=.62-.017*j;t=.149+.044*j
-                patch([(-x,t,t+.012),(0,t,t+.012),(x,t,t+.012)],DARK,.017)
-            for s in (-1,1):
-                for j in range(3):
-                    x=s*(.762+.044*j)
-                    a=nose(x,.247,front,.018);b=nose(x+.039*s,.511+.021*j,front,.018)
-                    beam(a,b,.012,.012,GUN)
-            bead([(.542,.478),(.628,.246),(.692,.158),(.837,.141)],.006,INOX,.019,True)
+        if sport:
+            # Wide, separate side inlets and louvres stand proud of the
+            # black heat exchangers. Leave a painted bridge below each lamp.
+            patch([(-.534,.21,.50),(-.465,.128,.604),(0,.123,.617),(.465,.128,.604),(.534,.21,.50)],GAP,.012,4)
+            patch([(.537,.192,.516),(.602,.124,.586),(.868,.116,.657),(.963,.164,.613),(.988,.33,.524)],ROOF,.012,4,True)
+            patch([(-.545,.693,.719),(-.444,.663,.744),(0,.656,.753),(.444,.663,.744),(.545,.693,.719)],GAP,.012,2)
+            patch([(.59,.595,.623),(.817,.653,.681),(.947,.632,.652)],LAMP,.025,1,True)
+            patch([(.672,.562,.581),(.826,.606,.629),(.953,.591,.612)],AMBER,.023,1,True)
+            if not LOW:
+                for s in [-1,1]:
+                    grid([[flank(q,belt(q)-h,s,.009) for h in [.122,.141]] for q in lin(.25,.395,6)],AMBER,X*s)
+            if not LOW:
+                for j in range(6):
+                    t=.167+.068*j
+                    patch([(-.48,t,t+.018),(.48,t,t+.018)],DARK,.019,1)
+                for j in range(5):
+                    x=.601+.069*j
+                    patch([(x-.032,.189,.561),(x,.162,.559+.012*j),(x+.023,.156,.533+.012*j)],DARK,.027,1,True)
+                    bead([(x-.013,.553+.012*j),(x+.036,.156)],.006,GUN,.033,True)
+                bead([(.58,.594),(.812,.644),(.952,.621)],.009,BLACK,.027,True)
+                bead([(.086,.124),(.542,.108),(.854,.112),(.985,.174)],.006,GUN,.036,True)
+        else:
+            # Recessed radiator and triangular brake-cooling ducts.
+            patch([(-.673,.148,.170),(-.619,.122,.309),(-.545,.118,.469),(-.46,.105,.492),(0,.103,.504),(.46,.105,.492),(.545,.118,.469),(.619,.122,.309),(.673,.148,.170)],GAP,.011,4)
+            patch([(.653,.375,.456),(.742,.167,.533),(.895,.151,.606),(.948,.252,.581),(.972,.455,.550)],BLACK,.011,3,True)
+            patch([(.680,.161,.19),(.782,.13,.209),(.904,.138,.503),(.943,.277,.558)],GUN,.016,2,True)
+            if not LOW:
+                for j in range(7):
+                    x=.62-.017*j;t=.149+.044*j
+                    patch([(-x,t,t+.012),(0,t,t+.012),(x,t,t+.012)],DARK,.017)
+                for s in (-1,1):
+                    for j in range(3):
+                        x=s*(.762+.044*j)
+                        a=nose(x,.247,front,.018);b=nose(x+.039*s,.511+.021*j,front,.018)
+                        beam(a,b,.012,.012,GUN)
+                bead([(.542,.478),(.628,.246),(.692,.158),(.837,.141)],.006,INOX,.019,True)
         # Thin daylight signature and a layered, stepped projector housing.
         if van:
             patch([(-1,.63,.865),(-.865,.615,.885),(0,.63,.895),(.865,.615,.885),(1,.63,.865)],ROOF,.008,3)
@@ -961,27 +1064,7 @@ def fascia(front):
             patch([(.58,.74,.819),(.77,.733,.821),(.942,.73,.830)],LAMP,.020,1,True)
             patch([(.66,.68,.697),(.91,.648,.67)],AMBER,.018,1,True)
         elif sport:
-            # Twin horizontal blades over two vertically nested projectors.
-            # The thin centre bridge is deliberately shallower than the
-            # full-height assembly on the compact car.
-            patch([(-1,.773,.902),(-.767,.636,.862),(-.57,.606,.831),(-.374,.726,.793),
-                   (0,.743,.789),(.374,.726,.793),(.57,.606,.831),(.767,.636,.862),(1,.773,.902)],ROOF,.013,3)
-            patch([(-.61,.780,.819),(0,.756,.775),(.61,.780,.819)],LAMP,.022)
-            patch([(.584,.781,.815),(.789,.819,.852),(.98,.845,.879),(1,.845,.879)],LAMP,.023,1,True)
-            patch([(.446,.722,.741),(.614,.704,.728),(.828,.730,.751),(.926,.77,.78)],LAMP,.024,1,True)
-            patch([(.877,.722,.739),(.987,.79,.84)],AMBER,.023,1,True)
-            patch([(.828,.154,.612),(.9,.145,.691),(.966,.201,.734),(.998,.260,.739)],ROOF,.014,3,True)
-            patch([(.805,.171,.189),(.963,.174,.209),(.997,.248,.323)],GUN,.019,1,True)
-            if not LOW:
-                for s in (-1,1):
-                    for j in range(2):
-                        c=nose(s*(.589+j*.108),.66,front,.021)
-                        box(c,(.069,.015,.025),GUN,bevel=.004)
-                        box(c+Y*.010,(.053,.007,.012),LAMP,bevel=.002)
-                for j in range(4):
-                    p=.261+j*.085
-                    patch([(.895,p,p+.018),(.972,p+.019,p+.052)],GUN,.021,1,True)
-                bead([(.66,.588),(.797,.585),(.948,.708)],.005,INOX,.019,True)
+            for s in (-1,1):gt_optics(s)
         else:
             patch([(-.46,.67,.779),(0,.697,.75),(.46,.67,.779)],ROOF,.011,2)
             patch([(.268,.73,.76),(.427,.656,.792),(.697,.64,.867),(.87,.651,.891),(.988,.754,.901),(.999,.832,.899)],ROOF,.013,3,True)
@@ -998,7 +1081,7 @@ def fascia(front):
             patch([(.339,.740,.754),(.517,.773,.814),(.810,.829,.864),(.966,.852,.883),(.995,.853,.88)],LAMP,.024,1,True)
             patch([(.914,.68,.716),(.975,.794,.864),(.993,.845,.876)],LAMP,.023,1,True)
             patch([(.423,.739,.756),(.555,.718,.752)],AMBER,.026,1,True)
-        if not LOW:
+        if not LOW and not sport:
             for s in (-1,1):
                 def wrap(q,t,o):return flank(q,mix(base,belt(q),t),s,o)
                 pp=lin(0,.295,11)
@@ -1042,20 +1125,16 @@ def fascia(front):
             # A black glass brow, broken pixel light guides and small,
             # recessed turn/reverse elements distinguish the rear silhouette.
             if sport:
-                # The long fastback gets a thinner blade and discontinuous
-                # lower rail in its own smoked lens, sweeping up at the ends.
-                patch([(-1,.733,.936),(-.824,.694,.926),(-.516,.693,.909),(-.282,.704,.878),
-                       (0,.719,.868),(.282,.704,.878),(.516,.693,.909),(.824,.694,.926),(1,.733,.936)],ROOF,.010,4)
-                patch([(.31,.753,.759),(.564,.714,.853),(.808,.71,.873),(.997,.783,.903)],colour('761320'),.014,3,True)
-                patch([(-1,.866,.899),(-.71,.832,.864),(-.396,.81,.837),(0,.807,.828),
-                       (.396,.81,.837),(.71,.832,.864),(1,.866,.899)],BRAKE,.022)
-                patch([(.318,.741,.755),(.58,.717,.743),(.809,.727,.752),(.981,.787,.822),(1,.796,.826)],BRAKE,.022,1,True)
+                # A curved, edge-lit band just beneath the rear deck.
+                patch([(-1,.733,.936),(-.781,.70,.93),(-.477,.704,.924),(0,.71,.915),(.477,.704,.924),(.781,.70,.93),(1,.733,.936)],ROOF,.010,4)
+                patch([(-1,.846,.911),(-.727,.84,.906),(0,.835,.901),(.727,.84,.906),(1,.846,.911)],colour('7e0921'),.014,1)
+                patch([(-1,.865,.899),(-.777,.861,.894),(-.479,.864,.887),(0,.86,.884),(.479,.864,.887),(.777,.861,.894),(1,.865,.899)],BRAKE,.023)
+                patch([(.41,.792,.808),(.699,.778,.809),(.908,.784,.836),(.994,.812,.843)],RED,.018,1,True)
                 if not LOW:
-                    for j in range(7):
-                        u=.502+j*.060
-                        p=.756+max(0,u-.711)*.209
-                        patch([(u,p,p+.011),(u+.026,p,p+.051),(u+.045,p+.036,p+.051)],REFLECT,.021,1,True)
-                    patch([(.482,.686,.699),(.647,.678,.695),(.721,.681,.691)],WHITE,.019,1,True)
+                    for j in range(10):
+                        u=.457+j*.047
+                        patch([(u,.792,.807),(u+.029,.792,.813)],BRAKE if j>4 else REFLECT,.021,1,True)
+                    patch([(.468,.727,.748),(.771,.728,.746)],WHITE,.018,1,True)
             else:
                 patch([(-1,.733,.936),(-.814,.666,.926),(-.533,.655,.891),(-.405,.718,.879),(0,.74,.875),(.405,.718,.879),(.533,.655,.891),(.814,.666,.926),(1,.733,.936)],ROOF,.010,4)
                 patch([(.373,.743,.777),(.60,.677,.864),(.827,.699,.893),(.985,.794,.903)],RED,.015,3,True)
@@ -1092,11 +1171,12 @@ def fascia(front):
                     cyl(p,p-Y*.005,.013,GUN,n=10)
                 for s in (-1,1):
                     if sport:
-                        c=nose(.829*s,.142,False,.044)
-                        # Twin-layer elliptical outlets with metallic wall.
-                        for a,b,mat in [(.115,.048,CHROME),(.101,.036,GAP)]:
-                            pts=[c+X*a*signedpow(cos(t),.63)+Z*b*signedpow(sin(t),.63)-Y*(.006 if mat==GAP else 0) for t in lin(0,TAU,30)[:-1]]
-                            tri_fan(pts,sum(pts,V((0,0,0)))/len(pts),-Y,mat)
+                        # Paired, staggered tailpipes with rolled lips.
+                        for j in range(2):
+                            c=nose((.759+.133*j)*s,.145,False,.058-.01*j)
+                            for a,b,m in [(.061,.05,GUN),(.051,.044,CHROME),(.044,.027,BLACK)]:
+                                grid([[c+X*k*cos(t)+Z*k*.921*sin(t)-Y*(.009 if k>=.044 else -.003) for k in (a,b)] for t in lin(0,TAU,23)],m,-Y)
+                            tri_fan([c+X*.027*cos(t)+Z*.0249*sin(t)+Y*.003 for t in lin(0,TAU,23)[:-1]],c+Y*.003,-Y,GAP)
                     elif s==1:
                         for j in range(3):
                             u=.78+j*.05
@@ -1129,10 +1209,11 @@ def fascia(front):
         for s in (-1,1):
             box(face+X*s*.177+Z*.074+norm*.006,(.047,.021,.011),WHITE,bevel=.003)
     else:
-        c=nose(0,.604 if not van else .757,front,.025)
+        c=top(.217,0,.007) if sport else nose(0,.604 if not van else .757,front,.025)
         # Original paired slanted bars, subtly raised above the nose.
         for s in (-1,1):
-            beam(c+X*(s*.013-.009)-Z*.014,c+X*(s*.013+.009)+Z*.014,.009,.009,CHROME)
+            if sport:beam(top(.238,.017*s-.014,.009),top(.188,.017*s+.014,.009),.012,.007,CHROME)
+            else:beam(c+X*(s*.013-.009)-Z*.014,c+X*(s*.013+.009)+Z*.014,.009,.009,CHROME)
 
 def make_wheel(s,i):
     obj=wheel(s,i);c=pivots[obj];u=X*s

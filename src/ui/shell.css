@@ -370,3 +370,11 @@ input[type=range]{width:clamp(100px,17vw,187px);height:37px;margin:0;accent-colo
 #menu a{color:var(--mint);text-underline-offset:.22em}
 #menu .note{border-top:1px solid var(--stroke);padding-top:13px;font-size:14px;color:#ffce79}
 #menu .note p{margin-top:.5em;color:white}
+
+.gt-tools{display:flex;gap:7px;align-items:center}
+.gt-tools .primary{background:var(--lime);color:var(--abyss)}
+.gt-tools button::before{font:800 12px/1 monospace;border:1px solid currentColor;padding:3px 5px;border-radius:4px}
+.gt-tools [data-act="aero"]::before{content:"Q"}
+.gt-tools [data-act="launchgt"]::before{content:"E"}
+@media(pointer:coarse),(max-width:800px){.gt-tools button::before{display:none}}
+@media(max-width:560px){.gt-tools{width:100%}}

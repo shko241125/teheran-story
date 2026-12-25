@@ -40,7 +40,7 @@ async function start(){
  progress('도시와 차량을 준비하는 중',9)
  if(typeof WebAssembly==='undefined')throw Error('WebAssembly')
  const direct=new URLSearchParams(window.location.search).get('episode')
- const episode=direct==='delivery'?'delivery':direct==='signal'?'signal':direct==='morning'
+ const episode=direct==='gt'?'gt':direct==='delivery'?'delivery':direct==='signal'?'signal':direct==='morning'
  const save=new Save(episode)
  const fonts=Promise.all([document.fonts?.load('800 18px THRKR'),document.fonts?.load('italic 800 55px Barlow')])
  const vehicles=loadFleet()
@@ -56,6 +56,10 @@ async function start(){
  if(episode==='signal'&&state.dawn?.phase!=='signal'&&!state.dawn?.delivery||episode==='delivery'&&!state.dawn?.delivery){
   state.dawn=state.ticket=state.activity=undefined
  }
+ if(episode==='gt'){
+  state.dawn=state.ticket=state.activity=undefined
+  state.kind=1
+ }
  if(episode&&!state.dawn){
   state.mode='roam'
   state.stage=10
@@ -63,7 +67,7 @@ async function start(){
  const game=new Game(city,instance,state,new Footpath(new Uint8Array(walk)))
  const controls=new Controls(document.querySelector<HTMLElement>('#ui')!)
  game.record=s=>save.write(s)
- if(episode&&!game.dawn.active){
+ if(episode&&episode!=='gt'&&!game.dawn.active){
   if(episode==='delivery')game.dawn.beginDelivery(game)
   else if(episode==='signal')game.dawn.beginSignal(game,true)
   else game.dawn.start(game)
@@ -149,7 +153,8 @@ async function start(){
  if(import.meta.env.DEV)Object.assign(window,{qa:{game,district,car,city,render,spawn,controls,director,hud,menu,audio}})
  progress('출발 준비 완료',100)
  boot.hidden=true
- if(game.dawn.active&&!game.dawn.signal&&!game.dawn.delivery)menu.show('story')
+ if(episode==='gt')menu.act('inspect-1')
+ else if(game.dawn.active&&!game.dawn.signal&&!game.dawn.delivery)menu.show('story')
  requestAnimationFrame(raf)
 }
 start().catch(e=>{

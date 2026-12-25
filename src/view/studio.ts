@@ -76,6 +76,8 @@ export class Studio {
  focus=0
  portrait=false
  rim=false
+ wing=false
+ private extension=0
  mood=0
  doors=false
  cabin=false
@@ -125,6 +127,7 @@ export class Studio {
   this.scene.add(this.actor.root)
   this.actor.root.position.set(0,.012,0);this.actor.root.rotation.set(0,0,0)
   this.portrait=this.rim=false;this.mood=0
+  this.wing=false;this.extension=0
   rig(this.actor).reset()
   this.subject=index
   this.actor.root.visible=index===3
@@ -132,9 +135,17 @@ export class Studio {
   this.open=0;this.doors=false;this.cabin=false
   this.spin=!this.game.state.settings.reduced
   this.horizontal=index===3?-2.94:-2.43;this.elevation=index===3?.1:.27
-  this.zoom=1;this.focus=0
+  this.zoom=index===1?1.19:1;this.focus=0
+  if(index===1)this.elevation=.17
   this.actor.play('Idle',1,0)
   if(index<3)this.turn(this.cars[index],0)
+ }
+ spoiler(){
+  this.wing=!this.wing
+  this.rim=this.cabin=this.spin=false
+  this.horizontal=this.wing?.655:-2.43
+  this.elevation=this.wing?.234:.17
+  this.zoom=1.19
  }
  animate(name:string){this.actor.play(name)}
  face(){
@@ -240,6 +251,10 @@ export class Studio {
     this.grip.pose(car)
    }
    if(car instanceof Recovery)car.outfit(this.game,this.clock)
+   if(i===1){
+    this.extension=lerp(this.extension,+this.wing,this.game.state.settings.reduced?1:ease(4.6,dt))
+    car.deploy(this.extension)
+   }
    car.color(this.game.state.settings.paints[i])
    this.panels.show(car,this.game)
    this.open=lerp(this.open,this.doors?1:0,ease(6,dt))

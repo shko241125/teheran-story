@@ -1,3 +1,4 @@
+import {AirTest} from './aero'
 import {lerp,blendAngle,type Pose} from './math'
 
 /** Replay data contains integers only, in local centimetres and milliradians.
@@ -28,9 +29,11 @@ export class Trial{
  private ticks=0
  private frames:number[]=[]
  private checks:number[]=[]
+ air=new AirTest()
  impacts=0
  delta:number|null=null
  reset(){
+  this.air=new AirTest()
   this.ticks=0;this.frames=[];this.checks=[];this.impacts=0;this.delta=null
  }
  private sample(p:Pose){
