@@ -8,7 +8,7 @@ import type {Game} from '../game'
 import {cache,model,ActorView,mats,contact} from './assets'
 import type {District} from './environment'
 
-const list=['isol-day','minseo','dawn','dawn-rider'] as const
+const list=['isol-day','minseo','dawn','dawn-rider','taeseong'] as const
 export const sunriseReady=()=>list.every(id=>cache.has(id))
 let transfer:Promise<boolean>|undefined,retry=0
 export function prepareDay(){
@@ -205,6 +205,7 @@ export class FirstLight{
  group=new T.Group()
  day=new ActorView('isol-day')
  guest=new ActorView('minseo')
+ driver=new ActorView('taeseong')
  private birds=Array.from({length:7},(_,i)=>new Pigeon(i))
  private square=new T.Group()
  private shop=new RollingDoor()
@@ -213,7 +214,35 @@ export class FirstLight{
  private bike=new DeliveryBike()
  private mugs=pair(this.day)
  constructor(readonly g:Game,world:District){
+  // The two Isol wardrobes share a rest skeleton. The road motion clips
+  // live only in the work uniform file and drive both sets of clothes.
+  for(const clip of cache.get('isol')!.animations){
+   if(!this.day.actions.has(clip.name))this.day.actions.set(clip.name,this.day.mixer.clipAction(clip))
+  }
   const s=this.group
+  // The third cup follows the driver's palm. Derive its grip from the
+  // original skinned prop, using the same hand-relative coordinate frame.
+  const driver=this.driver,animation=this.day.actions.get('Enjoy')!.getClip()
+  const valid=animation.tracks.filter(track=>driver.skin.getObjectByName(track.name.split('.')[0]))
+  driver.actions.set('Enjoy',driver.mixer.clipAction(new T.AnimationClip('Enjoy',animation.duration,valid)))
+  sample(this.day,'Enjoy',0)
+  this.day.root.updateMatrixWorld(true)
+  const palm=this.day.skin.getObjectByName('HandL')!
+  const cup=this.day.skin.getObjectByName('CoffeeL')! as T.SkinnedMesh
+  const geometry=cup.geometry.clone(),pos=geometry.getAttribute('position')
+  const local=new T.Matrix4().copy(palm.matrixWorld).invert().multiply(cup.matrixWorld)
+  for(let i=0;i<pos.count;i++){
+   cup.getVertexPosition(i,point).applyMatrix4(local)
+   pos.setXYZ(i,point.x,point.y,point.z)
+  }
+  geometry.deleteAttribute('skinWeight');geometry.deleteAttribute('skinIndex')
+  geometry.computeVertexNormals();geometry.computeBoundingSphere()
+  const mug=new T.Mesh(geometry,cup.material)
+  mug.castShadow=true;mug.receiveShadow=true
+  driver.skin.getObjectByName('HandL')!.add(mug)
+  driver.root.visible=false
+  s.add(driver.root)
+  this.day.play('Idle',1,0)
   for(const bird of this.birds)this.square.add(bird.group,bird.shadow)
   const p=takes[1]
   this.shop.group.position.set(p.x,g.city.surface(p.x,p.z),p.z)
@@ -278,6 +307,15 @@ export class FirstLight{
   this.cafe.visible=this.barista.root.visible=dist(cafe,p)<102
   this.mugs.visible=this.cafe.visible&&(d.line||d.buffer||d.phase==='coffee'||d.phase==='collect'&&t<=.43*cupTime)
   if(this.cafe.visible)this.barista.mixer.update(dt)
+  const driver=this.driver
+  driver.root.visible=!!d.delivery&&d.partner&&dist(p,g.passenger)<85
+  if(driver.root.visible){
+   const {x,z}=g.passenger
+   driver.root.position.set(x-1.039,minGround(g),z+.487)
+   driver.root.rotation.y=-PI/2+.06
+   sample(driver,'Enjoy',(d.clock+1.08)%4)
+   conversation(g,driver,dt,true,true)
+  }
   const m=this.guest
   m.root.visible=(d.partner||d.phase==='coffee')&&dist(p,g.passenger)<99
   if(m.root.visible){
@@ -340,6 +378,25 @@ export function windowShot(g:Game,cam:T.PerspectiveCamera,origin:T.Vector3,basis
 export function greeting(g:Game,cam:T.PerspectiveCamera){
  const d=g.dawn
  const vertical=cam.aspect<.88,quiet=g.state.settings.reduced
+ if(d.phase==='toast'){
+  const {x,z}=g.passenger,y=minGround(g)
+  const job=d.delivery!,t=d.elapsed
+  const host=job.line(t,d.balance)[0]
+  if(quiet||job.complete&&t>8.63||!job.complete&&t>6.7){
+   cam.position.set(x+(vertical?2.72:1.73),y+1.61,z+.536)
+   cam.lookAt(x-.25,y+(vertical?1.205:1.356),z+.48)
+   cam.near=.031;cam.fov=vertical?62:42
+  }else if(host==='태성'){
+   cam.position.set(x+.127,y+1.583,z+.28)
+   cam.lookAt(x-1.041,y+1.433,z+.478)
+   cam.near=.035;cam.fov=vertical?59:37
+  }else{
+   replyShot(g,cam,y)
+   return
+  }
+  cam.updateProjectionMatrix()
+  return
+ }
  if(d.table&&!quiet&&d.phase!=='edit'){
   replyShot(g,cam,minGround(g))
   return

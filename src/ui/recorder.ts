@@ -1,3 +1,4 @@
+import {cafeScene} from './delivery'
 import {signalPanel} from './signal'
 import {letters,takes,recordRadius,crisp} from '../daybreak'
 import {dist,clamp} from '../math'
@@ -17,6 +18,7 @@ function wave(c:Ctx,i:number,x:number,y:number,w:number,h:number,u=1){
  }
 }
 export function recorder(c:Ctx,g:Game,b:Box,hit:Hit){
+ if(g.dawn.phase==='toast')return cafeScene(c,g,b,hit)
  if(g.dawn.signal)return signalPanel(c,g,b,hit)
  const d=g.dawn,r=g.ride,m=b.small,{top:y,base,left,right,touch}=b
  const x=left+(d.walking&&m&&!b.portrait?117:0),cx=(right+left)/2,w=right-left
@@ -35,7 +37,7 @@ export function recorder(c:Ctx,g:Game,b:Box,hit:Hit){
   hit(at,cy,width,h,key)
  }
  const cw=Math.min(m?304:384,right-x-(m?103:242))
- const cap=d.table||d.handoff?'열두 초의 서울':d.buffer?'예비 녹음':d.walking?d.carrying?'민서에게 전하기':'잔빛커피':d.phase==='collect'?'커피 두 잔':'첫차의 두 잔'
+ const cap=d.delivery?'세 번째 잔':d.table||d.handoff?'열두 초의 서울':d.buffer?'예비 녹음':d.walking?d.carrying?'민서에게 전하기':'잔빛커피':d.phase==='collect'?'커피 두 잔':'첫차의 두 잔'
  const description=d.line?r.phase==='wait'?'선릉역  ·  '+Math.ceil(r.distance)+' m':r.seated?'217  ·  '+(r.target?.short||'역삼역'):r.phase==='enter'?'217  ·  승차 중':'역삼역  ·  하차 중':
  d.walking?(d.auto?'안내 중':'도보')+'  '+Math.ceil(dist(g.person,g.target!))+' m':d.phase==='post'?'엽서 완성':d.phase==='play'?'재생 중':'역삼역'
  const heading=m?65:80
@@ -49,6 +51,12 @@ export function recorder(c:Ctx,g:Game,b:Box,hit:Hit){
   const a=x+pad+ratio*j,done=d.scores[j],live=(d.line&&j===d.cursor)||(d.buffer&&j===d.index)
   const color=done?tints[j]:live?milk:dim
   const n=done===3?'선명':done===2?'완료':done?'보정':''
+  if(d.delivery){
+   const won=d.delivery.stamps[j]===1
+   label(c,['포스코','선릉','센터필드'][j],a,ly,m?12:14,won?amber:dim,750,'left',ratio-8)
+   round(c,a,ly+(m?10:13),ratio-6,3,1.5,won?amber:'#384656')
+   continue
+  }
   label(c,takes[j].name+(n&&cw>290?'  '+n:''),a,ly,m?11.7:13,color,710,'left',ratio-7)
   round(c,a,ly+(m?10:13),ratio-6,3,1.5,done?color:live?'#88b6c4':'#40505b')
   if(live&&d.recording)round(c,a,ly+(m?10:13),(ratio-6)*d.progress,3,1.5,tints[j])

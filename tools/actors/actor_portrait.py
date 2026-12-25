@@ -4,6 +4,7 @@ share one anatomical chart in millimetres. No image or model inputs are used.
 from actor_geometry import *
 import actor_expression as expression
 import numpy as np
+from math import asin
 import struct,zlib
 
 SKIN='d89f84'
@@ -14,21 +15,22 @@ HN='Head'
 # previously empty strip beneath the jaw without another runtime image.
 EYE_SCALE=3.68
 EYE_CENTER=1441.
-PUPIL_X=30.3
-PUPIL_Z=1590.05
+# Converge each eye a third of a millimetre at conversation distance.
+PUPIL_X=29.96
+PUPIL_Z=1589.88
 
 def portrait_materials(prefix,role=None):
     image=painted_skin(role=role)
-    cornea=material(prefix+'_Cornea',.37,color_tex=image)
+    cornea=material(prefix+'_Cornea',.325,color_tex=image)
     # Tear film reflects less light than the generic glTF dielectric.
     # Limit broad sky reflections so the pupil remains legible in sunlight.
     cornea.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value=1.34
-    cornea.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.35
+    cornea.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.28
     return {'Portrait':material(prefix+'_Portrait',.59,color_tex=image),'Cornea':cornea}
 
 def mouth_seam(x,cosine=cos):
     # Slightly asymmetric commissures, with two dips beneath the philtrum.
-    return 1528+.59*cosine(.29*x)+1.22*(abs(x)/21)**3+.019*x
+    return 1528+.49*cosine(.29*x)+1.04*(abs(x)/21)**3+.018*x
 
 
 def _png(rgb):
@@ -80,13 +82,14 @@ def painted_skin(passerby=None,role=None):
     brush(sym(12,1582,5,20)*.24,[168,98,73])
     brush(g(0,1564,6,21)*.42,[247,196,162])
     brush(g(0,1558,9,7)*.28,[235,128,116])
-    brush(g(0,1549,10,3)*.60,[136,78,62])
+    brush(g(0,1549,10,3)*.42,[136,78,62])
     brush(g(0,1540,3,5)*.15,[152,99,80])
     brush(sym(7,1544,2,4)*.16,[245,195,162])
     brush(sym(19,1528,4,3)*.28,[148,75,63])
     brush(g(0,1517,11,3)*.36,[157,91,74])
     brush(g(0,1508,15,6)*.28,[255,205,163])
-    brush(g(0,1491,31,5)*.4,[169,102,81])
+    brush(g(0,1491,31,5)*.37,[169,102,81])
+    brush(ga(z,1490+.015*x*x,6)*ga(xx,32,11)*.26,[161,94,83])
     brush(g(0,1646,75,12)*.48,[140,87,64])
     if passerby:
         n=np.clip(1-(x/20)**2,0,1)**.75
@@ -106,17 +109,25 @@ def painted_skin(passerby=None,role=None):
         # Soft orbital shading and cheek turn. The skin continues behind
         # the lid meshes, giving the same colour when the player blinks.
         t=xx-31
-        brush(ga(t,0,18)*ga(z,1589+.092*t,7.4)*.28,[110,57,66])
+        brush(ga(t,0,18)*ga(z,1589+.092*t,7.4)*.22,[110,57,66])
         brush(ga(t,0,11.7)*ga(z,1580+.002*t*t,1.5)*.18,[255,206,164])
         brush(ga(t,1,11.1)*ga(z,1578.8+.014*t*t,.67)*.14,[143,79,65])
-        brush(ga(t,3,17)*ga(z,1596+.126*t,3.7)*.27,[123,65,59])
+        brush(ga(t,3,17)*ga(z,1596+.126*t,3.7)*.26,[123,65,59])
+        # Warm tear trough, infraorbital crease and the soft epicanthic fold.
+        brush(ga(t,1,10.8)*ga(z,1583.64+.015*t*t+.094*t,.65)*.31,[135,73,67])
+        brush(ga(t,-2,10.6)*ga(z,1584.31+.015*t*t+.094*t,.47)*.29,[255,210,185])
+        brush(ga(t,-13,2.4)*ga(z,1588+.35*(t+13),1.31)*.37,[133,62,57])
+        brush(ga(t,-15,1.7)*ga(z,1589-.42*(t+15),2.17)*.29,[238,182,148])
+        brush(ga(t,16,2.9)*ga(z,1590+.17*(t-14),.37)*.26,[101,45,49])
+        brush(sym(37,1564,11,11)*.19,[233,128,117])
+        brush(sym(48,1575,12,4)*.26,[255,203,161])
         brush(sym(51,1550,12,12)*.22,[183,105,91])
         brush(sym(19,1580,6.2,12)*.19,[200,121,98])
         brush(sym(6,1589,4,7)*.18,[248,189,153])
         # Narrow alar fold, recessed nostril and transition to the cheeks.
         brush(ga(xx,15.6-.14*(z-1553),.92)*ga(z,1553,3.2)*.31,[123,69,53])
         brush(sym(11.9,1556.1,2.75,2)*.26,[255,202,168])
-        brush(sym(8.6,1551.7,3.8,1.9)*.48,[126,59,48])
+        brush(sym(8.6,1551.7,3.8,1.9)*.39,[126,59,48])
         brush(ga(xx,8.4,2.52)*ga(z,1551.55+.135*(xx-8.4),.91)*.97,[40,18,21])
         brush(ga(xx,16.9-.47*(z-1549),1.92)*ga(z,1546,7.4)*.14,[119,63,52])
         brush(g(.7,1558,4.3,2.1)*.32,[255,210,179])
@@ -135,26 +146,26 @@ def painted_skin(passerby=None,role=None):
         sep=mouth_seam(x,np.cos)
         dz=z-sep
         fall=np.clip(1-(x/21.1)**2,0,1)**.87
-        upper=(4.65+1.55*ga(xx,5.4,2.83)-.9*ga(xx,0,2.2))*fall
+        upper=(4.84+1.38*ga(xx,5.4,3.43)-.83*ga(xx,0,2.58))*fall
         lower=(6.1+.82*np.cos(.24*x))*fall
         edge=np.minimum(upper-dz,lower+dz)
         lip_mask=np.clip((edge+1.44)/2.36,0,1)*np.clip((22.2-xx)/2.7,0,1)
         brush(ga(dz,upper+.66,.59)*fall*.53,[255,207,166])
-        brush(lip_mask*.77,[164,65,69])
+        brush(lip_mask*.79,[171,71,75])
         brush(lip_mask*ga(dz,1.8,1.75)*.33,[119,41,55])
-        brush(lip_mask*ga(dz,-3.64,2.36)*.84,[218,106,108])
+        brush(lip_mask*ga(dz,-3.64,2.36)*.94,[218,106,108])
         grain=np.cos(x*4.3+dz*.09*x+np.sin(x*6))**6
         brush(grain*lip_mask*.17,[114,44,39])
         brush((1-grain)*ga(dz,-3.89,.56)*ga(x,-1.9,7.65)*.57,[253,176,163])
-        brush(ga(dz,-.17,.63+.08*np.cos(x))*np.clip(22-xx,0,1)*.86,[91,39,41])
+        brush(ga(dz,-.17,.54+.07*np.cos(x))*np.clip(22-xx,0,1)*.86,[91,39,41])
         brush(sym(20.1,1529.7,1.48,1.16)*.48,[108,46,43])
         # Soft irregular density under individual brow hairs.
         u=(xx-13)/39
         brow=1603.6+5.4*np.sin(np.pi*u*.9)-3.4*u*u+.57*np.sign(x)
         spread=2.64-1.82*np.clip(u,0,1)
         density=np.clip((.98-u)*6.3,0,1)*np.clip((u+.04)*7.5,0,1)
-        brush(ga(z,brow,spread+1.5)*density*.46,[100,58,45])
-        brush(ga(z,brow,spread)*density*.86,[55,35,35])
+        brush(ga(z,brow,spread+1.5)*density*.41,[100,58,45])
+        brush(ga(z,brow,spread)*density*.78,[55,35,35])
         # Larger-scale mottling and a fine pore field, limited to visible skin.
         noise=np.zeros_like(z)
         for step,amp in ((15,1.78),(5,1.19),(2,1.04)):
@@ -172,19 +183,22 @@ def painted_skin(passerby=None,role=None):
         ez=(z[tile]-EYE_CENTER)/EYE_SCALE
         r=np.hypot(ex,ez-.49)
         ang=np.arctan2(ez-.49,ex)
-        eye=np.empty((*r.shape,3));eye[:]=[235,225,217]
+        eye=np.empty((*r.shape,3));eye[:]=[236,229,221]
         eye*=1-(np.clip(np.abs(ex)/15,0,1)**1.4*.11)[...,None]
         fibres=(np.sin(ang*89+r*.98)+np.cos(ang*47-r*1.21)+np.sin(ang*133)+np.sin(ang*21-.92*r))*.14
-        amber=ga(r,4.3,1.2)*(1+fibres*.8)*(1.04-.35*np.sin(ang))
+        amber=ga(r,4.3,1.2)*(1+fibres*.8)*(1.12-.39*np.sin(ang))
         iris=np.array([43,25,25])+amber[...,None]*np.array(([61,32,12] if role!='minseo' else [53,38,18]))
         ring=ga(r,3.42+.22*np.sin(ang*18),.18)
         iris+=ring[...,None]*[17,9,3]
-        for alpha,colour in [(np.clip((r-5.04)*1.88,0,1),[33,23,26]),
-                             (np.clip((3.09-r)*3.9,0,1),[18,13,21])]:
+        for alpha,colour in [(np.clip((r-5.16)*1.87,0,1),[33,23,26]),
+                             (np.clip((3.22-r)*3.9,0,1),[18,13,21])]:
             iris+=(colour-iris)*alpha[...,None]
-        eye+=(iris-eye)*np.clip((6.22-r)*2.5,0,1)[...,None]
+        # Lower reflection stays faint against the dark limbal ring.
+        water=ga(r,5.04,.33)*ga(ez,-3.35,1.23)*ga(ex,0,3.4)
+        iris+=water[...,None]*[21,21,23]
+        eye+=(iris-eye)*np.clip((6.38-r)*1.92,0,1)[...,None]
         eye*=1-(ga(ez,4.57,1.75)*.32)[...,None]
-        for xc,yc,rx,ry,alpha in [(-1.78,2.35,.62,.71,1.32),(-.55,2.57,.25,.4,.69),(2.62,-1.85,.36,.27,.55)]:
+        for xc,yc,rx,ry,alpha in [(-1.78,2.27,.59,.64,1.56),(-.55,2.47,.25,.47,.74),(2.62,-1.85,.43,.33,.63)]:
             weight=np.minimum(1,ga(ex,xc,rx)*ga(ez,yc,ry)*alpha)[...,None]
             eye+=(np.array([255,252,252])-eye)*weight
         c[tile]=eye
@@ -244,9 +258,10 @@ def painted_skin(passerby=None,role=None):
 
 # Vertical coordinates and lateral width, forward skin, back of cranium.
 SKULL=[
-    (1486,6,54,38),(1489,14,63,21),(1496,25,71,1),
-    (1505,37,73,-14),(1516,46,73,-26),(1525,51,76,-36),
-    (1535,56,77,-46),(1548,63,75,-63),(1567,70,74,-77),
+    (1486,5,55,36),(1487.5,11.4,61,28),(1490.5,18.3,67,17),
+    (1496,26.8,71.5,2),(1504,35.9,73,-12),(1515,44.6,73.6,-26),
+    (1525,51.1,75.9,-36),(1535,56.9,76.9,-46),
+    (1548,63.8,75,-63),(1567,70,74,-77),
     (1583,72,72,-83),(1596,72,72,-87),(1611,72,74,-87),
     (1634,69,70,-84),(1654,62,61,-76),(1673,48,45,-61),
     (1689,29,22,-43),(1696,7,-1,-19)]
@@ -261,18 +276,20 @@ def sculpt(x,z):
     y+=3.2*g(29,1604,16,7)+1.7*g(0,1600,12,9)
     # Dorsum, tip, nostrils and philtrum.
     y+=12.15*g(0,1572,7.15,18)+12.58*g(0,1558,7.92,6.4)
-    y+=9.5*g(11,1554,4.1,4.48)-4.6*g(8.35,1551.45,2.53,1.46)
+    y+=9.5*g(11,1554,4.1,4.48)-3.67*g(8.35,1551.45,2.73,1.56)
     y-=2.23*g(15.7,1553,1.84,5)
     y+=3.8*g(0,1550,2.65,3.53)
     y+=1.4*g(4,1541,2.1,5.3)-.91*g(0,1542,2.5,5.2)
     # The upper lip has a central tubercle and the lower lip two cushions.
     dz=z-mouth_seam(x)
-    y+=3.26*g(0,1531,17,11)+2.57*gauss(xx,5.46,6.25)*gauss(dz,2.83,2.24)
-    y+=.92*gauss(xx,0,4.4)*gauss(dz,1.73,1.61)
+    y+=3.26*g(0,1531,17,11)+2.57*gauss(xx,5.46,6.25)*gauss(dz,2.83,2.58)
+    y+=.97*gauss(xx,0,4.4)*gauss(dz,1.73,1.61)
     y+=3.53*gauss(xx,4.3,8.7)*gauss(dz,-3.11,2.62)
-    y-=1.26*gauss(xx,0,14.5)*gauss(dz,0,.86)
+    y-=1.04*gauss(xx,0,14.5)*gauss(dz,0,.98)
     y-=1.53*g(0,1518.8,10.5,2.29)+1.91*g(21,1529.5,4.18,3.12)
-    y+=2.45*g(0,1506,15,6)
+    y+=2.32*g(0,1506,15,7)
+    # The lateral cushions merge into the mandibular angle under the ear.
+    y+=1.4*g(36,1528,13,14)+1.1*g(25,1511,8,10)
     return y
 
 def face(x,z):
@@ -284,16 +301,17 @@ def skin_uv(x,z):
     return (x/200+.5,(z-1475+60)/300)
 
 def head(mesh,field=True,round_lid=False,expressive=False):
-    zs=[1486,1489,1493,1498,1504,1510,1515,1518,1520,1522,1524,1526,1527,1528,1529,1530,1532,1534,1536,1539,
+    zs=[1486,1487.5,1489,1491,1494,1497,1501,1505,1509,1512,1515,1518,1520,1522,1524,1526,1527,1528,1529,1530,1532,1534,1536,1539,
         1543,1546,1548,1550,1551.5,1553,1555,1558,1561,1565,1570,1575,1578,1581,1584,1587,1590,1593,
-        1596,1600,1605,1610,1618,1627,1637,1649,1661,1673,1686,1694]
-    # More vertices near the nose and mouth where curvature changes fastest.
+        1596,1600,1605,1610,1618,1627,1638,1655,1675,1694]
+    # Refine the chin, lower lip and alar folds within the 45k triangle budget.
     # Rings are denser over the lips and nostrils. Keep the cranium and
     # temple light, stitching the unequal rings without T-junctions.
     rings=[]
     for z in zs:
         if 1520<=z<=1561:
-            ang=[0,1.9,3.8,5.7,7.6,9.5,11.4,13.3,15.2,17.2,19.3,21.5,24,28,34,41,50,60,74,90,113,145]
+            ang=[0,1.5,3,4.5,6,7.5,9,10.5,12,13.5,15,16.5,18,19.5,21,22.5,24,28,34,41,50,60,74,90,113,145] if z<=1536 else [
+                 0,1.9,3.8,5.7,7.6,9.5,11.4,13.3,15.2,17.2,19.3,21.5,24,28,34,41,50,60,74,90,113,145]
         elif 1493<=z<=1610:
             ang=[0,3.1,6.2,9.3,12.4,16,20,24,28,32,37,42,48,56,65,77,90,113,145]
         else:
@@ -312,7 +330,7 @@ def head(mesh,field=True,round_lid=False,expressive=False):
             col=shade('ffffff',.89+.11*smooth(-.5,.3,cs))
             bone=expression.skin(x,z) if expressive and cs>0 else HN
             row.append(mesh.pt((x,y,zz),bone,col,skin_uv(x,zz)))
-        upper=expression.split_mouth(mesh,row) if expressive and z==1528 else row
+        upper=expression.split_mouth(mesh,row,face,mouth_seam) if expressive and z==1528 else row
         rings.append((degrees+[360],row+[row[0]],upper+[upper[0]]))
     mesh.poly(rings[0][1][:-1],'Portrait',False,False)
     mesh.poly(rings[-1][1][:-1],'Portrait',True,False)
@@ -357,8 +375,8 @@ def eye(mesh,s,round_lid,expressive):
         t=2*i/steps-1
         x=s*(30.9+(14.32 if round_lid else 14.82)*t)
         weight=max(.008,1-t*t)**((.58 if round_lid else .68)+.11*t)
-        zero=1589.66+t*(.66 if round_lid else 1.72)-.37*t*t-.38*gauss(t,-.86,.16)
-        bottom=zero-(3.77+.32*t)*weight
+        zero=1589.61+t*(.78 if round_lid else 1.46)-.37*t*t-.38*gauss(t,-.86,.16)
+        bottom=zero-(3.82+.37*t)*weight+.16*gauss(t,-.64,.27)
         top=bottom+8.88*weight
         # Shadow under the upper lid and warmth at the inner corner are
         # view-independent. The iris UV remains in world-facing orientation.
@@ -367,20 +385,21 @@ def eye(mesh,s,round_lid,expressive):
             v=j/6;z=lerp(bottom,top,v)
             prominence=(3.48+1.57*sin(v*pi))*weight
             y=face(x,z)+.32+prominence
-            shade_eye=1-.25*gauss(v,.99,.16)-.052*gauss(v,.02,.16)
+            shade_eye=1-.32*gauss(v,.99,.18)-.079*gauss(v,.02,.16)
             col=tint('ffffff','b15952',.82*gauss(t,-1,.175)+.58*gauss(t,1,.12))
+            col=tint(col,'af5756',gauss(v,.08,.21)*gauss(t,-.86,.125)*.82)
             uv=skin_uv((x-s*PUPIL_X)*EYE_SCALE,EYE_CENTER+(z-PUPIL_Z)*EYE_SCALE)
             bone=HN
             if expressive:
                 # Pin corners and the upper rim. A small translation moves
                 # the iris and falls off through the white of the eye.
-                gaze=smooth(13,6,abs(x-s*PUPIL_X))*smooth(0,.28,v)*smooth(1,.72,v)
+                gaze=smooth(13.5,5.85,abs(x-s*PUPIL_X))*smooth(-.052,.182,v)*smooth(1.052,.818,v)
                 bone=wmix(wmix(HN,rim(i),smooth(.55,0,v)),'FaceGaze',gaze)
             row.append(mesh.pt((x,y,z),bone,shade(col,shade_eye),uv))
         rows.append(row)
         # The rounded lower lid merges into the malar surface. A pale
         # waterline separates its rim from the lash roots.
-        by=face(x,bottom)+.52+3.68*weight
+        by=face(x,bottom)+.54+3.79*weight
         def skin(z,y,c,bone=HN):
             if expressive and z<bottom+.20:
                 bone=wmix(HN,rim(i),smooth(bottom-4.42,bottom-.55,z))
@@ -389,9 +408,9 @@ def eye(mesh,s,round_lid,expressive):
         under.append([skin(bottom-4.42,face(x,bottom-4.42)-.23,'ffffff'),
                       skin(bottom-3.2,face(x,bottom-3.2)+.15+.46*weight,'fffafa'),
                       skin(bottom-1.77,lerp(face(x,bottom-1.77),by,.73),'fff6f5'),
-                      skin(bottom-.82,by+.18,'ebd4cf'),
+                      skin(bottom-.82,by+.18,'ddc0ba'),
                       skin(bottom-.27,by+.13,'fff9f9'),
-                      skin(bottom+.10,by-.33,'f4d8d6')])
+                      skin(bottom+.18,by-.33,'f4d8d6')])
         # Flexible lid rolls over the globe. The rooted crease travels
         # only a little, preserving the fold as the lash margin descends.
         ty=face(x,top)+.66+3.92*weight
@@ -401,7 +420,7 @@ def eye(mesh,s,round_lid,expressive):
                       skin(top+.71,ty+.36,'e7cac2',flex),
                       skin(top+1.36,ty+.21,'fffcf9',wmix(HN,'Blink',weight*.87)),
                       skin(top+2.25,ty-.25*weight,'fff3ef',wmix(HN,'Blink',weight*.57)),
-                      skin(top+3.16,face(x,top+3.16)+.18+1.89*weight,'ceaca6',wmix(HN,'Blink',weight*.22)),
+                      skin(top+3.16,face(x,top+3.16)+.18+1.89*weight,'d6b7b1',wmix(HN,'Blink',weight*.22)),
                       skin(top+3.71,face(x,top+3.71)+.16+1.29*weight,'e0bdb2',wmix(HN,'Blink',weight*.14)),
                       skin(top+4.46,face(x,top+4.46)+.30+1.19*weight,'fff6ed',wmix(HN,'Blink',weight*.05)),
                       skin(top+6.37,face(x,top+6.37)+.29*weight,'ffffff'),
@@ -411,8 +430,13 @@ def eye(mesh,s,round_lid,expressive):
     mesh.grid(upper,cyclic=False,flip=s>0,mat='Portrait')
     mesh.tube(upper_line,[.12+.54*sin(pi*i/steps)**.66+.16*i/steps for i in range(steps+1)],
               lambda p,a,j:flexes[j],'382327',5,'Skin',guide=Y)
-    mesh.tube(under_line,[.075+.19*sin(pi*i/steps)+.05*i/steps for i in range(steps+1)],
-              lambda p,a,j:rim(j),'a26359',4,'Skin',guide=Y)
+    def wetline(p,a,j):
+        # The upward-facing rim takes reflected light. The lower half of
+        # this same loop marks the lash roots, so it follows a squint.
+        mix=smooth(-.08,.145,p.z-under_line[j][2])*smooth(0,5,j)*smooth(21,17,j)
+        return tint('a76158','f8ceb9',mix)
+    mesh.tube(under_line,[.097+.221*sin(pi*i/steps)+.056*i/steps for i in range(steps+1)],
+              lambda p,a,j:rim(j),wetline,5,'Skin',guide=Y)
     rng=np.random.default_rng(257+s)
     # Tapered, slightly clustered lash fans curve forwards then upwards.
     # Each moves with its root, avoiding stretching during the blink.
@@ -420,7 +444,7 @@ def eye(mesh,s,round_lid,expressive):
         u=i/steps
         x,y,z=upper_line[i]
         for j in range(2):
-            length=(2.46+3.28*u)*rng.uniform(.73,1.05)
+            length=(2.62+3.47*u)*rng.uniform(.73,1.05)
             dx=s*(1.08*u-.24+.16*j)*length
             points=[(x,y,z),(x+.3*dx,y+.51*length,z-.13),
                     (x+dx,y+.76*length,z+(.17+.15*j)*length)]
@@ -434,7 +458,7 @@ def eye(mesh,s,round_lid,expressive):
         u=(i+rng.uniform(-.3,.3))/66
         spread=(2.64-1.82*u)*smooth(1.04,.79,u)
         start=rng.uniform(-1.15,.62)*spread
-        delta=rng.uniform(1.28,2.2)*spread*max(.12,.89-1.16*u)
+        delta=rng.uniform(1.21,2.01)*spread*max(.12,.89-1.16*u)
         sweep=(1.71+4.3*smooth(0,.54,u))*rng.uniform(.79,1.16)
         row=[]
         for phase in (0,.44,1):
@@ -444,7 +468,7 @@ def eye(mesh,s,round_lid,expressive):
             z+=start+phase*delta+.4*sin(phase*pi)
             row.append((s*x,face(x,z)+.28+.36*sin(pi*phase),z))
         bone=expression.brow(row[1][0],row[1][2]) if expressive else HN
-        fibre(mesh,row,bone,shade('402d2b',rng.uniform(.63,1.31)),Z,.165,.236,s<0)
+        fibre(mesh,row,bone,shade('46302c',rng.uniform(.71,1.45)),Z,.165,.236,s<0)
 
 def fibre(mesh,path,bone,colour,axis,width,end_width,flip):
     # Five vertices per curved fibre. Keep the width of a cluster at the
@@ -483,7 +507,7 @@ def painted_fibres():
     index=stream*len(ridges)
     k=index.astype(int);f=index-k
     random=ridges[k%len(ridges)]*(1-f)+ridges[(k+1)%len(ridges)]*f
-    depth=.798+.067*np.sin(31*tau*stream)+.052*np.sin(79*tau*stream)+.034*np.sin(148*tau*stream)
+    depth=.807+.082*np.sin(31*tau*stream)+.067*np.sin(79*tau*stream)+.034*np.sin(148*tau*stream)
     depth+=.257*(random-.5)+.021*np.cos(24*v+u)
     depth-=.084*(1-np.clip(v*8,0,1))+.07*np.clip((v-.86)*7,0,1)
     depth[:4,:5]=1
@@ -527,7 +551,7 @@ def swept(a,t,offset=0):
 def hair(mesh):
     # The sweep is a single continuous cap. The lower ring folds under so that
     # the scalp does not float above the forehead or expose a gap above the ear.
-    count=96
+    count=78
     rows=[]
     for j,t in enumerate([0,.004,.018,.05,.10,.161,.222,.291,.362,.437,
                           .51,.582,.652,.722,.792,.86,.93,1]):
@@ -579,8 +603,8 @@ def hair(mesh):
     # Fine, staggered roots break up the edge of the cap. The last
     # sample tucks below the crown, the first below the hairline.
     rng=np.random.default_rng(542)
-    for j in range(53):
-        a=lerp(-1.19,1.21,(j+rng.uniform(-.3,.3))/52)
+    for j in range(45):
+        a=lerp(-1.19,1.21,(j+rng.uniform(-.3,.3))/44)
         side=1 if a>-.16 else -1
         shift=side*rng.uniform(.014,.121)
         rows=[]
@@ -596,13 +620,20 @@ def hair(mesh):
                 row.append(mesh.pt(p,HN,col,(.5+u/tau,t)))
             rows.append(row)
         mesh.grid(rows,False,mat='Hair')
-    # A fine asymmetrical wisp follows the forehead, tapering into the temple.
-    for i in range(2):
-        pts=[(-9+3*i,68,1658),(-6+3*i,72,1645),(5+4*i,76,1639+i),
-             (15+4*i,74,1637+3*i),(24+4*i,72,1636+3*i),(36+4*i,65,1638+i),
-             (46+4*i,61,1636+i),(53+3*i,55,1626+i)]
-        mesh.tube(pts,[.22,.76,.89,.72,.67,.45,.31,.12],HN,
-                  '39292b' if i==0 else '271e24',4,'Hair',caps=False)
+    # A broken fan of fine combed roots softens the hairline at the part.
+    # Small raised ribbons use the existing fibre texture in flow direction.
+    for j in range(6):
+        rows=[]
+        for i in range(12):
+            u=i/11; arc=sin(pi*u)
+            x=-12+8.4*j+(15+1.75*j)*u+3.2*arc
+            phi=asin(clamp(x/76,-.96,.96))
+            z=hairline(phi)+(u-.41)*14.5-(2.23+.47*j)*arc
+            y=face(x,z)+.35+5.24*arc
+            width=.065+.37*arc
+            rows.append([mesh.pt((x+k*width,y,z-.41*k*width),HN,
+                         shade('3b272a',.96+.14*cos(j*4)),(.21+.031*j+.003*k,u)) for k in (-1,1)])
+        mesh.grid(rows,False,mat='Hair')
     # A padded orange band with a silver keeper.
     mesh.ell((0,-97,1635),(35,26,33),HN,'221d23',12,6,'Hair')
     mesh.tube([(0,-104,1635),(0,-117,1636),(0,-128,1636)],[(29,29),(30.5,30.5),(28,28)],HN,'e87337',12,'Weave')

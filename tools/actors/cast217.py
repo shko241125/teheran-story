@@ -158,13 +158,25 @@ def features(mesh,woman):
     portrait.SKULL=[(z,rx*(1+(.086 if woman else .151)*gauss(z,1516,23)+(.06 if not woman else .022)*gauss(z,1583,51)),
             fr+(1.8 if woman else 4.05)*gauss(z,1513,15),bk-3.6*gauss(z,1603,40)) for z,rx,fr,bk in ref]
     portrait.sculpt=sculpt
-    portrait.head(mesh,field=False,round_lid=woman,expressive=woman)
-    portrait.sculpt=original;portrait.SKULL=ref
+    portrait.head(mesh,field=False,round_lid=woman,expressive=True)
     if not woman:
-        for s in SIDES:
-            row=[(s*(11+i*4),76-i*1.25,1604+2.84*sin(i*.39)) for i in range(10)]
-            row=[(x,portrait.face(x,z)+4.8,z) for x,y,z in row]
-            mesh.tube(row,[2.1,2.8,3.3,3.5,3.6,3.1,2.8,1.92,1.3,.41],HN,'2d2726',7,'Hair')
+        # A denser, greying brow. Individual shafts and the stippled
+        # density underneath follow the same two expression controls.
+        for side in SIDES:
+            rng=np.random.default_rng(541+side)
+            for j in range(72):
+                u=j/72
+                x=11.6+37*u
+                h=1603.3+3.68*sin(u*pi)-u*u+rng.uniform(-2.73,.64)
+                length=rng.uniform(2.19,5.53)
+                row=[]
+                for t in (0,.43,1):
+                    px=side*(x+t*length)
+                    z=h+sin(pi*t)*.67+t*(4.3-4.6*u)
+                    row.append((px,portrait.face(px,z)+.36,z))
+                bone=expression.brow(row[1][0],row[1][2])
+                portrait.fibre(mesh,row,bone,'514541' if j%8==0 else '312826',Z,.23,.31,side<0)
+    portrait.sculpt=original;portrait.SKULL=ref
     # Optical frames with a curved bridge, separate end pieces and temple arms.
     for s in SIDES:
         x0=s*33;z0=1588
@@ -219,8 +231,9 @@ def hair(mesh,woman):
     for k in range(34):
         a=(k-.072*sin(k*4))/34*tau-pi
         pts=[lock(a,t/11*.91,1.2) for t in range(12)]
-        col='885343' if woman else '686563' if k%4 else '928880'
-        mesh.tube(pts,[.1,.65,1.22,1.11,.95,.82,.74,.7,.68,.51,.41,.09],HN,shade(col,.72+.21*sin(13*k)),4,'Hair',guide=Y)
+        col='704438' if woman else '686563' if k%4 else '928880'
+        rad=[.1,.65,1.22,1.11,.95,.82,.74,.7,.68,.51,.41,.09]
+        mesh.tube(pts,[v*.69 for v in rad] if woman else rad,HN,shade(col,.72+.21*sin(13*k)),4,'Hair',guide=Y)
     if not woman:
         for i in range(15):
             base=1629+i*3
@@ -231,30 +244,41 @@ def hair(mesh,woman):
             mcol=shade('474545',.9+.19*sin(i*13))
             mesh.tube(pts,[(2,2),(4,4),(5,4),(6,5),(6,5),(7,5),(6,4),(1,1)],HN,mcol,7,'Hair',guide=Z)
     if woman:
-        # Swept curtain fringe. A convex sheet gives each lock its own
-        # highlight while its underside curls into the main hair mass.
+        # Smooth arcs in angle and height. Orient the breadth of each lock
+        # across the local tangent so its tips taper around the temples.
         for s in SIDES:
             rng=np.random.default_rng(719+s)
-            for r in range(10):
-                path=[(.08,1679),(.14,1661),(.20,1644),(.30,1629),
-                      (.48,1618),(.74,1611),(.91,1603),(1.08,1582)]
+            for r in range(14):
+                fine=r>=7
+                strand=(r%7-3)/3
+                d=strand*6.2+1.71*s
+                end=rng.uniform(-13,9)-(11 if fine else 0)
+                verts=[(.048,1689),(.126,1663),(.216,1641),(.369,1626),
+                       (.602,1614),(.868,1601),(1.04,1579+end)]
+                path=[(j,a+.085*strand+.037*s+.018*sin(r*2+j*.682),
+                       z+d*(.41+.61*sin(j*pi/6))+.76*cos(j*1.41+r))
+                      for j,(a,z) in enumerate(verts)]
                 rows=[]
-                offset=rng.uniform(-1.45,1.45)
-                for i,(phi,z) in enumerate(path):
-                    t=i/(len(path)-1)
+                for i in range(13):
+                    t=i/12;u=6*t
                     bend=sin(t*pi)
-                    strand=(r-4.5)/4.5
-                    width=(.068+.047*cos(r*2)**2)*bend**.68+.0014
-                    centre=phi+.108*strand+.035*s*bend+.017*sin(3*r+t*5)
-                    z+=offset+strand*(2.65+6.13*bend)+2.4*s+sin(r*2)*9*t**4
-                    rx,fr,bk=curve(curvepoints,z)
+                    a,z=curve(path,u)
+                    left=curve(path,u-.12);right=curve(path,u+.12)
+                    dx=(right[0]-left[0])*84
+                    dz=right[1]-left[1]
+                    length=sqrt(dx*dx+dz*dz)
+                    width=(.47 if fine else 6.4+1.5*cos(r*4))*(.036+.964*bend**.69)
                     row=[]
-                    for k in (-1,0,1):
-                        phi=s*(centre+k*width)
-                        lift=(4.68+(1-k*k)*1.12+1.27*cos(r*3.7))*bend
-                        p=(sin(phi)*(rx+lift),.5*(fr+bk)+cos(phi)*(.5*(fr-bk)+lift),z-k*4.45*bend)
-                        tone=.83+.09*sin(r*5)+.18*(1-k*k)
-                        row.append(mesh.pt(p,HN,shade('5d3c34',tone),(.5+phi/tau,1-t)))
+                    for k in ((-1,1) if fine else (-1,-.5,0,.5,1)):
+                        phi=s*(a-k*width*dz/length/84)
+                        h=z+k*width*dx/length
+                        rx,fr,bk=curve(curvepoints,h)
+                        layer=6.17+.85*sin(r*2.8) if fine else 3.22+1.84*(1-k*k)+.92*sin(r*2.8)
+                        lift=layer*bend-3.6*(1-bend)
+                        p=(sin(phi)*(rx+lift),.5*(fr+bk)+cos(phi)*(.5*(fr-bk)+lift),h)
+                        tone=.89+.063*sin(r*5)+.108*(1-k*k)
+                        uv=(.12+.052*r+(.001 if fine else .012)*k,1-t)
+                        row.append(mesh.pt(p,HN,shade('5e3b32' if not fine else '4d322e',tone),uv))
                     rows.append(row)
                 mesh.grid(rows,False,flip=s>0,mat='Hair')
     mesh.track('hair')
@@ -266,7 +290,7 @@ def create(name,partial=False):
     if woman:
         from offshift import thumb_rig
         thumb_rig(table,False)
-    rig=build_rig(name,expression.rig(table) if woman else table)
+    rig=build_rig(name,expression.rig(table))
     mats={'Weave':material('217_Cloth',.77,color_tex=textile_texture(),repeat=True),
           'Tech':material('217_Equipment',.43),'Skin':material('217_Skin',.65),
           'Metal':material('217_Hardware',.27,.53),
@@ -435,8 +459,7 @@ def clothes(m,woman):
     coat='f1e3c5' if woman else '243d5c'
     seam='b3956d' if woman else '5d8099'
     neck=lambda p,a,k:series(p.z,[(1394,'Chest'),(1462,'Neck'),(1523,HN)])
-    m.loft([(1370,0,-5,84,65),(1415,0,-4,69,59),(1445,0,-3,55,50),
-            (1476,0,-3,49,45),(1508,0,-1,49,45),(1547,0,6,52,45)],20,neck,TONE if woman else 'bf8469','Skin')
+    expression.neck(m,neck,'deb092' if woman else 'c89272')
     profile=[(905,187,113,-147),(912,192,118,-148),(937,187,117,-144),(983,172,116,-128),
         (1001,168,114,-125),(1025,164,109,-124),(1064,157,103,-118),
         (1094,154,106,-116),(1111,153,105,-117),(1145,158,112,-114),

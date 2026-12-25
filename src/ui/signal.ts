@@ -136,6 +136,10 @@ export function signalPanel(c:Ctx,g:Game,b:Box,hit:Hit){
   label(c,e.wrong||e.extra?'우리만의 신호  ·  해독 완료':'배지  ·  한 번에 들었어요',l+pad,y+(bottom-y-8)/2,sz,mint,800,'left',wide*.62)
   label(c,'약속  '+(g.state.promises?.length||1)+' / 3',l+wide-pad,y+(bottom-y-8)/2,m?13:16,dim,750,'right')
   cap=y-(tiny?22:31)
+  const sw=Math.min(204,hdw)
+  round(c,left,top+hd+7,sw,42,13,fill,gold)
+  label(c,(touch?'':'E   ')+'세 번째 잔 배달  →',left+sw/2,top+hd+28,m?14:16,gold,835,'center',sw-10)
+  hit(left+sw/2,top+hd+28,sw,42,'use')
  }
  const [name,text]=e.line,cy=cap
  const ch=tiny?36:m?43:48

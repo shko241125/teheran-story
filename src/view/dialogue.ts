@@ -4,6 +4,7 @@ import type {PerspectiveCamera} from 'three'
 import type {Game} from '../game'
 import type {ActorView} from './assets'
 import {clamp,smooth} from '../math'
+import {pronounce} from './syllables'
 import {createExpression} from './expression'
 
 const rigs=new WeakMap<ActorView,ReturnType<typeof createExpression>>()
@@ -17,13 +18,28 @@ export function rig(person:ActorView){
 }
 
 const stress=(t:number,duration:number)=>smooth(0,.11,t)*(1-smooth(duration-.23,duration,t))
-export function conversation(g:Game,p:ActorView,dt:number,guest:boolean){
+export function conversation(g:Game,p:ActorView,dt:number,guest:boolean,driver=false){
  const e=g.dawn.signal,d=g.dawn,q=g.state.settings.reduced
  const control=rig(p)
  if(!control.enabled)return
  let smile=0,speech=0,brow=0,lookX=0,lookY=0,squint=0
  let clock=g.time
- if(e){
+ let articulation:ReturnType<typeof pronounce>|undefined
+ if(d.phase==='toast'){
+  clock=d.clock
+  const [who,text,t]=d.delivery!.line(d.elapsed,d.balance)
+  const active=who===(driver?'태성':guest?'민서':'이솔')
+  const sec=clamp(text.replace(/[ !,.?]/g,'').length*.152,.98,2.68)
+  speech=active?stress(t,sec):0
+  if(active)articulation=pronounce(text,t,sec)
+  const waiting=who==='태성'
+  const thinking=active?smooth(0,.19,t)*(1-smooth(.42,.79,t)):0
+  brow=active?.32+.26*thinking:.14
+  smile=d.delivery!.complete?.83:driver?.62:guest?.48:.37
+  lookX=driver?waiting?.22:who==='민서'?-.66:.71:waiting?(guest?-.85:.85):active?-.13:.03
+  lookY=-.55*thinking
+  squint=active?.13:0
+ }else if(e){
   const [who,text]=e.line,actor=guest?'민서':'이솔'
   const t=e.speakingTime,active=actor===who
   const pad=e.focus
@@ -32,7 +48,9 @@ export function conversation(g:Game,p:ActorView,dt:number,guest:boolean){
   const asking=e.stage==='invite',wrong=e.miss&&e.age<1.5
   const alive=active&&(!e.ready||wrong)
   const n=text.replace(/[ ?!,.…“”]/g,'').length
-  speech=alive?stress(t,clamp(n*.151,.73,2.53))*.96:0
+  const sec=clamp(n*.151,.73,2.53)
+  speech=alive?stress(t,sec)*.96:0
+  if(alive)articulation=pronounce(text,t,sec)
   smile=end?.99:asking||found?.79:reply?.61:listen?.11:wrong?guest?.31:.03:guest?.42:.2
   brow=(wrong?(guest?.37:-.45):listen?-.21:asking?.56:found?.62:active?.17:0)
     +speech*.3*Math.sin(clock*6)
@@ -77,7 +95,7 @@ export function conversation(g:Game,p:ActorView,dt:number,guest:boolean){
   lookX+=.088*Math.sin(Math.floor(clock*(guest?2.2:1.86))*4.4)
   lookY+=.046*Math.sin(clock*3.1)
  }
- control.update(dt,{smile,speech:q?0:speech,brow,lookX,lookY,squint},clock)
+ control.update(dt,{smile,speech:q?0:speech,brow,lookX,lookY,squint,...articulation},clock)
 }
 
 /** A reverse angle always stays on the east side of the line between
@@ -87,7 +105,7 @@ export function replyShot(g:Game,cam:PerspectiveCamera,ground:number){
  const still=g.state.settings.reduced
  const vertical=cam.aspect<.87,tight=cam.aspect>2.04
  const {x,z}=g.passenger
- const guest=e?e.stage==='reply'?e.line[0]==='민서':!e.ready:either(d.phase,d.elapsed)
+ const guest=d.phase==='toast'?d.delivery!.line(d.elapsed,d.balance)[0]==='민서':e?e.stage==='reply'?e.line[0]==='민서':!e.ready:either(d.phase,d.elapsed)
  const sign=guest?1:-1,pz=z+(guest?0:.956)
  const dt=still?0:Math.sin(d.clock*.552)
  const offset=(vertical?.388:.456)+dt*.022

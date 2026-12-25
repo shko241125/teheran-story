@@ -1,6 +1,7 @@
 /** A second morning on route 217. The passenger bus stays in the active
  * traffic stream. The recorder samples the relative window position. */
-import {readSignal,Signal,type SignalSave} from './signal'
+import {Delivery,deliveryStart,readReceipt,type Receipt} from './delivery'
+import {readSignal,Signal,padKeys,type SignalSave} from './signal'
 import type {Game} from './game'
 import type {Ticket,Ride} from './ride'
 import type {Frame} from './controls'
@@ -29,11 +30,11 @@ export const letters=[
 export const recordRadius=5.6
 export const centre=5.1
 export const crisp=1.03
-export const events=['','bus','buffer','coffee','collect','carry','serve','edit','play','post','signal'] as const
+export const events=['','bus','buffer','coffee','collect','carry','serve','edit','play','post','signal','road','toast'] as const
 type Phase=typeof events[number]
 export type MorningSave={
  phase:Phase;elapsed:number;clock:number;walkTime:number;cursor:number;scores:number[];take:number
- index:number;order:number;balance:number;manual:boolean;signal?:SignalSave
+ index:number;order:number;balance:number;manual:boolean;signal?:SignalSave;delivery?:Receipt
 }
 export const listen=(i:number)=>orderSets[i]||orderSets[0]
 export function readMorning(src:unknown,t?:Ticket):MorningSave|undefined{
@@ -45,18 +46,26 @@ export function readMorning(src:unknown,t?:Ticket):MorningSave|undefined{
  if(!Array.isArray(a.scores)||a.scores.length!==3||!a.scores.every(v=>integer(v,0,3)))return
  const signal=readSignal(a.signal)
  if((a.phase==='signal')!==!!signal)return
+ const delivery=readReceipt(a.delivery)
+ const road=a.phase==='road',toast=a.phase==='toast'
+ if(a.delivery!==undefined&&!delivery||(road||toast)&&!delivery)return
+ if(delivery){
+  if(!road&&!toast&&a.phase!=='carry'&&a.phase!=='serve'||!toast&&delivery.choice!==-1||
+   !road&&delivery.stamps.length!==3||a.scores.some(Boolean))return
+ }
  const bus=a.phase==='bus'
  if(bus?(!t||t.from!==4||t.here>7||t.request>=0&&t.request!==7):!!t)return
  if(!integer(a.take,0,3)||!integer(a.index,0,2)||!bus&&a.cursor!==3||a.take>0&&(!bus||a.elapsed>=4.017||a.cursor!==a.index))return
  const scores=Array.from(a.scores)
- if(!bus&&a.phase!=='buffer'&&(!signal||signal.returnToCard)&&!scores.every(Boolean))return
+ if(!bus&&!delivery&&a.phase!=='buffer'&&(!signal||signal.returnToCard)&&!scores.every(Boolean))return
  if(bus&&scores.some((v,i)=>i>=a.cursor&&v))return
  return {phase:a.phase,elapsed:a.elapsed,clock:a.clock,walkTime:a.walkTime,cursor:a.cursor,scores,take:a.take,index:a.index,
-  order:a.order,balance:a.balance,manual:a.manual===true,...signal?{signal}:{}}
+  order:a.order,balance:a.balance,manual:a.manual===true,...signal?{signal}:{},...delivery?{delivery}:{}}
 }
 
 export class Dawn{
  signal?:Signal
+ delivery?:Delivery
  phase:Phase=''
  elapsed=0
  clock=0
@@ -86,9 +95,10 @@ export class Dawn{
  caption=''
  captionTime=0
  get active(){return !!this.phase}
+ get road(){return this.phase==='road'}
  get walking(){return this.phase==='coffee'||this.phase==='carry'}
  get carrying(){return this.phase==='carry'}
- get table(){return this.phase==='signal'||this.phase==='edit'||this.phase==='play'||this.phase==='post'}
+ get table(){return this.phase==='toast'||this.phase==='signal'||this.phase==='edit'||this.phase==='play'||this.phase==='post'}
  get handoff(){return this.phase==='serve'||this.table}
  get partner(){return this.carrying||this.handoff}
  get count(){return this.scores.filter(v=>v>0).length}
@@ -121,6 +131,7 @@ export class Dawn{
   return this.phase==='coffee'?'주문대에서 두 잔 받기':this.carrying?'민서에게 커피 전하기':''
  }
  get face(){
+  if(this.delivery)return '세 번째 잔'
   if(this.signal)return '우리만의 신호'
   return this.phase==='coffee'?'따뜻한 두 잔':this.carrying?'커피가 식기 전에':'첫차의 두 잔'
  }
@@ -128,6 +139,7 @@ export class Dawn{
   return this.phase==='coffee'?'보도를 따라 잔빛커피로':this.carrying?'민서에게 두 잔을 흔들리지 않게 배달':'도시가 깨어나는 12초를 담으세요'
  }
  objective(g:Game):Objective|null{
+  if(this.road)return this.delivery!.goal(g)
   if(!this.walking)return null
   return this.carrying?serving(g):counter
  }
@@ -158,12 +170,16 @@ export class Dawn{
  snapshot():MorningSave|undefined{
   if(!this.active)return
   const {phase,elapsed,clock,walkTime,cursor,take,index,order,balance,manual}=this
-  return {phase,elapsed,clock,walkTime,cursor,take,index,order,balance,manual,scores:this.scores.slice(),...this.signal?{signal:this.signal.snapshot()}:{}}
+  return {phase,elapsed,clock,walkTime,cursor,take,index,order,balance,manual,scores:this.scores.slice(),...this.signal?{signal:this.signal.snapshot()}:{},...this.delivery?{delivery:this.delivery.snapshot()}:{}}
  }
  restore(g:Game,m:MorningSave){
   if((m.phase==='bus')!==g.ride.active)return
-  Object.assign(this,m,{scores:m.scores.slice(),signal:m.signal?Signal.restore(m.signal):undefined})
-  g.marker=null;g.walking=true;g.driveStarted=true
+  Object.assign(this,m,{scores:m.scores.slice(),signal:m.signal?Signal.restore(m.signal):undefined,delivery:m.delivery?Delivery.restore(m.delivery,g.car.x):undefined})
+  g.marker=null;g.walking=!this.road;g.driveStarted=true
+  if(this.road){
+   if(!g.state.car||Math.abs(g.car.z-g.city.center(g.car.x))>300)this.retryRoad(g)
+   return
+  }
   if(this.line){
    if(this.take&&g.ride.phase!=='travel')this.take=0
    this.measure(g.ride)
@@ -345,6 +361,46 @@ export class Dawn{
   g.state.bestTakes=Math.max(g.state.bestTakes||0,this.sharp)
   g.save()
  }
+ beginDelivery(g:Game){
+  if(this.active||g.ride.active||g.story||g.challenge)g.mode(false)
+  this.clear();this.change('road')
+  this.delivery=new Delivery()
+  this.cursor=3
+  g.driveStarted=true;g.marker=null;g.page='';g.radioTime=0;g.notice=null
+  g.teleport(g.spawnAt(deliveryStart,2))
+  g.updateRoute(true);g.save()
+ }
+ retryRoad(g:Game){
+  const job=this.delivery!
+  const x=job.target?Math.min(deliveryStart,job.target.x+Math.max(95,Math.min(g.car.x-job.target.x,550))):g.passenger.x+84
+  g.teleport(g.spawnAt(Number.isFinite(x)?x:deliveryStart,2))
+  this.delivery=Delivery.restore(job.snapshot(),g.car.x)
+  g.updateRoute(true);g.save()
+ }
+ unload(g:Game){
+  this.change('carry')
+  this.say('민서에게 두 잔을 건네세요. 태성 기사님은 이미 와 계세요.',4.5)
+  this.faceNext(g)
+ }
+ private reply(g:Game,f:Frame){
+  const job=this.delivery!
+  if(!job.complete){
+   if(f.tap.has('use'))this.elapsed=Math.max(this.elapsed,7)
+   const index=padKeys.findIndex(k=>f.tap.has(k))
+   if(this.elapsed>=6.7&&index>=0){
+    job.choice=index
+    this.elapsed=0
+    const list=g.state.outings??=[]
+    if(!list.includes(index))list.push(index)
+    g.state.coffeeBest=Math.max(g.state.coffeeBest||0,job.score(this.balance))
+    g.award('cups')
+    if(job.marks===3&&!job.hits&&this.balance>=.9)g.award('crema')
+    g.save()
+   }
+  }else if(f.tap.has('use'))this.elapsed=Math.max(this.elapsed,9)
+  else if(f.tap.has('enter'))g.mode(false)
+  else if(f.tap.has('route'))this.beginDelivery(g)
+ }
  beginSignal(g:Game,standalone=false,seed=Math.floor(Math.random()*0x80000000)){
   const back=this.phase==='post'||!!this.signal?.returnToCard
   if(!standalone&&!back&&!g.state.badges.includes('morning'))return false
@@ -363,6 +419,7 @@ export class Dawn{
  }
  private playSignal(g:Game,f:Frame,dt:number){
   const challenge=this.signal!
+  if(challenge.stage==='done'&&f.tap.has('use')){this.beginDelivery(g);return}
   const event=challenge.tick(f,dt)
   if(!event)return
   if(event==='won'){
@@ -404,6 +461,12 @@ export class Dawn{
  }
 
  resetFoot(g:Game){
+  if(this.road){this.retryRoad(g);return}
+  if(this.delivery&&this.carrying){
+   Object.assign(g.person,g.ride.line[7].exit)
+   g.footSpeed=0;this.auto=false;this.faceNext(g)
+   return
+  }
   if(this.table||this.phase==='serve'){this.pose(g);return}
   const carrying=this.carrying||this.phase==='collect'
   this.change(this.buffer?'buffer':carrying?'carry':'coffee')
@@ -415,7 +478,9 @@ export class Dawn{
  step(g:Game,f:Frame,dt:number){
   this.tickTime(dt)
   if(this.walking||this.phase==='collect'||this.phase==='serve')this.walkTime+=dt
-  if(this.signal)this.playSignal(g,f,dt)
+  if(this.road)return
+  if(this.phase==='toast')this.reply(g,f)
+  else if(this.signal)this.playSignal(g,f,dt)
   else if(this.buffer)this.recover(g,f)
   else if(this.walking){
    if(f.tap.has('route')){
@@ -437,6 +502,10 @@ export class Dawn{
   }else if(this.phase==='serve'){
    this.pose(g)
    if(this.elapsed>=passTime){
+    if(this.delivery){
+     this.change('toast')
+     this.captionTime=0;g.save();return
+    }
     this.change('edit')
     this.say(g.sampled?'민서  /  어제는 신호가 끊긴 12초였죠. 오늘은 어떤 소리부터 들어볼까요?':
      '민서  /  커피 향이 나네요. 우리, 어떤 소리부터 들어볼까요?',5)

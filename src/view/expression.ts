@@ -6,6 +6,8 @@ import {clamp,ease,lerp,TAU} from '../math'
 export interface ExpressionParams {
   smile?:number
   speech?:number
+  aperture?:number
+  rounding?:number
   brow?:number
   lookX?:number
   lookY?:number
@@ -57,20 +59,25 @@ export function createExpression(root:Object3D):Expression {
     gazeY=lerp(gazeY,bounded(p.lookY,-1),focus)
     squint=lerp(squint,bounded(p.squint),soft)
 
-    // A time-addressable syllable rhythm. Input is speaking intensity, not
-    // phonemes. The jaw and upper lip close together between short phrases.
+    // Directed lines supply a timed opening and lip rounding. Untimed
+    // lines continue to use the same clock-based syllable rhythm.
     let open=0,round=0
     if(speech>.0001){
-      const t=clock*TAU
-      const beat=.44+.43*Math.sin(4.13*t+.52*Math.sin(1.51*t))+.16*Math.sin(7.81*t+.29)
-      open=speech*bounded(beat)*(.83+.17*Math.cos(1.24*t))
-      round=open*(.5+.5*Math.sin(2.42*t))
+      if(p.aperture!==undefined){
+        open=speech*bounded(p.aperture)
+        round=open*bounded(p.rounding??.5)
+      }else{
+        const t=clock*TAU
+        const beat=.44+.43*Math.sin(4.13*t+.52*Math.sin(1.51*t))+.16*Math.sin(7.81*t+.29)
+        open=speech*bounded(beat)*(.83+.17*Math.cos(1.24*t))
+        round=open*(.5+.5*Math.sin(2.42*t))
+      }
     }
     turn.setFromAxisAngle(axis,-.103*open)
     jaw.quaternion.copy(jawRest).multiply(turn)
     offset(1,0,1.13*open+.22*smile,-1.43*round)
-    const width=3.45*smile-1.27*round
-    const lift=4.7*smile-.87*open
+    const width=3.68*smile-1.47*round
+    const lift=4.47*smile-1.12*open
     const back=1.57*smile-.84*round
     offset(2,width,lift,back)
     offset(3,-width*.95,lift*.92,back)
@@ -78,8 +85,10 @@ export function createExpression(root:Object3D):Expression {
     offset(4,.65*brow,raise+.24*smile,-.36*brow)
     offset(5,-.65*brow,raise*.92,-.36*brow)
     const lid=Math.min(1,squint+.48*smile)
-    offset(6,0,1.45*lid,-.48*lid)
-    offset(7,1.36*gazeX,.63*gazeY,0)
+    offset(6,0,1.38*lid,-.47*lid)
+    // Retreat inside the curved lid at the extremes. A planar sideways
+    // shift lets a sliver of sclera poke through a closed, smiling eye.
+    offset(7,1.69*gazeX,.68*gazeY,.78*Math.abs(gazeX)+.22*Math.abs(gazeY))
   }
   return {enabled:true,update,reset}
 }

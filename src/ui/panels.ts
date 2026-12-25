@@ -5,6 +5,7 @@ import {CHAPTERS,chapters,chips,parks,run} from '../content'
 import {lookouts} from '../lens'
 import {names,routeNames,routeIndex} from '../reply'
 import {awards} from '../state'
+import {drinks} from '../delivery'
 import {choices} from '../signal'
 import {letters,listen,takes} from '../daybreak'
 import {radio,ending,epilogue} from '../radio'
@@ -39,6 +40,15 @@ const help=[
  '삼성부터 역삼까지 다시 신호가 흐른다. 골목의 기록을 모으거나 다른 경로로 복구 작전에 도전해 보자.'
 ]
 export function summary(g:Game){
+ const delivery=g.dawn.delivery
+ if(delivery)return `<div class="brief"><section class="episode dawn-photo">
+ ${heading('삼성역  /  역삼역','세 번째 잔','아침 첫차를 마친 태성 기사님과 민서에게 커피를 전해 주세요.')}
+ ${dataRow([['도장',delivery.marks+' / 3'],['안정도',Math.round(g.dawn.balance*100)+'%'],['개인 최고',(g.state.coffeeBest||0)+'점']])}
+ <div class="actions">${action('resume','계속하기','play','primary')}${action('freshcoffee','처음부터','back')}${action('roam','낮으로 복귀','sun')}</div>
+ </section><section class="box explainer"><h3>거품을 지키는 법</h3>
+ <p>포스코센터, 선릉역, 센터필드에서 권장 속도로 표식을 통과하세요. 급제동, 급회전과 충격은 커피의 거품을 줄입니다. 완충 모드 버튼이나 Q로 가속 보정을 바꿀 수 있어요.</p>
+ <p>역삼역 오른쪽 차로에 정차하고 F로 내리세요. 걸을 때 Q로 길을 따라가고 E로 두 잔을 전합니다. 도장을 모두 모으고 충격 없이 안정도 90% 이상이면 추가 배지를 받아요.</p>
+ </section></div>`
  const signal=g.dawn.signal
  if(signal)return `<div class="brief"><section class="episode dawn-photo">
  ${heading('역삼역   /   민서의 쪽지','우리만의 신호','세 소리가 들린 순서대로 돌려주세요. 세 구절을 찾으면 민서에게 대답할 수 있어요.')}
@@ -100,7 +110,8 @@ export function jobs(g:Game){
  return `${heading('테헤란로 전 구간','자유 주행',g.story?'스토리 진행은 저장됩니다. 본부에서 이어갈 수 있어요.':g.challenge?'진행 중인 의뢰 · '+g.taskName:'지도에서 목적지를 찍거나 의뢰를 고르세요.')}
  <div class="job-grid">
  ${list('compass','도시 탐색','차에서 내려 골목까지 걸어 보세요. 파란 점으로 표시된 지원 차량에 올라탈 수도 있습니다.',action('roam',g.story?'주행 시작':g.challenge?'의뢰 종료':'계속 주행','play','primary'))}
- ${s.stage===10||s.badges.includes('clear')?list('sun','첫차의 두 잔','정전 다음 날 아침, 선릉역에서 217번 첫차에 타세요. 세 소리를 녹음하고 커피 두 잔을 들고 민서를 찾아가세요.',action(g.dawn.active?'resume':'morning',g.dawn.active?'계속하기':'첫차 타기','play','primary')):''}
+ ${list('car','세 번째 잔','삼성역에서 역삼역까지 커피를 배달하세요. 세 곳의 권장 속도로 도장을 받고 마지막에는 걸어서 커피를 건넵니다.<br>최고 기록&nbsp; '+(s.coffeeBest||0)+'점',action('delivery',g.dawn.delivery?'계속하기':'배달 시작','play','primary'))}
+ ${s.stage===10||s.badges.includes('clear')?list('sun','첫차의 두 잔','정전 다음 날 아침, 선릉역에서 217번 첫차에 타세요. 세 소리를 녹음하고 커피 두 잔을 들고 민서를 찾아가세요.',action(g.dawn.active&&!g.dawn.delivery?'resume':'morning',g.dawn.active&&!g.dawn.delivery?'계속하기':'첫차 타기','play','primary')):''}
  ${s.badges.includes('morning')||g.dawn.signal?list('radio','우리만의 신호','다시 만난 민서의 세 가지 소리 암호를 풀고 다음 날의 약속을 정하세요.',action('signal',g.dawn.signal?'계속하기':'민서 만나기','play','primary')):''}
  ${list('bus','217번 버스','양쪽 16개 정류장에서 창밖의 테헤란로를 감상하세요. 원하는 정류장에 도착하기 전에 하차벨을 누르세요.<br>하차 기록&nbsp; '+s.stamps.length+' / 14',action('tab-line','정류장 선택','bus'))}
  ${list('camera','세 장의 서울','삼성·선릉·역삼역에서 내려 보도 단말을 찾고 옥상 카메라로 세 건물을 찍으세요.<br>촬영한 사진&nbsp; '+g.photoCount+' / 3',action(g.photoCount===3?'tab-badges':'survey',g.photoCount===3?'사진첩과 자유 촬영':'단말 찾기','camera'))}
@@ -139,6 +150,7 @@ export function collection(g:Game){
  ${g.photoCount===3?'<section class="box album"><h3>옥상 자유 촬영</h3><p>복구팀의 카메라가 열렸습니다. 구도를 골라 셔터를 누르면 PNG 사진을 내려받습니다. 임무 사진은 그대로 남아요.</p><div class="actions">'+lookouts.map((view,i)=>action('vista-'+i,view.station+'역','compass')).join('')+'</div></section>':''}
  <div class="collection">${Object.entries(awards).map(([id,[name,desc]])=>`<div class="achievement box ${s.badges.includes(id)?'won':''}">${svg('badge',28)}<div><h4>${name}</h4><p>${desc}</p></div></div>`).join('')}</div>
  ${s.badges.includes('clear')?'<div class="actions">'+action('replay','엔딩 다시 보기','play')+'</div>':''}
+ ${s.outings?.length?'<section class="box album">'+caption('첫차가 끝나면  /  세 번째 잔')+'<h3>함께한 아침　'+s.outings.length+' / 3</h3><p>개인 최고 '+(s.coffeeBest||0)+'점</p>'+s.outings.map(i=>'<div class="note"><b>'+drinks[i]+'</b></div>').join('')+'</section>':''}
  ${s.promises?.length?'<section class="box album">'+caption('역삼역   /   우리만의 신호')+'<h3>내일의 약속　'+s.promises.length+' / 3</h3>'+s.promises.map(i=>'<div class="note"><b>'+choices[i][0]+'</b><p>“'+choices[i][3]+'”</p></div>').join('')+'</section>':''}
  ${s.postcards?.length?'<section class="box album">'+caption('역삼역  /  선명한 소리 최고 '+s.bestTakes+'개')+'<h3>민서의 소리 엽서　'+s.postcards.length+' / 6</h3>'+s.postcards.map(i=>'<div class="note"><b>'+letters[i][0]+'</b>　'+listen(i).map(n=>takes[n].name).join(' → ')+'<p>“'+letters[i][1]+'”</p></div>').join('')+'</section>':''}
  ${heading('무전 기록','기록 칩  '+s.collected.length+' / 7')}

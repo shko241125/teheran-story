@@ -11,7 +11,7 @@ export type {RouteChoice} from './reply'
 export type Settings={ghost:boolean;signals:boolean;crewVan:boolean;quality:number;sound:boolean;music:boolean;steer:number;assist:boolean;reduced:boolean;view:number;volume:number;paints:number[]}
 export type Progress={
  version:number;mode:GameMode;stage:number;choice:RouteChoice;kind:number;
- ticket?:Ticket;stamps:number[];dawn?:MorningSave;firstOrder?:number;bestTakes?:number;postcards?:number[];promises?:number[]
+ ticket?:Ticket;stamps:number[];dawn?:MorningSave;firstOrder?:number;bestTakes?:number;postcards?:number[];promises?:number[];outings?:number[];coffeeBest?:number
  convoy?:ConvoySave;rejoin?:{index:number;lane:number};car?:Pose;walk?:Pose;spares?:(Pose&{kind:number})[];corner?:number
  photos:(FramePose|null)[];pace?:PaceRecord;activity?:'park'|'chips'|'sprint'|'drill'|'survey';bay?:number;destination?:Point
  received:Dispatch[];badges:string[];collected:number[];best:number;bestRun:number;challengeBest:number;
@@ -34,6 +34,8 @@ export const awards:Record<string,[string,string]>={
  corner:['골목 설계자','서로 다른 두 모퉁이에서 시야를 끊으세요.'],
  sample:['같은 주파수','역삼역 건널목에서 민서의 녹음을 받으세요.'],
  backup:['예비 전원','센터필드의 대체 전원을 켜세요.'],
+ cups:['세 번째 잔','삼성역부터 역삼역까지 커피를 배달하고 셋의 약속을 고르세요.'],
+ crema:['거품까지 그대로','도장 3개, 무충격, 안정도 90% 이상으로 커피를 전달하세요.'],
  promise:['우리만의 신호','민서의 소리 암호 세 줄을 풀고 내일의 약속을 정하세요.'],
  perfectEar:['한 번에 들었어요','다시 듣거나 틀리지 않고 민서의 암호를 모두 맞히세요.'],
  morning:['첫차의 두 잔','다음 날 아침, 민서와 12초짜리 소리 엽서를 완성하세요.'],
@@ -96,7 +98,14 @@ export function copyState(input:unknown):Progress{
  p.corner=integer(s.corner,4)
  if(s.activity==='park'||s.activity==='sprint'||s.activity==='chips'||s.activity==='drill'||s.activity==='survey')p.activity=s.activity
  if((p.mode==='roam'||p.stage===10)&&!p.activity)p.ticket=readTicket(s.ticket)
- if(p.mode==='roam'&&!p.activity&&(p.badges.includes('clear')||p.stage===10))p.dawn=readMorning(s.dawn,p.ticket)
+ if(p.mode==='roam'&&!p.activity&&(p.badges.includes('clear')||p.stage===10||s.dawn?.delivery)){
+  const d=readMorning(s.dawn,p.ticket)
+  if(d&&(d.delivery||p.stage===10||p.badges.includes('clear')))p.dawn=d
+ }
+ if(p.badges.includes('cups')){
+  p.outings=list(s.outings,2)
+  p.coffeeBest=integer(s.coffeeBest,1000)
+ }
  if(p.badges.includes('promise'))p.promises=list(s.promises,2)
  if(p.badges.includes('morning')){
   p.bestTakes=integer(s.bestTakes,3);p.firstOrder=integer(s.firstOrder,5)
@@ -124,8 +133,8 @@ export function copyState(input:unknown):Progress{
  return p
 }
 export class Save {
- constructor(readonly episode:boolean|'signal'=false){}
- private get local(){return this.episode==='signal'?'sound-signal':this.episode?'first-morning':'local'}
+ constructor(readonly episode:boolean|'signal'|'delivery'=false){}
+ private get local(){return this.episode==='delivery'?'coffee-delivery':this.episode==='signal'?'sound-signal':this.episode?'first-morning':'local'}
  private get key(){return this.episode?KEY+':'+this.local:KEY}
  db:IDBDatabase|null=null
  available=true

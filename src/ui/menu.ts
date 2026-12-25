@@ -85,7 +85,7 @@ export class Menu {
    if(key==='pause'||key==='use')this.act('skip')
    return
   }
-  if(!this.open&&key==='camera'&&this.g.dawn.signal?.stage==='done'){
+  if(!this.open&&key==='camera'&&(this.g.dawn.signal?.stage==='done'||this.g.dawn.phase==='toast'&&this.g.dawn.delivery?.complete&&this.g.dawn.elapsed>8.63)){
    saveInvitation(this.hud.director)
    return
   }
@@ -225,6 +225,8 @@ export class Menu {
    case 'after':if(g.training)g.mode(false);else g.page='';break
    case 'drill':g.sideJob('drill',index);break
    case 'morning':if(!g.dawn.start(g))return;break
+   case 'delivery':if(!g.dawn.delivery)g.dawn.beginDelivery(g);break
+   case 'freshcoffee':g.dawn.beginDelivery(g);break
    case 'signal':if(!g.dawn.signal&&!g.dawn.beginSignal(g))return;break
    case 'ride':if(!g.takeBus(index))return;break
    case 'resume':break

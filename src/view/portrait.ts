@@ -60,7 +60,7 @@ export class Portrait {
    }
   })
  }
- render(lead:T.Object3D,listener:T.Object3D){
+ render(lead:T.Object3D,listener:T.Object3D,third?:T.Object3D){
   const {camera,scene,sun,hemi,canvas,renderer:r}=this.d
   const scale=this.d.quality===2?.41:.34
   const w=Math.max(1,Math.floor(canvas.width*scale)),h=Math.max(1,Math.floor(canvas.height*scale))
@@ -78,6 +78,7 @@ export class Portrait {
   r.getViewport(this.region)
   try{
    this.isolate(lead);this.isolate(listener)
+   if(third?.visible)this.isolate(third)
    shadow.layers.enable(castLayer)
    sun.layers.enable(castLayer);hemi.layers.enable(castLayer)
    r.setViewport(0,0,w/pixels,h/pixels)

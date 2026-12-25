@@ -7,7 +7,7 @@ export default defineConfig({
    output:{
     codeSplitting:{
      groups:[
-      {name:'performers',test:/src[\\/](?:signal|daybreak|ui[\\/](?:signal|invitation|paint|recorder)|view[\\/](?:expression|dialogue|portrait|locomotion|fastwheel)|math)\.ts$/,priority:24},
+      {name:'performers',test:/src[\\/](?:signal|delivery|daybreak|ui[\\/](?:signal|delivery|invitation|paint|recorder)|view[\\/](?:expression|dialogue|portrait|locomotion|fastwheel)|math)\.ts$/,priority:24},
       {name:'three-core',test:/three[\\/]build[\\/]three\.core\.js/,priority:30},
       {name:'three-webgl',test:/node_modules[\\/]three[\\/]/,priority:10}
      ]

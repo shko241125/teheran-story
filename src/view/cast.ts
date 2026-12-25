@@ -13,6 +13,7 @@ import {CoachView,prepareInterior,interiorReady} from './passenger'
 import {conversation} from './dialogue'
 import {FirstLight,prepareDay,sunriseReady} from './dawn'
 import {Locomotion} from './locomotion'
+import {Boarding} from './boarding'
 import {DriverGrip} from './grip'
 import {Seatbelt} from './restraint'
 import {cockpitActive} from './pilot'
@@ -92,6 +93,7 @@ export class Cast {
  dawn?:FirstLight
  private grip=new DriverGrip(this.person)
  private motion=new Locomotion()
+ private boarding=new Boarding()
  private belt=new Seatbelt()
  readonly cars=CARS.map((_,i)=>i===2?new Recovery(true):new CarView(i))
  private bulbs=this.cars.map(car=>new Bulbs(car))
@@ -170,13 +172,16 @@ export class Cast {
    mats(p.skin,m=>m.castShadow=castDriver)
   }
   const street=g.walking&&!g.move&&!g.fixing&&g.state.stage!==9&&!g.ride.active&&!g.dawn.active
-  if(street)this.motion.restore()
+  let onFoot=street
+  this.boarding.restore()
+  if(street||g.move)this.motion.restore()
   else this.motion.release()
   this.grip.restore()
   for(const window of hero.glass)window.opacity=cockpitActive(g)?.087:.77
   if(hero instanceof Recovery)hero.outfit(g)
   this.bulbs[k].tick(g)
-  hero.color(g.state.settings.paints[k]);hero.drive(g.car,g.city,g.door,g.doorSide)
+  hero.color(g.state.settings.paints[k]);hero.drive(g.car,g.city,g.door,g.doorSide,
+   !g.state.settings.reduced&&!g.walking&&!g.move&&!cockpitActive(g))
   if(g.walking||g.move){
    const r=g.ride,b=r.bus
    const wasSeated=this.seat!==-2
@@ -191,7 +196,7 @@ export class Cast {
     p.root.position.set(cs*x-sn*z,r.height,sn*x+cs*z).applyQuaternion(p.root.quaternion)
     p.root.position.x+=b.x;p.root.position.z+=b.z;p.root.position.y+=g.city.height(b.x,b.z)+.009
     p.root.rotateY(g.person.yaw-b.yaw)
-   }else{
+   }else if(!g.move){
     p.root.position.set(g.person.x,g.city.surface(g.person.x,g.person.z)+.014,g.person.z)
     p.root.rotation.set(0,g.person.yaw,0)
    }
@@ -202,10 +207,17 @@ export class Cast {
     const action=p.actions.get('Settle')
     if(action)action.time=sit
    }else if(g.move){
-    const name=g.move.enter?'Enter':'Exit'
-    p.play(name,1,.09)
-    const a=p.actions.get(name)
-    if(a)a.time=clamp(g.move.elapsed-dt,0,1.198)
+    const approach=this.boarding.sample(p,g,hero)
+    if(approach){
+     this.motion.prepare(p,approach)
+     onFoot=true
+    }else{
+     this.motion.release()
+     const name=g.move.enter?'Enter':'Exit'
+     p.play(name,0,g.move.enter?.09:0)
+     const a=p.actions.get(name)!
+     a.time=(g.move.enter?this.boarding.phase:1-this.boarding.phase)*a.getClip().duration
+    }
    }else if(g.fixing||g.state.stage===9)p.play('Repair')
    else if(street)this.motion.prepare(p,g)
    else if(g.footSpeed>.27)p.play(g.footSpeed>3.14?'Run':'Walk',clamp(g.footSpeed/(g.footSpeed>3.14?4.8:1.44),.65,1.5))
@@ -216,7 +228,8 @@ export class Cast {
   }
   p.mixer.update(dt)
   if(p.root.visible)conversation(g,p,dt,false)
-  if(street&&!g.state.settings.reduced)this.motion.apply(g.city)
+  if(onFoot&&!g.state.settings.reduced)this.motion.apply(g.city)
+  if(g.move&&!onFoot)this.boarding.apply(g,hero)
   this.belt.buckle(hero.root,k,!g.walking&&!g.move)
   if(!g.walking&&!g.move)this.grip.pose(hero)
  }

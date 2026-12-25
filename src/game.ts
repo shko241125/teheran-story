@@ -280,6 +280,7 @@ export class Game {
   return this.challenge==='sprint'?'동쪽 급송':this.challenge==='park'?'주차 의뢰':this.challenge==='chips'?'숨은 주파수':'자유 주행'
  }
  get instructions(){
+  if(this.dawn.road)return this.dawn.delivery!.hint(this)
   if(this.dawn.active)return this.dawn.nudge
   if(this.ride.active)return this.ride.phase==='wait'?'승강장 대기 중':this.ride.target!.short+' · '+(this.ride.request>=0?'하차 예정':'하차벨로 정류장 선택')
   if(this.challenge==='survey'){
@@ -369,6 +370,7 @@ export class Game {
   return this.walking&&!this.ride.active&&!this.dawn.active&&!this.story&&!this.challenge&&!this.move&&!this.fixing?this.ride.nearby(this.person):undefined
  }
  get prompt(){
+  if(this.dawn.road)return !this.move&&this.dawn.delivery!.parked(this)&&this.car.kmh<=7?{key:'F',msg:'커피 들고 내리기'}:null
   if(this.dawn.active)return this.dawn.close(this)?{key:'E',msg:this.dawn.need}:null
   if(this.move||this.fixing||this.page||this.ride.active)return null
   const t=this.target
@@ -705,6 +707,7 @@ export class Game {
    this.walking=!m.enter;this.move=null;this.door=0
    this.footSpeed=0;this.camYaw=this.car.yaw;this.camLook=0
    if(!this.walking&&this.story&&this.state.stage===2)this.setStage(3)
+   if(this.walking&&this.dawn.road)this.dawn.unload(this)
    if(this.walking&&this.target&&dist(this.target,this.person)<152){
     this.updateRoute(true)
     const q=this.route.find(([x,z])=>Math.hypot(x-this.person.x,z-this.person.z)>2)
@@ -851,7 +854,7 @@ export class Game {
   else if(vel>2.5)this.stopHeld=true
   const t=this.target
   const hold=this.stopHeld&&vel<1.2&&t&&dist(t,car)<24&&(
-   this.story&&[0,1,4,7,8].includes(this.state.stage)||this.challenge==='chips'||this.challenge==='survey'||this.challenge==='park')
+   this.dawn.road||this.story&&[0,1,4,7,8].includes(this.state.stage)||this.challenge==='chips'||this.challenge==='survey'||this.challenge==='park')
   const brake=this.fixing||hold?1:input.brake
   let turn=input.turn*this.state.settings.steer
   if(assist){
@@ -881,6 +884,7 @@ export class Game {
   if(hit>2.25&&this.shake<.06){
    if(this.challenge==='sprint'&&this.goal>0)this.trial.impacts++
    if(this.training&&this.chase.active)this.drillHits++
+   if(this.dawn.road)this.dawn.delivery!.hit(this)
    this.shake=clamp(hit*.045,.07,.47)
    this.sound('impact',clamp(hit/10,.36,1))
   }
@@ -1104,7 +1108,14 @@ export class Game {
   if(this.dawn.active){
    this.dawn.step(this,input,DT)
    if(!this.dawn.active)return
-   if(!this.dawn.walking){
+   if(this.dawn.road){
+    const job=this.dawn.delivery!
+    input=job.control(input,this)
+    if(input.tap.has('enter')&&!this.move){
+     if(job.parked(this))this.board()
+     else this.message('역삼역 하차','표시된 하차 지점까지 운전하세요')
+    }
+   }else if(!this.dawn.walking){
     this.traffic.advance(DT,this.voltage,this.car,false,this.person,0,this.objects)
     this.people.step(DT,this.player)
     if(this.time-this.lastSave>6)this.save()
@@ -1155,14 +1166,17 @@ export class Game {
   }
   if(!this.walking)this.camYaw=blendAngle(this.camYaw,this.car.yaw,ease(10.6,DT))
   this.oldPlayer={x:this.player.x,z:this.player.z}
-  this.traffic.advance(DT,this.voltage,this.car,!this.walking&&(this.story||this.challenge==='sprint'||this.training),
+  this.traffic.advance(DT,this.voltage,this.car,!this.walking&&(this.story||this.challenge==='sprint'||this.training||this.dawn.road),
    this.move?{...this.move.to,yaw:this.person.yaw}:this.walking?this.person:undefined,this.footSpeed,this.objects,this.escort.linked?this.escort:undefined)
   this.people.step(DT,this.player)
   if(this.move)this.transition()
   else if(this.fixing)this.repair()
   else if(this.state.stage!==9){
    if(this.walking)this.foot(input)
-   else this.drive(input)
+   else {
+    this.drive(input)
+    if(this.dawn.road)this.dawn.delivery!.advance(this,DT)
+   }
   }
   if(this.escort.visible){
    const van=this.escort,old=van.status,wasWeak=van.separation>0

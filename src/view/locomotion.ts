@@ -14,6 +14,7 @@ const bones=['Waist','Chest','Neck','Head','Tail'] as const
 
 export type StreetFrame=Pick<Game,'time'|'footSpeed'|'camYaw'|'camPitch'>&{
  person:Pose
+ boardingWalk?:boolean
 }
 export class StepCycle{
  phase=.14
@@ -37,7 +38,7 @@ export class StepCycle{
   const p=g.person,dt=g.time-this.at
   const travel=dist(p,this.last)
   this.dt=dt
-  if(this.at<0||dt<0||dt>.21||travel>Math.max(.36,dt*7.3)){
+  if(this.at<0||dt<0||dt>.21||travel>Math.max(.36,dt*(g.boardingWalk?18:7.3))){
    this.dt=-1
    this.yaw=p.yaw
    this.turn=this.twist=this.crouch=0
@@ -259,7 +260,7 @@ const stepTime=.15
 /** Two fixed lengths, one hinge. Keep each leg's animated bend plane and
  * roll the entire boot (including its toe joint) onto the local slope.
  * The ground is sampled in world space, independent of camera direction. */
-class Leg {
+export class Leg {
  readonly contact:Contact
  private thigh:T.Object3D
  private calf:T.Object3D
@@ -291,6 +292,15 @@ class Leg {
   this.k.setFromMatrixPosition(this.calf.matrixWorld)
   this.a.setFromMatrixPosition(this.foot.matrixWorld)
   return this.contact.drift(this.a)
+ }
+ // The door transfer supplies a world-space foot arc instead of a
+ // terrain sample. Reuse the character's actual leg lengths and knee pole.
+ stepTo(point:T.Vector3,blend:number){
+  this.read()
+  this.tilt.identity()
+  this.support=1
+  this.desired.copy(this.a).lerp(point,blend)
+  this.solve(0)
  }
  measure(map:Ground,ground:number,step:StepCycle,swing:number){
   const y=this.a.y

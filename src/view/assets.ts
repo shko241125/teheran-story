@@ -5,6 +5,8 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {CARS,colors,type Drive} from '../drive'
 import {autoFinish} from './autofinish'
 import {fitWheels} from './fastwheel'
+import {Suspension} from './suspension'
+import {stopLamp} from './stoplamp'
 import type {City} from '../city'
 import {clamp,type Pose} from '../math'
 const columnAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
@@ -68,6 +70,7 @@ export class CarView {
  angle=0
  wheels:T.Object3D[]=[]
  wheelH:number[]=[]
+ private suspension:Suspension
  paintSlots:{material:T.MeshStandardMaterial;original:T.Color}[]=[]
  paintIndex=-1
  brakes:T.MeshStandardMaterial[]=[]
@@ -89,7 +92,7 @@ export class CarView {
    o.castShadow=true;o.receiveShadow=true
    if(!perCar.has(original)){
     const m=original.clone();perCar.set(original,m)
-    if(m.name.startsWith('Brake'))this.brakes.push(m)
+    if(m.name.startsWith('Brake')){stopLamp(o.geometry,m,kind);this.brakes.push(m)}
     if(m.name.startsWith('Lamp'))this.lamps.push(m)
     if(m.name.startsWith('Paint')){
      if(paint!==undefined)m.color.setHex(paint)
@@ -108,6 +111,7 @@ export class CarView {
    this.wheels.push(wheel);this.wheelH.push(wheel.position.y)
   }
   fitWheels(this.wheels,kind)
+  this.suspension=new Suspension(kind,this.visual,this.wheels,this.shadow)
  }
  color(index:number){
   if(this.paintIndex===index)return
@@ -119,16 +123,18 @@ export class CarView {
   }
  }
  park(city:City,p:Pose){
+  this.suspension.reset()
   const {pitch,roll}=city.grade(p.x,p.z,p.yaw)
   this.root.position.set(p.x,city.surface(p.x,p.z)+.008,p.z)
   this.root.rotation.set(pitch,p.yaw,roll,'YXZ')
   this.shadow.position.y=.026
  }
- drive(physics:Drive,city:City,door:number,side=-1){
+ drive(physics:Drive,city:City,door:number,side=-1,showTransfer=true){
   const s=physics.snap,onPavement=!city.onRoad(s[0],s[2])
   const lift=onPavement?.108:0
   this.root.position.set(s[0],s[1]+lift,s[2])
   this.root.quaternion.set(s[3],s[4],s[5],s[6])
+  this.suspension.apply(this.root,s,showTransfer)
   this.shadow.position.y=.027
   this.angle=clamp(-(s[25]+s[26])*.83,-.93,.93)
   this.steering.quaternion.setFromAxisAngle(columnAxis,this.angle)

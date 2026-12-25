@@ -39,6 +39,39 @@ test('expression steering is frame-rate independent and uses the supplied speech
  assert.deepEqual(snapshot(scene),rest)
 })
 
+test('directed aperture and rounding override the rhythm while speech still controls intensity',async()=>{
+ const {scene}=await readRig('taeseong',undefined,false)
+ const face=createExpression(scene)
+ assert(face.enabled)
+ function pose(time:number,aperture:number,rounding?:number,speech=1){
+  face.reset()
+  face.update(1,{speech,aperture,rounding},time)
+  return snapshot(scene)
+ }
+ const rest=snapshot(scene),open=pose(0,1,0),rounded=pose(0,1,1)
+ assert.deepEqual(pose(.583,1,0),open,'speech clock does not perturb a timed mouth')
+ assert.deepEqual(pose(.221,0,1),rest,'closed consonant')
+ assert.deepEqual(pose(.221,1,1,0),rest,'silent speaker')
+ assert.deepEqual(pose(1,4,3),rounded,'saturate malformed input')
+ assert.deepEqual(pose(1,1),pose(1,1,.5))
+ assert.equal(open[3],rounded[3],'jaw opening independent of lip rounding')
+ assert(Math.abs(open[9]-rounded[9])>.001,'upper lip protrudes')
+ assert(Math.abs(pose(0,1,0,.4)[3]-rest[3])<Math.abs(open[3]-rest[3]))
+})
+
+test('the iris recedes at either gaze limit to stay behind the closing lid',async()=>{
+ const {scene}=await readRig('isol',undefined,false)
+ const face=createExpression(scene)
+ const gaze=scene.getObjectByName('FaceGaze')!
+ const rest=gaze.position.clone()
+ for(const x of [-1,1]){
+  face.reset()
+  face.update(1,{lookX:x,lookY:1,squint:1})
+  const delta=gaze.position.clone().sub(rest)
+  assert(x*delta.x>.00165&&delta.z>.00095&&delta.z<.0011)
+ }
+})
+
 test('partial rigs and crowd actors stay untouched',async()=>{
  const {scene}=await readRig('citizen',undefined,false)
  const face=createExpression(scene)
@@ -53,7 +86,7 @@ test('partial rigs and crowd actors stay untouched',async()=>{
  assert(!missing.enabled&&jaw.quaternion.equals(new T.Quaternion()))
 })
 
-for(const id of ['isol','isol-day','minseo']){
+for(const id of ['isol','isol-day','minseo','taeseong']){
  test(id+' ships skinned facial controls independent of the clip mixer',async()=>{
   const {scene,animations}=await readRig(id)
   const root=clone(scene)
@@ -112,8 +145,8 @@ for(const id of ['isol','isol-day','minseo']){
  })
 }
 
-if(process.env.EXPRESSION_STATS==='1')test('measure three performers on the packed rigs',async()=>{
- const actors=await Promise.all(['isol','isol-day','minseo'].map(async id=>{
+if(process.env.EXPRESSION_STATS==='1')test('measure four performers on the packed rigs',async()=>{
+ const actors=await Promise.all(['isol','isol-day','minseo','taeseong'].map(async id=>{
   const {scene}=await readRig(id)
   const face=createExpression(scene)
   const skins=new Set<T.Skeleton>()
@@ -140,7 +173,54 @@ if(process.env.EXPRESSION_STATS==='1')test('measure three performers on the pack
   run(2000,matrices)
   const samples=Array.from({length:9},()=>run(2000,matrices)).sort((a,b)=>a-b)
   console.log(matrices?'Controls + skeleton matrices':'Controls only',
-   'median',samples[4].toFixed(5),'ms per three actors, range',
+   'median',samples[4].toFixed(5),'ms per four actors, range',
    samples[0].toFixed(5),samples[8].toFixed(5))
  }
 })
+
+// Exhaustive rather than one probe per bone. Run separately from timing
+// samples so the ray intersections cannot skew the controller benchmark.
+if(process.env.EXPRESSION_COVERAGE==='1')for(const id of ['isol','isol-day','minseo','taeseong']){
+ test(id+' covers both irises during a blink at the limits of gaze',async()=>{
+  const {scene,animations}=await readRig(id)
+  const face=createExpression(scene),mixer=new T.AnimationMixer(scene)
+  mixer.clipAction(animations.find(a=>a.name==='Idle')!).play()
+  const lids:T.SkinnedMesh[]=[],eyes:[T.SkinnedMesh,number][]=[]
+  scene.traverse(mesh=>{
+   if(!(mesh instanceof T.SkinnedMesh))return
+   const a=mesh.geometry.attributes
+   let hasLid=false
+   for(let i=0;i<a.position.count;i++)for(let j=0;j<4;j++){
+    const w=a.skinWeight.getComponent(i,j)
+    if(!w)continue
+    const name=mesh.skeleton.bones[a.skinIndex.getComponent(i,j)].name
+    if(name==='Blink')hasLid=true
+    if(name==='FaceGaze'&&w>.9)eyes.push([mesh,i])
+   }
+   if(hasLid){
+    // readRig uses a placeholder material. Restore the double-sided
+    // faces of the packed portrait before querying the visible surface.
+    for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])m.side=T.DoubleSide
+    lids.push(mesh)
+   }
+  })
+  assert(eyes.length>0&&lids.length>0)
+  const ray=new T.Raycaster(),point=new T.Vector3(),direction=new T.Vector3()
+  for(const time of [.2,1.57])for(const lookX of [-1,1]){
+   mixer.setTime(time)
+   face.reset()
+   face.update(1,{lookX,lookY:.55,smile:1,squint:1,speech:1},.039)
+   scene.updateMatrixWorld(true)
+   direction.set(0,0,1).transformDirection(scene.getObjectByName('Head')!.matrixWorld)
+   let covered=0
+   for(const [mesh,i] of eyes){
+    mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld)
+    ray.set(point.addScaledVector(direction,-.02),direction)
+    ray.far=.02001
+    if(ray.intersectObjects(lids,false).length>0)covered++
+   }
+   if(time<1)assert(covered<eyes.length*.2,'open lid')
+   else assert.equal(covered,eyes.length,'closed lid')
+  }
+ })
+}

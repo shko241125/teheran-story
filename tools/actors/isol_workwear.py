@@ -2,6 +2,7 @@
 All appliqués are projected onto the garment panels, not camera-facing cards.
 """
 from actor_geometry import *
+import actor_expression as expression
 from actor_motion import side, SIDES
 
 ORANGE='fa6a21'; SUN='ff8735'; RUST='ce431d'; SEAM='aa381a'
@@ -52,9 +53,7 @@ def logo(mesh,origin,xaxis,yaxis,w,scale=1,col=IVORY,mat='Weave'):
 
 def neck(mesh):
     def nw(p,a,k): return series(p.z,[(1384,CHEST),(1460,'Neck'),(1527,'Head')])
-    def tone(p,a,k):return shade('d49a7d',(.86+.08*cos(a)+.06*gauss(p.z,1478,25)))
-    mesh.loft([(1380,0,-5,83,64),(1414,0,-4,69,59),(1440,0,-3,55,50),
-               (1475,0,-3,48,44),(1503,0,-1,47,44),(1547,0,6,52,45)],16,nw,tone,'Skin')
+    expression.neck(mesh,nw,'dba287')
     # Charcoal, high-neck base layer and raised zip collar.
     mesh.loft([(1385,0,8,100,87),(1414,0,0,87,77),(1432,0,0,67,63),
                (1449,0,-1,55,55),(1456,0,-1,56,56),(1458,0,-1,54,54)],

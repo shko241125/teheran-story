@@ -4,6 +4,17 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.9.0　세 번째 잔
+
+[커피 배달 시작](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=delivery) · [모델과 거리 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
+
+민서와 헤어진 다음 날, 이솔은 첫차 기사 태성에게 커피를 배달한다. 자유 주행 메뉴나 ‘우리만의 신호’의 마지막 장면에서도 시작할 수 있다. 바로 가기 링크로 열면 본편과 별개로 이 기기에 저장한다.
+
+- 삼성역에서 가속해 포스코센터, 선릉역, 센터필드 앞의 표시 차로에서 권장 속도를 맞춘다. Q로 완충 모드를 전환한다. 정해진 시간은 없다. 도장을 놓쳐도 배달할 수 있다.
+- 역삼역 오른쪽 차로에서 정차한 뒤 F로 내린다. Q로 걷기를 돕거나 직접 걸어가 E로 건넨다. 1·2·3 중 하나로 내일의 약속을 정한다. C로 사진을 남기고 Q로 다시 도전한다. 터치에서는 화면의 같은 동작을 누른다.
+- 도장 세 개와 거품 90% 이상을 지키고 충돌 없이 도착하면 추가 배지를 받는다. 점수는 거품 700점과 도장 300점을 합산한다.
+- [얼굴](docs/EXPRESSION.md) · [승하차](docs/BOARDING.md) · [서스펜션](docs/VEHICLE-DYNAMICS.md) · [포스코센터](docs/LANDMARKS.md) · [검증](docs/QA.md)
+
 ## 1.8.0　우리만의 신호
 
 첫차 편의 소리 엽서를 완성한 뒤 C를 누르면 민서가 쪽지를 건넨다. 이후 자유 주행에서도 다시 만날 수 있다. [미션 바로가기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal)는 본편과 첫차의 두 잔과 별개로 이 기기에 진행을 저장한다.

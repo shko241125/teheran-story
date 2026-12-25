@@ -34,3 +34,10 @@ node --import tsx tests/horizon.test.ts
 전용 시험은 건물 중심과 면적, 입면 각도, 근경·원경 정점 일치, 각 타일의 표시 거리, 실루엣 높이, 삼각형 법선과 현관 글자 방향을 확인한다. 전용 시험이 출력하는 근경 수치는 공통 로비와 현관 구조물을 제외한 전용 모델만 집계한다. 두 동의 원경은 각각 130개 미만의 삼각형으로 제한한다.
 
 게임의 실제 건물 셰이더와 지형을 ANGLE·SwiftShader 환경에서 1,280×816으로 렌더링했다. 웨스트타워 현관, 테헤란로에서 올려다본 거리, 두 동 전경, 옥상 설비까지 네 시점의 화면과 GL 오류 0건을 확인했다. 카메라를 직접 배치한 렌더링 검사이며 모바일 기기의 프레임 속도는 이 검사로 측정하지 않았다.
+
+## 포스코센터 두 동과 연결부 · 1.9
+
+[포스코 사사 73쪽](https://www.posco.co.kr/homepage/docs/eng6/jsp/dn/company/posco/Photo_History_of_POSCO.pdf#page=73), [서울신문](https://www.seoul.co.kr/news/Seoul_In/seoul_metro/2005/02/05/20050205054002), [한국건축가협회](https://kia.or.kr/data/works.php?code=works&idx=14566&page=77&ptype=view), [간삼건축](https://www.gansam.com/eng/works/work.php?idx=2309&ptype=view), [서울연구데이터서비스 사진](https://data.si.re.kr/photo/06A07601Dc60000)에서 동서 배치와 층수, 유리 연결부와 철골 기둥의 간격을 살펴봤다. 사진이나 도면은 프로젝트에 넣지 않았다.
+
+- © OpenStreetMap contributors (ODbL). [동관](https://www.openstreetmap.org/way/840263996)은 원래 데이터의 136m를 유지하고 [서관](https://www.openstreetmap.org/way/466291216)은 원래 135.6m에 20/30을 곱해 표시 높이만 90.4m로 추정했다. 원본 GIS와 충돌 경계는 보존했다.
+- src/view/steel.ts에서 차양과 금속 리브, 저층 유리 연결부를 주변 타일에 합쳤다. 같은 지상 카메라 1016×572에서 그리기 호출 422회 유지, 삼각형 658,979개에서 663,219개로 증가. 좌표를 고정한 전후 화면은 /updates.html에 있다.

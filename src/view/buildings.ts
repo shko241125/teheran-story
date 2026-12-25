@@ -3,6 +3,7 @@ import {type City,type Building,polygonCenter,rect} from '../city'
 import {type XZ,clamp,extent,len,rng} from '../math'
 import {Draw,Pool,Layers,lambert,frame,type V4,tileCenter,tileKey} from './mesh'
 import {financeOutline,financeTrim,tradeSteps,tradeTrim} from './landmarks'
+import {steelFront,steelTower} from './steel'
 import {centerfield,centerfieldCanopy,isCenterfield} from './centerfield'
 import facadeSource from './facade.glsl?raw'
 const cladding=[0xb8c4c7,0xc6c1b3,0xb9ac99,0x8e999e,0xd7d5c9,0xaaa9a9,0xd2cabe,0x83888f,0xe2e1db,0x8e8684]
@@ -176,7 +177,9 @@ export class Architecture {
   const id=+b.id,random=rng(id),pick=(arr:number[])=>arr[~~(random()*arr.length)]
   const distance=extent(x,z),detailed=distance<380
   const ground=poly.map(([a,v])=>this.city.height(a,v))
-  const low=Math.min(...ground)-.54,base=this.city.height(x,z),h=b.h,levels=b.l,top=base+h
+  const steel=steelTower(b)
+  const low=Math.min(...ground)-.54,base=this.city.height(x,z)
+  const h=steel?.height??b.h,levels=steel?.levels??b.l,top=base+h
   const isHigh=h>53
   const d=(isHigh?this.sky:this.blocks).at(x,z)
   let family=isHigh?pick([1,1,1,2,2,3,3,6]):levels>=7?pick([1,2,3,4,6,6]):pick([2,4,4,5,6])
@@ -254,10 +257,11 @@ export class Architecture {
    const mid=this.foreground.at(x,z)
    envelopeBand(mid,poly,top,.86,1.74,0xc2ced3)
    tallEntry(mid,this.detail.at(x,z),mid,1346.78,-161.74,base,-1.61,33.61,6.31)
-  }else if(b.id==='466291216'||b.id==='840263996'){
-   const other=b.id==='840263996'
-   deck(d,poly,lobby,top,color,9,levels-2,1.47,seed)
+  }else if(steel){
+   const other=steel.east
+   deck(d,poly,lobby,top,other?0x668fac:0x92acba,other?8:9,levels-2,1.47,seed)
    const mid=this.foreground.at(x,z)
+   steelFront(mid,this.detail.at(x,z),base,h,other)
    // White steel framing on groups of office floors.
    for(let i=0;i<poly.length;i++){
     const a=poly[i],b=poly[(i+1)%poly.length],w=len(a,b)
@@ -277,10 +281,10 @@ export class Architecture {
    if(!other){
     // Suspended lobby bridge between the two wing footprints.
     const atrium=boxOutline(731.46,98.41,7.47,53,.006)
-    deck(d,atrium,base+10,base+41,0x6695a3,8,6,1.58,seed)
-    d.roof(atrium,base+41,0x87959c)
-    for(let i=0;i<=6;i++)mid.box(731.3,base+10+i*5.17,98.4,7.8,.21,53.8,0xc8caca)
-    for(let i=-2;i<=2;i++)mid.box(731.5+i*1.55,base+25,71.4,.22,30.9,.31,0xbaaca1)
+    deck(d,atrium,base+10,base+30.6,0x547f8f,8,4,1.58,seed)
+    d.roof(atrium,base+30.6,0x87959c)
+    for(let i=0;i<=4;i++)mid.box(731.3,base+10+i*5.15,98.4,7.8,.21,53.8,0xc8caca)
+    for(let i=-2;i<=2;i++)mid.box(731.5+i*1.55,base+20.3,71.4,.22,20.6,.31,0xbaaca1)
     tallEntry(mid,this.detail.at(x,z),mid,693,47.94,base,Math.PI-.092,52.21,11.22)
    }else tallEntry(mid,this.detail.at(x,z),mid,759.85,68.59,base,Math.PI-.029,36.15,11.15)
   }else if(isCenterfield(b)){

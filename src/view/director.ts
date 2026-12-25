@@ -113,8 +113,8 @@ export class Director {
  private booth?:Portrait
  private closeup=()=>{
   const booth=this.booth??=new Portrait(this.district)
-  const {guest,day}=this.cast.dawn!
-  booth.render(guest.root,day.root)
+  const {guest,day,driver}=this.cast.dawn!
+  booth.render(guest.root,day.root,driver.root)
  }
  private cockpit?:Dashboard
  atlas?:Atlas
