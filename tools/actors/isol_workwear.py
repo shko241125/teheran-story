@@ -5,8 +5,8 @@ from actor_geometry import *
 import actor_expression as expression
 from actor_motion import side, SIDES
 
-ORANGE='fa6a21'; SUN='ff8735'; RUST='ce431d'; SEAM='aa381a'
-DARK='1a2936'; MID='2c3a47'; EDGE='35495a'; BLACK='121d28'
+ORANGE='ef611e'; SUN='ff9c36'; RUST='bd3919'; SEAM='73291e'
+DARK='1a2936'; MID='143644'; EDGE='255563'; BLACK='121d28'
 SILVER='c6dbdb'; IVORY='eae8ce'; AQUA='61e3d6'; GOLD='ffbb56'
 HIPS='Hips'; CHEST='Chest'
 def torso_w(z):
@@ -53,7 +53,7 @@ def logo(mesh,origin,xaxis,yaxis,w,scale=1,col=IVORY,mat='Weave'):
 
 def neck(mesh):
     def nw(p,a,k): return series(p.z,[(1384,CHEST),(1460,'Neck'),(1527,'Head')])
-    expression.neck(mesh,nw,'dba287')
+    expression.neck(mesh,nw,'c88a70')
     # Charcoal, high-neck base layer and raised zip collar.
     mesh.loft([(1385,0,8,100,87),(1414,0,0,87,77),(1432,0,0,67,63),
                (1449,0,-1,55,55),(1456,0,-1,56,56),(1458,0,-1,54,54)],
@@ -103,13 +103,13 @@ def jacket_pos(a,z,d=0):
 def body(mesh):
     neck(mesh)
     def wt(p):return torso_w(p.z)
-    n=36;rows=[]
+    n=30;rows=[]
     for z,*_ in JACKET:
         row=[]
         for j in range(n):
             a=tau*j/n
             p=jacket_pos(a,z)
-            col=ORANGE
+            col=MID if z<1307 else ORANGE
             if z<1040:col=DARK if z<1034 else SEAM
             if z>1395: col=RUST
             shadef=.92+.066*cos(a)+.019*cos(a*11)+.016*cos(a*6+.011*z)
@@ -120,12 +120,12 @@ def body(mesh):
     mesh.grid(rows,caps=True)
     # Shoulder yoke, chest retroreflector and lower lip.
     def yoke_f(a):return 1359-16*abs(sin(a))+8*cos(a*2+.2)
-    for oz,col in [([-4,2],SEAM),([1,8],IVORY),([8,16,34,52,65],MID)]:
+    for oz,col in [([-4,2],SEAM),([1,8],IVORY),([8,16,34,52,65],DARK)]:
         soft_panel(mesh,oz,lambda u,z:jacket_pos(tau*u,yoke_f(tau*u)+z,3.1),wt,
-                   col,36)
+                   col,n)
     for bands,col in [([-.5,3.8],SEAM),([3.8,19],SILVER),([19,22],SUN)]:
         soft_panel(mesh,bands,lambda u,z:jacket_pos(tau*u,1294+z+11*cos(2*tau*u),3.3),wt,
-                   col,36)
+                   col,n)
     for s in SIDES:
         # Underarm reinforcement panels with a sloping double seam.
         def pa(z):return 1.075+.19*gauss(z,1177,74)+.07*gauss(z,1297,72)
@@ -194,14 +194,14 @@ SLEEVE=[(844,241,17,37,37),(851,241,17,39,39),(879,238,14,41,41),
 
 def sleeve(mesh,s):
     e=side(s)
-    n=16;rows=[]
+    n=14;rows=[]
     def w(p):return arm_w(p.z,s)
     for z,*_ in SLEEVE:
         row=[]
         for j in range(n):
             a=tau*j/n
             v=sleeve_pos(s,z,a)
-            c=ORANGE if z>=884 else DARK
+            c=ORANGE if z>=1159 else MID if z>=884 else DARK
             if z>=1393:c=MID
             c=shade(c,.92+.10*s*sin(a)+.047*cos(a)+.06*sin(z*.10+cos(a*3)))
             row.append(mesh.pt(v,w(v),c))
@@ -262,8 +262,8 @@ def glove(mesh,s):
             pts.append((s*(241-29*(1+.09*j)*u**1.7),yy+.06*(25-yy)*u,757-length*u))
             radii.append((r*f,r*.98*f))
         mesh.tube(pts,radii,lambda p,a,k:hw(p.z),
-                 lambda p,a,k:shade(EDGE if k in (3,5) else DARK,.87+.14*s*sin(a)),7,'Weave')
-        mesh.ell((s*258,yy,766),(6,8.6,10),h,MID,6,4,'Tech')
+                 lambda p,a,k:shade(EDGE if k in (3,5) else DARK,.87+.14*s*sin(a)),6,'Weave')
+        mesh.ell((s*258,yy,766),(6,8.6,10),h,MID,5,3,'Tech')
     mesh.loft([(831,s*241,17,30,35),(835,s*241,17,33,35),(845,s*241,17,33,35),
                (848,s*241,17,31,34)],10,h,'253e4b','Tech')
     mesh.box((s*263,23,791),(8,57,31),h,'344a52',3,'Tech')
@@ -298,7 +298,7 @@ def shoulder_straps(pack,s):
     for z,sz,col in [(1225,28,BLACK),(1256,9,EDGE),(1267,6,EDGE),(1284,7,'8fadb1'),(1294,7,'8fadb1')]:
         ctr=jacket_pos(s*.69,z,26)
         rot=axisrot(Z,-s*27)
-        pack.box(ctr,(43,6,sz),torso_w(z),col,1.7,'Tech',rot=rot)
+        pack.box(ctr,(43,6,sz),torso_w(z),col,0,'Tech',rot=rot)
     if s==1:
         q=axisrot(Z,-26)
         ctr=jacket_pos(.69,1232,31)

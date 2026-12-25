@@ -34,12 +34,10 @@ def new_cast(name,partial):
         from isol_workwear import textile_texture,textile_uv
         mats={'Weave':material('Isol_Weave',.81,color_tex=textile_texture(),repeat=True),'Tech':material('Isol_Tech',.42),
               'Skin':material('Isol_Skin',.63),'Metal':material('Isol_Alloy',.3,.62),
-              'Hair':material('Isol_Hair',.47,color_tex=portrait.painted_fibres()),**portrait.portrait_materials("Isol")}
+              'Hair':material('Isol_Hair',.55,color_tex=portrait.painted_fibres()),**portrait.portrait_materials("Isol")}
         hero_body=Mesh("Isol")
         meshes=[hero_body]
-        portrait.head(hero_body,expressive=True)
-        hero_body.track('portrait')
-        portrait.hair(hero_body);hero_body.track('hair')
+        portrait.isol_head(hero_body,name=='isol')
         if not partial and name=='isol-day':
             from offshift import dress_day, coffee
             dress_day(hero_body)

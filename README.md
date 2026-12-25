@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.11.0　한이솔 · 세 번의 교신
+
+[한이솔 3D 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [얼굴과 작업복 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html) · [계측과 모델 제작](docs/ISOL.md)
+
+화면을 끌어 시점을 돌리고 1·2·3으로 세 역의 교신을 다시 본다. 한글 자막을 따라 입 모양과 시선이 움직인다. C로 전신과 얼굴을 오가고 Q로 동작을 바꾼다. 터치 화면에서는 표정이나 동작을 직접 고른다. E 또는 복구 본부를 누르면 기존 본편 기록에서 이어갈 수 있다.
+
 ## 1.10.0　선율 GT · 바람의 기록
 
 [3D 차고와 시험 주행](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=gt) · [차체 변경 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html) · [제작 과정과 출처](docs/GT.md)

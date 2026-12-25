@@ -153,7 +153,11 @@ async function start(){
  if(import.meta.env.DEV)Object.assign(window,{qa:{game,district,car,city,render,spawn,controls,director,hud,menu,audio}})
  progress('출발 준비 완료',100)
  boot.hidden=true
- if(episode==='gt')menu.act('inspect-1')
+ if(direct==='isol'&&!game.page){
+  menu.act('inspect-3')
+  menu.act('face')
+  menu.act('mood-2')
+ }else if(episode==='gt')menu.act('inspect-1')
  else if(game.dawn.active&&!game.dawn.signal&&!game.dawn.delivery)menu.show('story')
  requestAnimationFrame(raf)
 }

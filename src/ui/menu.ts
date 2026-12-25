@@ -13,6 +13,7 @@ import {svg,lengthLabel} from './paint'
 import {Viewfinder} from './viewfinder'
 import {prepareInterior} from '../view/passenger'
 import {saveInvitation} from './invitation'
+import {takesIsol} from '../view/dispatch'
 import {Studio} from '../view/studio'
 import {tabs,action,iconBtn,mapPanel,summary,jobs,line,garage,collection,settings,guide,finale,inspect,gallery,type Page} from './panels'
 
@@ -88,6 +89,20 @@ export class Menu {
   if(!this.open&&key==='camera'&&(this.g.dawn.signal?.stage==='done'||this.g.dawn.phase==='toast'&&this.g.dawn.delivery?.complete&&this.g.dawn.elapsed>8.63)){
    saveInvitation(this.hud.director)
    return
+  }
+  if(this.open&&this.page==='inspect'&&this.stage===3){
+   if(key==='camera'){this.act('face');return}
+   if(key==='use'){this.show('story');return}
+   const mood=['wing','shop','bell'].indexOf(key)
+   if(mood>=0){
+    if(!this.studio?.portrait)this.act('face')
+    this.act('mood-'+mood);return
+   }
+   if(key==='route'){
+    const active=this.root.querySelector<HTMLElement>('[data-act^="pose-"].chosen')
+    this.act('pose-'+((Number(active?.dataset.act?.slice(5)??0)+1)%4))
+    return
+   }
   }
   if(this.open&&this.page==='inspect'&&this.stage<3&&!this.galleryOpen){
    if(this.stage===1&&key==='use'){this.act('launchgt');return}
@@ -277,14 +292,19 @@ export class Menu {
   if(op==='wheel'){view.wheel();pilot()}
   if(op==='face'){
    view.face()
+   this.root.querySelector<HTMLElement>('.transmission')!.hidden=!view.portrait
+   if(view.portrait)this.inspectAction('mood',view.mood)
    toggle('face',view.portrait,view.portrait?'전신 보기':'표정 보기')
    if(tools)tools.hidden=!view.portrait
    for(let j=0;j<4;j++)toggle('pose-'+j,j===0)
    toggle('spin',view.spin)
   }
   if(op==='mood'){
-   view.mood=index
-   for(let j=0;j<3;j++)toggle('mood-'+j,j===index)
+   view.speak(index)
+   const take=takesIsol[index]
+   this.root.querySelector('.transmission small')!.textContent='한이솔　/　'+take.place
+   this.root.querySelector('.transmission p')!.textContent=take.text
+   for(let j=0;j<takesIsol.length;j++)toggle('mood-'+j,j===index)
   }
   if(op==='seat'&&tools){view.passenger();pilot()}
   if(op==='turn'&&tools){view.aim(index-1);pilot()}
@@ -293,7 +313,7 @@ export class Menu {
   if(op==='in'||op==='out')view.adjustZoom(op==='in'?1.24:.81)
   if(op==='spin'){view.spin=!view.spin;toggle(op,view.spin)}
   if(op==='pose'){
-   if(view.portrait){view.face();toggle('face',false,'표정 보기');if(tools)tools.hidden=true}
+   if(view.portrait)this.inspectAction('face',0)
    const list=['Idle','Walk','Run','Repair']
    view.animate(list[index]);list.forEach((_,i)=>toggle('pose-'+i,index===i))
   }

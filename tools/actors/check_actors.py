@@ -158,13 +158,16 @@ class Actor:
         assert value<.006,(clip,value)
     def check(self,verbose=False):
         expected={'Idle':4,'Walk':1,'Ride':4}
-        if self.hero:expected.update(Run=2/3,Drive=2,Repair=2,Enter=1.2,Exit=1.2,Settle=1)
+        day='CoffeeL' in self.nidx and 'CoffeeR' in self.nidx
+        if day:
+            expected.update(Run=2/3,Settle=1,Carry=1,Collect=66/FPS,Enjoy=4,Hold=4,Salute=100/FPS,Serve=102/FPS)
+        elif self.hero:expected.update(Run=2/3,Drive=2,Repair=2,Enter=1.2,Exit=1.2,Settle=1)
         assert set(expected)==set(self.clips)
         assert (self.tris<45000 if self.hero else self.tris<=3300 and self.calls<=6)
         for clip,seconds in expected.items():
             dur=self.durations[clip]
             assert abs(dur-seconds)<1.e-5
-            if clip not in ('Enter','Exit','Settle'):
+            if clip not in ('Enter','Exit','Settle','Serve','Collect'):
                 diff=np.abs(self.world(clip,0)-self.world(clip,round(seconds*FPS))).max()
                 assert diff<2.e-5,(clip,diff)
         mask=np.ones(len(self.p),bool)
@@ -199,6 +202,7 @@ class Actor:
                 heels.append(feet[:,1].min())
             print(' Settle min/max sole height (mm)',np.round([min(heels)*1000,max(heels)*1000],3))
             assert max(map(abs,heels))<.007
+        if self.hero and not day:
             w=self.world('Drive',0)
             seat=self.joint(w,'Hips')
             assert np.abs(seat-[0,.932,0]).max()<.0001

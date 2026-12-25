@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {clamp,ease,lerp,PI,TAU} from '../math'
 import {rig} from './dialogue'
+import {dispatch} from './dispatch'
 import {CARS} from '../drive'
 import type {Game} from '../game'
 import {Recovery} from './recovery'
@@ -79,6 +80,8 @@ export class Studio {
  wing=false
  private extension=0
  mood=0
+ private takeTime=0
+ speak(index:number){this.mood=index;this.takeTime=0}
  doors=false
  cabin=false
  private readonly panels=new ExhibitPanels()
@@ -149,11 +152,11 @@ export class Studio {
  }
  animate(name:string){this.actor.play(name)}
  face(){
-  this.portrait=!this.portrait
+  this.portrait=!this.portrait;this.takeTime=0
   this.spin=false
   this.actor.play('Idle',1,.12)
-  this.horizontal=this.portrait?-2.89:-2.94
-  this.elevation=this.portrait?.026:.1;this.zoom=this.portrait?5.82:1
+  this.horizontal=this.portrait?-2.68:-2.94
+  this.elevation=this.portrait?.054:.1;this.zoom=this.portrait?5.96:1
  }
  wheel(){
   this.rim=!this.rim
@@ -236,12 +239,8 @@ export class Studio {
   if(driver){
    this.actor.mixer.update(dt)
    const m=this.portrait?this.mood:-1
-   const t=this.clock,quiet=this.game.state.settings.reduced
-   rig(this.actor).update(dt,{
-    smile:m===0?.97:m===2?.41:0,brow:m===1?-.88:m===2?.6:.18,
-    squint:m===1?.42:.04,speech:m===2&&!quiet?.92:0,
-    lookX:m<0?0:Math.sin(this.horizontal)*.47,lookY:!quiet&&m>=0?.1*Math.sin(t*2.3):0
-   },t)
+   this.takeTime+=dt
+   rig(this.actor).update(dt,dispatch(m,this.takeTime,this.game.state.settings.reduced,this.horizontal),this.clock)
   }else{
    if(this.seated){
     this.grip.restore()
