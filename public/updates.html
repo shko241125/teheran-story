@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>한이솔 · 세 번의 교신 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="현장 복구 기사 한이솔의 새 얼굴과 교신 기록을 살펴보고 선율 GT를 시승하세요.">
-<meta property="og:image" content="/log/fieldHero.webp">
+<title>선율 GT, 온새 EV와 한이솔 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="선율 GT와 온새 EV, 한이솔의 새 3D 모델을 돌려 보고 이전 모습과 비교하세요.">
+<meta property="og:image" content="/log/flow.webp">
 <link rel="icon" href="/relay.svg">
 <style>
 @font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
@@ -74,20 +74,127 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
  button img{grid-row:span 2;height:100%;object-fit:cover}button div{padding:12px 12px 0;gap:5px}
  button svg{height:34px;margin:auto 12px;width:calc(100% - 24px)}button b{font-size:12px}
 }
+.flowpair{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:24px}
+.curves>img{object-position:68% center}
+.curves h1{font-size:clamp(45px,5.4vw,78px);line-height:1.04}
+@media(max-width:740px){
+ .flowpair{grid-template-columns:1fr}
+ .curves{padding:0 16px 19px;background:#132933;min-height:0!important}
+ .curves>img{position:static;display:block;width:calc(100% + 32px);height:auto;aspect-ratio:1.38;object-position:right center;margin:0 -16px 18px;z-index:0}
+ .curves:after{display:none}
+ .curves h1 br,.curves p br{display:none}
+ .curves h1{font-size:clamp(28px,7vw,44px)!important}
+ .curves p{font-size:15px}
+ .curves .cta{gap:7px}
+ .curves .cta a{padding:11px 10px;font-size:13px}
+}
 </style>
 </head>
 <body>
 <nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#record">제작 기록 ↓</a></nav>
 <main>
-<header>
-<img src="/log/fieldHero.webp" alt="현장 무전기를 착용한 한이솔" fetchpriority="high">
+<header class="curves">
+<img src="/log/flow.webp" alt="새 차체를 적용한 선율 GT와 현장 복구 기사 한이솔" fetchpriority="high">
+<small>모델 업데이트　 /　1.12.0</small>
+<h1>한이솔과 <br>두 대의 차</h1>
+<p>보닛부터 뒷유리까지, 빛을 따라 <br>달라진 윤곽을 돌려 보세요.</p>
+<div class="cta"><a href="/?episode=gt">선율 GT ▶</a><a href="/?episode=ev">온새 EV</a><a href="/?episode=isol">한이솔</a></div>
+<span>차고에서 화면을 끌거나 방향키로 회전할 수 있습니다.</span>
+</header>
+<section id="record">
+<small>선율 GT　 /　01</small>
+<h2>모서리를 감싸는 후미등</h2>
+<p>가운데 경계선을 움직이면 왼쪽에서 이전 모습, 오른쪽에서 새 모델을 볼 수 있습니다. 같은 차고 안에서 카메라를 같은 위치에 두고 촬영했습니다.</p>
+<figure>
+<div class="wipe">
+<img src="/log/flowTail.webp" alt="선율 GT 뒷모습 변경 후" loading="lazy">
+<img src="/log/gtBack.webp" alt="선율 GT 뒷모습 변경 전" loading="lazy">
+<span>1.11</span><span>1.12</span><i></i><input type="range" min="0" max="100" value="43" aria-label="선율 GT 뒷모습 전후 비교">
+</div>
+<figcaption>뒤 범퍼의 양 끝이 차체 안쪽으로 더 깊게 돌아가고, 가변 윙이 내려오면 트렁크의 곡선에 맞물립니다.</figcaption>
+</figure>
+</section>
+<section class="pair">
+<figure>
+<div class="wipe">
+<img src="/log/flowGt.webp" alt="선율 GT 앞모습 변경 후" loading="lazy">
+<img src="/log/gtNew.webp" alt="선율 GT 앞모습 변경 전" loading="lazy">
+<span>1.11</span><span>1.12</span><i></i><input type="range" min="0" max="100" value="43" aria-label="선율 GT 앞모습 전후 비교">
+</div>
+<figcaption>앞 범퍼의 사각 흡기구를 타원형으로 다듬고 안쪽에 네 개씩 날개를 달았습니다.</figcaption>
+</figure>
+<article><small>선율 GT　/　앞모습</small><h2>낮아진 앞코</h2>
+<p>두 전조등 사이로 보닛이 완만하게 내려옵니다. 범퍼에서 보닛으로 빛이 이어지도록 두 면이 만나는 부분도 손봤습니다.</p>
+<div class="cta"><a href="/?episode=gt">선율 GT 시승 ▶</a></div></article>
+</section>
+<section class="pair">
+<figure>
+<div class="wipe">
+<img src="/log/flowSide.webp" alt="선율 GT 옆모습 변경 후" loading="lazy">
+<img src="/log/flowSideOld.webp" alt="선율 GT 옆모습 변경 전" loading="lazy">
+<span>1.11</span><span>1.12</span><i></i><input type="range" min="0" max="100" value="43" aria-label="선율 GT 옆모습 전후 비교">
+</div>
+<figcaption>차체 길이 4.78m와 앞뒤 바퀴 사이 거리 2.88m를 유지했습니다.</figcaption>
+</figure>
+<article><small>선율 GT　/　옆모습</small><h2>지붕에서 트렁크까지</h2>
+<p>앞뒤 바퀴 사이의 옆면을 안으로 살짝 넣고, 지붕 뒤쪽의 경사가 뒷유리에서 트렁크 끝까지 이어지게 했습니다. 시승 중에는 속도에 맞춰 윙이 올라옵니다.</p></article>
+</section>
+<section>
+<small>온새 EV　 /　02</small><h2>처음 만나는 노란 차</h2>
+<p>보닛 앞끝을 약 10cm 낮추고 양쪽으로 돌아가는 모서리를 둥글렸습니다. 앞바퀴 위에 남긴 능선을 따라 빛이 흐릅니다.</p>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/flowHood.webp" alt="온새 EV 앞모습 변경 후" loading="lazy">
+<img src="/log/flowHoodOld.webp" alt="온새 EV 앞모습 변경 전" loading="lazy">
+<span>1.11</span><span>1.12</span><i></i><input type="range" min="0" max="100" value="43" aria-label="온새 EV 앞모습 전후 비교">
+</div>
+<figcaption>누그러진 보닛 경사와 둥근 앞 범퍼</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/flowEv.webp" alt="온새 EV 뒷모습 변경 후" loading="lazy">
+<img src="/log/flowEvOld.webp" alt="온새 EV 뒷모습 변경 전" loading="lazy">
+<span>1.11</span><span>1.12</span><i></i><input type="range" min="0" max="100" value="43" aria-label="온새 EV 뒷모습 전후 비교">
+</div>
+<figcaption>뒷유리 위로 휘어지는 지붕과 안으로 말아 넣은 뒤 범퍼</figcaption>
+</figure>
+</div>
+<div class="cta"><a href="/?episode=ev">온새 EV 둘러보기 ▶</a></div>
+</section>
+<section class="pair">
+<figure>
+<div class="wipe">
+<img src="/log/flowIsol.webp" alt="한이솔의 옆얼굴 변경 후" loading="lazy">
+<img src="/log/flowIsolOld.webp" alt="한이솔의 옆얼굴 변경 전" loading="lazy">
+<span>1.11</span><span>1.12</span><i></i><input type="range" min="0" max="100" value="43" aria-label="한이솔의 옆얼굴 전후 비교">
+</div>
+<figcaption>광대 아래의 그늘과 턱 끝, 귀 앞을 따라 내려오는 잔머리를 비교해 보세요.</figcaption>
+</figure>
+<article><small>한이솔　 /　03</small><h2>볼에서 턱 끝까지</h2>
+<p>턱뼈의 폭을 유지하면서 턱 끝과 볼이 만나는 곡선을 둥글게 빚었습니다. 관자놀이 옆의 머리카락을 가는 다발로 나누고 눈 아래의 그늘을 옅게 조절했습니다.</p>
+<div class="cta"><a href="/?episode=isol">표정과 동작 보기 ▶</a></div></article></section>
+<section class="pair">
+<figure>
+<div class="wipe">
+<img src="/log/flowCoat.webp" alt="한이솔의 어깨 변경 후" loading="lazy">
+<img src="/log/flowCoatOld.webp" alt="한이솔의 어깨 변경 전" loading="lazy">
+<span>1.11</span><span>1.12</span><i></i><input type="range" min="0" max="100" value="43" aria-label="한이솔의 어깨 전후 비교">
+</div>
+<figcaption>장비를 멘 어깨와 위팔이 이루는 곡선입니다.</figcaption>
+</figure>
+<article><small>한이솔　/　작업복</small><h2>어깨를 따라 흐르는 소매</h2>
+<p>어깨 끝의 평평한 면을 둥근 단면으로 바꿨습니다. 차고에서 걷기와 달리기를 번갈아 누르면 소매가 어깨를 따라 움직이는 모습을 볼 수 있습니다.</p>
+<a href="/">본편에서 이어서 플레이 ↗</a></article></section>
+<header id="field">
+<img src="/log/fieldHero.webp" alt="현장 무전기를 착용한 한이솔" loading="lazy">
 <small>현장 복구팀　 /　1.11.0</small>
-<h1>세 번의 교신</h1>
+<h2>세 번의 교신</h2>
 <p>“혜진아, 그 명령, 또 왔어.”<br>같은 시각에 멈춘 세 역에서 이솔이 보낸 신호.</p>
 <div class="cta"><a href="/?episode=isol">한이솔 3D 보기 ▶</a><a href="/?episode=gt">선율 GT 시승</a></div>
 <span>끌어서 회전하고 표정이나 동작을 골라 보세요.</span>
 </header>
-<section id="record" class="pair">
+<section class="pair">
 <figure>
 <div class="wipe">
 <img src="/log/isolA.webp" alt="새 얼굴과 무전기" loading="lazy">

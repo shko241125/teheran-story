@@ -164,6 +164,12 @@ export class Studio {
    this.cabin=false;this.spin=false;this.zoom=1;this.elevation=.135;this.horizontal=.29
   }else this.composition()
  }
+ orbit(dx:number,dy:number){
+  this.spin=false
+  this.horizontal+=dx
+  if(this.rim)this.horizontal=clamp(this.horizontal,-.77,.99)
+  this.elevation=clamp(this.elevation+dy,-(this.cabin?.85:.012),1.33)
+ }
  control(area:HTMLElement){
   area.addEventListener('pointerdown',e=>{
    this.spin=false
@@ -178,9 +184,7 @@ export class Studio {
     const [a,b]=Array.from(this.points.values()).find(p=>p!==old)!
     this.adjustZoom(Math.hypot(a-x,b-y)/Math.max(12,Math.hypot(a-old[0],b-old[1])))
    }else{
-    this.horizontal-=(x-old[0])*.008
-    if(this.rim)this.horizontal=clamp(this.horizontal,-.77,.99)
-    this.elevation=clamp(this.elevation+(y-old[1])*.006,-(this.cabin?.85:.012),1.33)
+    this.orbit((old[0]-x)*.008,(y-old[1])*.006)
    }
    this.points.set(e.pointerId,[x,y])
   })

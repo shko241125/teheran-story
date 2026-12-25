@@ -243,7 +243,7 @@ export function inspect(g:Game,i:number){
  const actor=i===3,s=g.state.settings
  const special=i===2&&s.crewVan
  const colorName=actor?'':special?'회수반 12호':colors[s.paints[i]].name
- return `<div id="turntable" role="img" aria-label="${actor?'한이솔':CARS[i].name} 3D 모형. 드래그로 회전하고 휠이나 두 손가락으로 확대하세요."></div>
+ return `<div id="turntable" role="img" aria-label="${actor?'한이솔':CARS[i].name} 3D 모형. 방향키나 드래그로 회전하고 휠이나 두 손가락으로 확대하세요."></div>
  <header class="studio-hd">${action('tab-garage','차고','left')}<div><h3>${actor?'한이솔':CARS[i].name}</h3><small>${actor?'현장 복구팀':CARS[i].type+' · '+specs[i][3]}</small></div></header>
  ${actor?`<section class="transmission" hidden><div aria-live="polite"><small></small><p></p></div>${action('tab-story','복구 본부','bolt','primary')}</section><div class="seat-controls face-controls">${action('face','표정 보기','camera')}<div hidden role="group" aria-label="인물 표정과 교신 기록">${['미소','집중','대화'].map((s,i)=>action('mood-'+i,s,undefined,'',!i)).join('')}</div></div>`:`<div class="seat-controls">${action('seat','이솔 탑승','run')}${action('wheel','휠 보기','compass')}${i===1?`<section class="gt-tools">${action('aero','스포일러')}${!g.garageLocked?action('launchgt','시험 주행','play','primary'):''}</section>`:''}<div hidden role="group" aria-label="앞바퀴 조향">${iconBtn('turn-0','왼쪽으로 조향','left')}${action('turn-1','정렬')}${iconBtn('turn-2','오른쪽으로 조향','arrow')}</div></div>`}
  <div class="studio-zoom">${iconBtn('in','확대','add')}${iconBtn('out','축소','minus')}${iconBtn('spin','자동 회전','compass')}</div>

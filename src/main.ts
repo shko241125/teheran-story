@@ -157,7 +157,8 @@ async function start(){
   menu.act('inspect-3')
   menu.act('face')
   menu.act('mood-2')
- }else if(episode==='gt')menu.act('inspect-1')
+ }else if(direct==='ev'&&!game.page)menu.act('inspect-0')
+ else if(episode==='gt')menu.act('inspect-1')
  else if(game.dawn.active&&!game.dawn.signal&&!game.dawn.delivery)menu.show('story')
  requestAnimationFrame(raf)
 }

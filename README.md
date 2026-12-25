@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.12.0　선율 GT와 온새 EV의 곡선
+
+[전후 비교 7장](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html) · [선율 GT](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=gt) · [온새 EV](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=ev) · [한이솔](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [모델 치수와 검증](docs/CURVES.md)
+
+선율 GT의 보닛과 유리 지붕, 온새 EV의 앞머리와 해치가 둥글게 이어진다. 한이솔은 눈 밑부터 턱까지의 윤곽과 머리카락, 어깨와 소매가 부드러워졌다. 차고에서 방향키나 화면 끌기로 돌려 보고, 휠이나 두 손가락으로 확대한다. 이솔을 운전석에 앉히면 ← ↑ → 키로 앞바퀴를 왼쪽, 정면, 오른쪽으로 돌릴 수 있다.
+
 ## 1.11.0　한이솔 · 세 번의 교신
 
 [한이솔 3D 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [얼굴과 작업복 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html) · [계측과 모델 제작](docs/ISOL.md)

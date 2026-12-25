@@ -55,9 +55,16 @@ export class Menu {
     e.preventDefault()
     this.act('hold');return
    }
-   if(this.open&&this.page==='inspect'&&!this.galleryOpen&&this.studio?.seated&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
-    const dir=['ArrowLeft','ArrowUp','ArrowRight'].indexOf(e.code)
-    if(dir>=0){e.preventDefault();if(!e.repeat)this.act('turn-'+dir);return}
+   if(this.open&&this.page==='inspect'&&!this.galleryOpen&&this.studio&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    const dir=['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].indexOf(e.code)
+    if(this.studio.seated){
+     if(dir>=0&&dir<3){e.preventDefault();if(!e.repeat)this.act('turn-'+dir);return}
+    }else if(dir>=0){
+     e.preventDefault()
+     this.studio.orbit([-.12,0,.12,0][dir],[0,.08,0,-.08][dir])
+     root.querySelector('[data-act="spin"]')?.classList.remove('chosen')
+     return
+    }
    }
    if(this.open&&e.code==='Tab'){
     const focus=[...root.querySelectorAll<HTMLElement>('button:not(:disabled),input,a[href]')].filter(el=>!el.closest('[hidden]'))
@@ -155,7 +162,11 @@ export class Menu {
    if(!this.studio)this.studio=new Studio(this.hud.director.district,this.g)
    this.root.innerHTML=inspect(g,this.stage)
    this.studio.select(this.stage)
-   this.studio.control(this.root.querySelector('#turntable')!)
+   const area=this.root.querySelector<HTMLElement>('#turntable')!
+   this.studio.control(area)
+   const spin=this.root.querySelector('[data-act="spin"]')!
+   spin.classList.toggle('chosen',this.studio.spin)
+   area.addEventListener('pointerdown',()=>spin.classList.remove('chosen'))
    this.studio.frame(.016)
   }else if(page!=='failed'&&page!=='ending'){
    const title=page==='map'?'테헤란로 지도':page==='line'?'217번 노선표':tabs.find(([a])=>a===page)![1]

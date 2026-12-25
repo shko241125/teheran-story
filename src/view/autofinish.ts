@@ -20,7 +20,7 @@ const pigment=`
    seed+=dot(seed,seed.yzx+33.33);
    float sparkle=fract((seed.x+seed.y)*seed.z);
    float flash=smoothstep(.93,1.,sparkle);
-   diffuseColor.rgb+=(.12*sqrt(enamel)+vec3(.03))*flakeWeight*(flash-.035)*paintFace;
+   diffuseColor.rgb+=(.057*sqrt(enamel)+vec3(.017))*flakeWeight*(flash-.035)*paintFace;
  }
  #include <lights_physical_fragment>
 `
@@ -38,9 +38,9 @@ const rig=`
    float b=dot(panel.xz,ray.xz);
    float dist=(sqrt(max(0.,b*b+a*(7.7*7.7-dot(panel.xz,panel.xz))))-b)/a;
    float h=panel.y+dist*ray.y;
-   float blur=.087+.5*fwidth(h);
+   float blur=.15+.52*fwidth(h);
    float band=1.-smoothstep(0.,blur,abs(h-4.02));
-   outgoingLight+=vec3(.70,.94,1.)*(.087/blur)*band*(.43+.63*(1.-paintFace));
+   outgoingLight+=vec3(.70,.94,1.)*(.082/blur)*band*(.43+.63*(1.-paintFace));
  #endif
  #include <opaque_fragment>
 `
@@ -49,9 +49,9 @@ const rig=`
 export function autoFinish(mat:T.MeshStandardMaterial,kind:number){
  if(!(mat instanceof T.MeshPhysicalMaterial))return
  mat.clearcoat=.92
- mat.clearcoatRoughness=.071
+ mat.clearcoatRoughness=kind===2?.071:.119
  mat.metalness=kind===1?.62:kind===2?.32:.42
- mat.roughness=kind===1?.25:.3
+ mat.roughness=kind===1?.284:.3
  const hook=mat.onBeforeCompile.bind(mat),key=mat.customProgramCacheKey()+'|autoFinish'
  mat.customProgramCacheKey=()=>key
  mat.onBeforeCompile=(shader,renderer)=>{

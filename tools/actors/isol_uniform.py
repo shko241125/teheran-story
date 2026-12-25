@@ -42,7 +42,9 @@ def leg_pt(s,a,z,offset=0):
     return V((s*(x+(rx+relief)*sgnpow(sin(a),.935)),y+(ry+relief)*sgnpow(cos(a),.87),z))
 
 def pants(mesh,s,cloth=CLOTH,field=True):
-    n=24;rows=[]
+    # Reserve the denser cuff rings for the denim hem. The field pants
+    # use an articulated insert and boots over both ends of this surface.
+    n=20 if field else 24;rows=[]
     # Vertices begin at the inseam; both legs share the same central motion.
     for z,*_ in LEG:
         row=[]
@@ -104,7 +106,7 @@ def cargo(mesh,s):
     center=V((s*167,-1,713))
     def p(x,y,z):return center+q@V((s*x,y,z))
     def box(delta,size,col,r,mat='Weave'):
-        mesh.box(p(*delta),size,w,col,r,mat,q)
+        mesh.box(p(*delta),size,w,col,r,mat,q,bevel=size[0]>=9)
     box((0,0,0),(26,123,156),DARK,10)
     box((12,0,-5),(25,116,131),'425360',10)
     box((21,0,-3),(12,106,126),CLOTH,4)
@@ -135,13 +137,13 @@ def belt(mesh):
     for s in SIDES:
         for a in (.45,1.03,1.64,2.34,2.94):
             x=s*174*sgnpow(sin(a),.9);y=119*sgnpow(cos(a),.9)-6
-            mesh.box((x,y,985),(21,15,56),'Hips',INK,4,'Weave',axisrot(Z,-s*a*180/pi))
+            mesh.box((x,y,985),(21,15,56),'Hips',INK,4,'Weave',axisrot(Z,-s*a*180/pi),bevel=False)
     # Electronics and soft pouch sit just aft of the arm swing.
     for s in SIDES:
         center=V((s*131,-103,955));q=axisrot(Z,s*38)
         for offset,d,col,r in [((0,0,0),(78,43,100),DARK,13),((0,-21,18),(75,13,47),MID,5),
                                 ((-13,-26,8),(18,9,43),BLACK,3),((-13,-31,0),(20,6,10),HEM,2)]:
-            mesh.box(center+q@V(offset),d,'Hips',col,r,'Weave',q)
+            mesh.box(center+q@V(offset),d,'Hips',col,r,'Weave',q,bevel=d[0]>20)
     mesh.tube([(92,-106,926),(107,-121,906),(125,-125,879),(139,-118,888),(147,-108,925)],
               4.0,'Hips','b0aaaa',6,'Metal')
     mesh.tube([(103,-119,911),(126,-125,880)],5.2,'Hips',GOLD,6,'Metal')
@@ -220,7 +222,7 @@ def boot(mesh,s):
     for k in (0,1):
         row=[q[k] for q in laces]
         mesh.tube(row,(7,5),fw,'3a4853',6,'Weave',guide=X)
-        for p in row:mesh.ell(p+Y*1+Z*3,(5.5,5,4.2),lw(p),'869399',6,3,'Metal')
+        for p in row:mesh.ell(p+Y*1+Z*3,(5.5,5,4.2),lw(p),'869399',5,2,'Metal')
     for i,(low,high) in enumerate(zip(laces, laces[1:])):
         for k in (0,1):
             a,b=low[k],high[1-k]

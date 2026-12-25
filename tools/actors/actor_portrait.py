@@ -182,12 +182,13 @@ def painted_skin(passerby=None,role=None):
             # lip and eye edges when accumulating detail across the cheeks.
             plane=ga(xx,46,15)*ga(z,1552+.38*(xx-42),8.7)
             under=ga(z,1490+.016*xx**2,6.7)*ga(xx,36,17)
-            brush(plane*.15+under*.21,[126,74,61])
+            brush(plane*.075+under*.14,[126,74,61])
+            brush(ga(xx,40,18)*ga(z,1556,18)*.26,[224,161,135])
             brush(ga(xx,41,12)*ga(z,1572+.19*(xx-40),3.6)*.16,[255,210,166])
             brush(ga(xx,58,8)*ga(z,1591,23)*.44,[132,77,62])
             brush(ga(xx,12,4.5)*ga(z,1575,13)*.21,[121,74,54])
             brush(ga(xx,1,4)*ga(z,1578,11)*.39,[254,211,172])
-            brush(ga(t,3,13)*ga(z,1594+.18*t,4)*.29,[78,48,47])
+            brush(ga(t,3,13)*ga(z,1594+.18*t,4)*.21,[78,48,47])
             brush(ga(t,-.8,12)*ga(z,1580+.015*t*t,2.4)*.16,[129,72,63])
             brush(ga(t,4,14)*ga(z,1601+.14*t,2.8)*.24,[119,65,51])
             brush(ga(z,brow,spread+.50)*density*.57,[39,28,31])
@@ -197,7 +198,7 @@ def painted_skin(passerby=None,role=None):
             trace=ga(x,46.1-.41*(z-1600),.43)*ga(z,1600,4.1)
             brush(trace*.63,[251,189,156])
             brush(np.roll(trace,3,axis=1)*.25,[129,62,50])
-            brush(freckles*1.12,[109,63,48])
+            brush(freckles*.72,[109,63,48])
             c*=np.array([.977,.953,.924])
             c+=(noise*mask)[...,None]*[.51,.42,.41]
         # One shared cornea tile, with the shading of the canthi and eyelid
@@ -293,8 +294,13 @@ SKULL=[
     (1689,29,22,-43),(1696,7,-1,-19)]
 # Independent contour for Isol. Front/side sections stay in the artist's
 # coordinate system. See measure_face.py for the jaw and canthus calculation.
-ISOL_SKULL=[(z,{1496:27.9,1504:37.8,1515:47.1,1525:53.5,1535:58.6,
-               1548:64.3}.get(z,rx),front,back) for z,rx,front,back in SKULL]
+# Flatten the underside of the mental prominence, then round continuously
+# into the measured mandibular section. Keep the lip and orbital anchors.
+ISOL_SKULL=[
+    (1486,4.2,54,39),(1487.5,13.8,61,30),(1490.5,21.6,67.3,18),
+    (1496,30.8,71.6,4),(1504,39.8,73.2,-10),(1515,48.1,74.1,-24),
+    (1525,53.5,75.9,-36),(1535,58.7,76.9,-46),(1548,64.9,75.9,-63),
+    (1567,70.1,74,-77)]+[row for row in SKULL if row[0]>=1583]
 
 
 def isol_head(mesh,on_shift):
@@ -336,8 +342,12 @@ def sculpt(x,z):
     # The lateral cushions merge into the mandibular angle under the ear.
     y+=1.4*g(36,1528,13,14)+1.1*g(25,1511,8,10)
     if SKULL is ISOL_SKULL:
-        y+=1.26*g(41,1572,15,11)-1.13*g(44,1550,12,12)
-        y+=1.15*g(14,1507,15,11)+1.20*g(30,1604,14,6)
+        # Distribute the malar pad over the full cheek. Let it soften the
+        # nasolabial transition and the ridge just below the lower lid.
+        y+=2.24*g(44,1551,15,19)-.52*g(35,1575,17,8)
+        y+=1.82*g(24,1512,15,14)+.72*g(30,1604,16,8)
+        y-=.92*g(0,1506,16,7)
+        y+=.87*g(0,1519,10,3.2)
         y+=1.25*g(0,1578,5.6,13)-1.11*g(0,1557,6,5)
         y+=.67*g(10,1525,7,2.6)
         y+=.32*gauss(x,-34,9)*gauss(z,1575,9)
@@ -355,6 +365,8 @@ def head(mesh,field=True,round_lid=False,expressive=False):
     zs=[1486,1487.5,1489,1491,1494,1497,1501,1505,1509,1512,1515,1518,1520,1522,1524,1526,1527,1528,1529,1530,1532,1534,1536,1539,
         1543,1546,1548,1550,1551.5,1553,1555,1558,1561,1565,1570,1575,1578,1581,1584,1587,1590,1593,
         1596,1600,1605,1610,1618,1627,1638,1655,1675,1694]
+    if SKULL is ISOL_SKULL:
+        zs=sorted(zs+[1492.5,1499,1507,1559.5,1567.5,1572.5,1622,1632])
     # Refine the chin, lower lip and alar folds within the 45k triangle budget.
     # Rings are denser over the lips and nostrils. Keep the cranium and
     # temple light, stitching the unequal rings without T-junctions.
@@ -367,8 +379,10 @@ def head(mesh,field=True,round_lid=False,expressive=False):
             ang=[0,3.1,6.2,9.3,12.4,16,20,24,28,32,37,42,48,56,65,77,90,113,145]
         else:
             ang=[0,7,14,21,28,36,45,55,66,78,90,112,144]
-        if SKULL is ISOL_SKULL and 1493<=z<=1610:
-            ang=[a for a in ang if a<48]+[48,55,62,69,77,86,99,125,151]
+        if SKULL is ISOL_SKULL and 1491<=z<=1610:
+            # The front lobe is densely sampled around the lips. At its
+            # lateral edge blend to evenly spaced angles on the jaw.
+            ang=[a for a in ang if a<34]+[34,39,44,49,54.5,60,66,72,78,84,91,105,128,154]
             assert all(a<b for a,b in zip(ang,ang[1:]))
         degrees=ang+[180]+[360-a for a in ang[:0:-1]]
         angles=[radians(v) for v in degrees]
@@ -559,7 +573,7 @@ def hair_point(a,z,offset=0):
     rx,fr,bk=curve(HAIR_FORM,z)
     k=(1-smooth(1702,1719,z))
     shift=-8*smooth(1640,1719,z)
-    amt=offset+(1.8*sin(9*a+.012*z)+.85*cos(19*a-.04*z))*k
+    amt=offset+(.88*sin(9*a+.012*z)+.42*cos(19*a-.04*z))*k
     cs=cos(a)
     return V((shift+(rx+amt)*sin(a),(fr+bk)*.5+((fr-bk)*.5+amt)*sgnpow(cs,.84 if cs>0 else 1),z+offset*(1-k)))
 
@@ -609,7 +623,7 @@ def swept(a,t,offset=0):
     theta=max(.01,angle-.15)*clamp(t)
     d=v*cos(theta)+toward*sin(theta)
     base=_outer(d)+correction*(1-clamp(t))**2
-    wave=(1.08*cos(14*a+1.02*t)+.51*sin(21*a-1.77*t)+.37*cos(35*a+.62*t))
+    wave=(.46*cos(14*a+1.02*t)+.22*sin(21*a-1.77*t)+.13*cos(35*a+.62*t))
     wave*=(.47+.53*sin(pi*t))*(1-smooth(.73,1,t))
     crown=gauss(d.x,-.23,.27)*gauss(d.y,.64,.43)*smooth(0,.35,t)
     part=-1.16*gauss(a,-.17,.043)*(1-smooth(.19,.49,t))
@@ -619,10 +633,10 @@ def swept(a,t,offset=0):
 def hair(mesh):
     # The sweep is a single continuous cap. The lower ring folds under so that
     # the scalp does not float above the forehead or expose a gap above the ear.
-    count=78
+    count=80
     rows=[]
-    for j,t in enumerate([0,.004,.018,.05,.10,.161,.222,.291,.362,.437,
-                          .51,.582,.652,.722,.792,.86,.93,1]):
+    for j,t in enumerate([0,.005,.017,.049,.095,.146,.202,.258,.314,.37,
+                          .426,.482,.538,.594,.65,.708,.77,.84,.92,1]):
         row=[]
         for k in range(count+1):
             a=tau*(k/count-.5)
@@ -633,40 +647,17 @@ def hair(mesh):
         rows.append(row)
     mesh.grid(rows,False,mat='Hair')
     mesh.poly(rows[-1][:-1],'Hair',flip=True)
-    # Narrow overlapping wisps in the part and temples, following irregular
-    # local arcs instead of a radial comb. Fine structure comes from UV flow.
-    for s in (-1,1):
-        for j,a0 in enumerate((.04,.143,.237,.357,.478,.635,.86,1.04,1.27,1.57,2.04,2.48)):
-            start=s*a0-.145
-            strip=[]
-            for i in range(11):
-                u=i/10
-                t=u*(.53+.27*cos(j*1.29)**2)+.008
-                phase=sin(pi*u)**.62
-                width=(.018+.019*(1+sin(3.7*j+s)))*phase+.0007
-                a=start+s*(.017+.032*sin(8*j+s))*sin(pi*u)
-                row=[]
-                for r in (-1,0,1):
-                    v=a+r*width
-                    sub=.73+.18*cos(j*.62)+.1*s
-                    delta=(.01+phase*(.34+.36*sin(j*2+s))) if r==0 else -.46
-                    p=swept(v,t,delta)
-                    row.append(mesh.pt(p,HN,shade('49312c' if r==0 else '2f2428',sub+.09),
-                                       (.5+v/tau,t)))
-                strip.append(row)
-            mesh.grid(strip,False,mat='Hair')
-        # Layered short strands in front of the ear with deliberately staggered tips.
+    # Shallow grooves are shaded in the fibre atlas. Spend the geometric
+    # budget on the silhouette at the temples and on the loose fringe.
+    for side in (-1,1):
         for j in range(3):
             px=2.7*j
-            pts=[(s*(57+px),48-px,1636-4*j),(s*(66+px),37-px,1621-5*j),
-                 (s*(71+px),25-px,1602-j*2),(s*(70+px),21-j*3,1581),
-                 (s*(67+px),22-j*5,1566-5*j),(s*(66+px),27-j*5,1558-7*j)]
-            mesh.tube(pts,[3.6,3.4,2.55,1.6,.98,.18],HN,
-                      '2a2024' if j%2==0 else '37292b',5,'Hair')
-        for j in range(2):
-            pts=[(s*33,58,1656-4*j),(s*49,57,1644-3*j),(s*61,52,1624-5*j),
-                 (s*(67+2*j),43,1608-5*j),(s*(68+j),38,1588-9*j),(s*64,42,1576-12*j)]
-            mesh.tube(pts,[.88,1.5,1.4,.99,.55,.17],HN,'34242a',4,'Hair',caps=False)
+            pts=[(side*(57+px),48-px,1636-4*j),(side*(66+px),37-px,1621-5*j),
+                 (side*(71+px),25-px,1602-j*2),(side*(70+px),21-j*3,1581),
+                 (side*(67+px),22-j*5,1566-5*j),(side*(66+px),27-j*5,1558-7*j)]
+            radius=[(i,r) for i,r in enumerate((3.6,3.4,2.55,1.6,.98,.12))]
+            mesh.tube(spline(pts),[curve(radius,i/2)[0] for i in range(11)],HN,
+                      '2a2024' if j%2==0 else '37292b',4,'Hair',caps=False)
 
     # Fine, staggered roots break up the edge of the cap. The last
     # sample tucks below the crown, the first below the hairline.
@@ -702,24 +693,49 @@ def hair(mesh):
             rows.append([mesh.pt((x+k*width,y,z-.41*k*width),HN,
                          shade('3b272a',.96+.14*cos(j*4)),(.21+.031*j+.003*k,u)) for k in (-1,1)])
         mesh.grid(rows,False,mat='Hair')
-    # A wind-swept broken fringe. Each group is lofted on a different
-    # curve, with a warm narrow edge. No alpha cards or depth sorting.
+    # Loft each lock along a C1 centreline. The local frame follows the
+    # bend, so the lock stays broad at the root and flat against the face.
     locks=[
-        [(-3,50,1667),(-16,60,1653),(-33,66,1638),(-48,68,1627),
-         (-57,66,1610),(-59,65,1594),(-56,67,1576),(-51,65,1565)],
-        [(-26,39,1647),(-44,50,1638),(-55,56,1626),(-64,56,1613),
-         (-66,50,1595),(-62,54,1581),(-60,53,1567),(-62,49,1558)],
-        [(-12,48,1666),(16,58,1654),(40,59,1640),(55,56,1630),
-         (62,53,1618),(65,53,1606),(62,56,1593),(58,59,1586)]]
-    for i,pts in enumerate(locks):
-        thick=(.80,.52,.66)[i]
-        widths=[(a*thick,b*thick) for a,b in [(4,3),(4.8,2.4),(5.5,2.1),
-                (5.1,2.45),(3.2,1.6),(1.71,.97),(.92,.55),(.22,.14)]]
-        mesh.tube(pts,widths,HN,lambda p,a,k:shade('372527',.91+.27*cos(3*a+.41*k)),6,'Hair',guide=X)
-        for j in (-1,0,1):
-            edge=[V(p)+Y*(widths[k][1]*.96)+X*(.61*cos(k-1)+j*(widths[k][0]+.48*k)) for k,p in enumerate(pts)]
-            mesh.tube(edge,[.21,.35,.46,.37,.29,.23,.15,.06],HN,
-                      '513127' if j==0 else '302021',3,'Hair',caps=False,guide=X)
+        [(-8,46,1668),(-19,61,1652),(-34,68,1639),(-50,66,1625),
+         (-60,62,1608),(-61,63,1590),(-56,67,1575),(-55,66,1568)],
+        [(-26,39,1647),(-44,60,1638),(-56,60,1626),(-65,54,1614),
+         (-68,46,1596),(-65,50,1579),(-63,50,1564),(-66,44,1553)],
+        [(-5,50,1669),(11,63,1654),(29,68,1644),(47,66,1636),
+         (58,61,1623),(64,55,1609),(64,53,1596),(61,55,1588)]]
+    profile=[(0,4,2),(1,6.1,2.2),(2,7,2.45),(3,5.2,2.4),
+             (4,3.7,1.4),(5,2.3,.82),(6,1,.45),(7,.12,.09)]
+    for i,guide in enumerate(locks):
+        path=spline(guide,3)
+        rows=[];edges=[[] for _ in range(4)]
+        for k,p in enumerate(path):
+            t=k/(len(path)-1)
+            direction=(path[min(k+1,len(path)-1)]-path[max(0,k-1)]).normalized()
+            out=V((p.x*.007,1,.04))
+            width=direction.cross(out).normalized()
+            normal=width.cross(direction)
+            a,b=curve(profile,t*7)
+            # An open, shallow fan spreads into fine separate tips. Each
+            # ribbon samples a narrow slice along the fibre texture flow.
+            a*=(.63,.4,.58)[i]*(1-.41*smooth(.55,.98,t))
+            b*=.37
+            p-=normal*(3.9*(1-smooth(.19,.49,t)))
+            row=[]
+            for j in range(5):
+                u=j*.5-1
+                q=p+width*(a*u)+normal*(b*(1-u*u))
+                col=shade('422c2d',.87+.13*sin(4*j+1.2*t))
+                row.append(mesh.pt(q,HN,col,(.23+i*.14+.021*u,t)))
+            rows.append(row)
+            for j,strip in enumerate(edges):
+                side=(-1.05,-.59,.79,1.2)[j]
+                u=side*(a+.67*sin(8*t+1.5*j)+(1.4+.94*j)*sin(t*pi*.83))
+                q=p+width*u+normal*(b*.82+.61*cos(9*t+j))
+                half=.077+(.25+.17*cos(3*j))*sin(pi*t)**.79
+                col='503332' if j==1 else '382527'
+                strip.append([mesh.pt(q+width*(step*half),HN,col,(.38+.04*j+step*.002,t))
+                              for step in (-1,1)])
+        mesh.grid(rows,False,mat='Hair',flip=True)
+        for strip in edges:mesh.grid(strip,False,mat='Hair',flip=True)
     # A padded orange band with a silver keeper.
     mesh.ell((0,-97,1635),(35,26,33),HN,'221d23',12,6,'Hair')
     mesh.tube([(0,-104,1635),(0,-117,1636),(0,-128,1636)],[(29,29),(30.5,30.5),(28,28)],HN,'e87337',12,'Weave')
@@ -741,7 +757,7 @@ def ponytail(mesh):
         tangent=V(curve(path,i+.03)[:3])-V(curve(path,i-.03)[:3])
         tx,ty,_=basis(tangent)
         a+=.33*sin(u*5.4)+.12*sin(u*3.2)*cos(2*a+u)
-        r=(1+.066*sin(6*a+u)+.048*cos(9*a-1.28*u))
+        r=(1+.035*sin(6*a+u)+.024*cos(9*a-1.28*u))
         return V((x,y,z))+tx*((rx*r+d)*sin(a))+ty*((ry*r+d)*cos(a))
     rows=[]
     for i in range(17):
@@ -761,11 +777,11 @@ def ponytail(mesh):
             u=k/12
             arc=sin(pi*u)**.7
             center=a+.21*sin(pi*u*1.6+j*.78)
-            width=.04+.18*arc
+            width=.039+.134*arc
             row=[]
             for step in (-1,0,1):
                 aa=center+step*width
-                ofs=(2.25+1.8*cos(j*4))*(.41+.59*arc)+6.*smooth(.61,1,u)
+                ofs=(1.58+1.14*cos(j*4))*(.41+.59*arc)+4.94*smooth(.61,1,u)
                 if step:ofs-=1.88*arc+.7
                 p=sample(aa,u,ofs)
                 p+=V((6*sin(a+.17*j),9*cos(4*a+.3),-14*sin(a*4.6)))*smooth(.53,1,u)
