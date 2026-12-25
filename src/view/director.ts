@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {inCabin,cockpitActive} from './pilot'
+import {Portrait} from './portrait'
 import {greeting} from './dawn'
 import {busLens} from './passenger'
 import {Dashboard} from './dashboard'
@@ -109,6 +110,12 @@ export class Director {
  cast:Cast
  street:Street
  goals:Goals
+ private booth?:Portrait
+ private closeup=()=>{
+  const booth=this.booth??=new Portrait(this.district)
+  const {guest,day}=this.cast.dawn!
+  booth.render(guest.root,day.root)
+ }
  private cockpit?:Dashboard
  atlas?:Atlas
  private back=6
@@ -272,7 +279,8 @@ export class Director {
   if(cockpitActive(g)&&!this.cockpit&&this.atlas)this.cockpit=new Dashboard(this.district,this.atlas)
   const rear=this.cockpit?.prepare(g,this.cast.cars[g.state.kind],reset)
   this.cast.update(dt,rear);this.goals.update();this.street.update()
-  this.district.draw(g.player.x,g.player.z,rear?this.cockpit?.render:undefined)
+  const portrait=g.state.settings.quality>0&&this.cast.dawn&&g.dawn.table&&g.dawn.phase!=='edit'&&!g.state.settings.reduced
+  this.district.draw(g.player.x,g.player.z,rear?this.cockpit?.render:undefined,portrait?this.closeup:undefined)
  }
  projection(point:Point,height:number){
   const y=this.game.city.surface(point.x,point.z)+height

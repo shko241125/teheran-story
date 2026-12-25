@@ -1,6 +1,7 @@
 /** First-light props. A single streamed file keeps the street scenes
  * in native metres, with hinge pivots matching the authoring file. */
 import * as T from 'three'
+import {conversation,replyShot} from './dialogue'
 import {takes,cafe,counter,cupTime,passTime,type Dawn} from '../daybreak'
 import {clamp,smooth,lerp,dist,PI,TAU} from '../math'
 import type {Game} from '../game'
@@ -285,6 +286,7 @@ export class FirstLight{
    if(d.phase==='serve')sample(m,'Accept',t)
    else if(d.table)sample(m,'Enjoying',t%4)
    else{m.play('Idle',1,.05);m.mixer.update(dt)}
+   conversation(g,m,dt,true)
   }
  }
 }
@@ -338,6 +340,10 @@ export function windowShot(g:Game,cam:T.PerspectiveCamera,origin:T.Vector3,basis
 export function greeting(g:Game,cam:T.PerspectiveCamera){
  const d=g.dawn
  const vertical=cam.aspect<.88,quiet=g.state.settings.reduced
+ if(d.table&&!quiet&&d.phase!=='edit'){
+  replyShot(g,cam,minGround(g))
+  return
+ }
  cam.near=.053
  if(d.phase==='collect'){
   const t=quiet?.32:smooth(0,cupTime,d.elapsed)

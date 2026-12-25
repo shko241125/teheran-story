@@ -5,6 +5,7 @@ import {CHAPTERS,chapters,chips,parks,run} from '../content'
 import {lookouts} from '../lens'
 import {names,routeNames,routeIndex} from '../reply'
 import {awards} from '../state'
+import {choices} from '../signal'
 import {letters,listen,takes} from '../daybreak'
 import {radio,ending,epilogue} from '../radio'
 import {dist} from '../math'
@@ -38,6 +39,14 @@ const help=[
  '삼성부터 역삼까지 다시 신호가 흐른다. 골목의 기록을 모으거나 다른 경로로 복구 작전에 도전해 보자.'
 ]
 export function summary(g:Game){
+ const signal=g.dawn.signal
+ if(signal)return `<div class="brief"><section class="episode dawn-photo">
+ ${heading('역삼역   /   민서의 쪽지','우리만의 신호','세 소리가 들린 순서대로 돌려주세요. 세 구절을 찾으면 민서에게 대답할 수 있어요.')}
+ ${dataRow([['구절',signal.found+' / 3'],['다시 듣기',String(signal.extra)],['약속',(g.state.promises?.length||0)+' / 3']])}
+ <div class="actions">${action('resume','계속하기','play','primary')}${action('roam','낮으로 복귀','sun')}</div>
+ </section><section class="box explainer"><h3>둘만의 암호</h3><p>먼저 E로 신호를 들으세요. 순서대로 날갯짓은 1, 셔터는 2, 자전거 벨은 3을 누르세요. 화면의 색과 그림을 봐도 알 수 있어요.</p>
+ <p>내 차례에 Q로 다시 들을 수 있어요. 이미 맞힌 소리는 남습니다. 민서의 질문에 대답한 뒤 C로 기념사진을 저장하세요.</p>
+ <p><a href="/">본편</a> · <a href="/updates.html">제작 기록 보기</a></p></section></div>`
  if(g.dawn.active)return `<div class="brief"><section class="episode dawn-photo">
  ${heading('후일담   /   선릉역 → 역삼역','첫차의 두 잔','정전 다음 날 아침. 민서가 기다리는 역삼역으로 가며 서울이 깨어나는 소리를 담으세요.')}
  ${dataRow([['여정',g.dawn.face],['녹음',g.dawn.count+' / 3'],['선명한 소리',g.dawn.sharp+' / 3']])}
@@ -92,6 +101,7 @@ export function jobs(g:Game){
  <div class="job-grid">
  ${list('compass','도시 탐색','차에서 내려 골목까지 걸어 보세요. 파란 점으로 표시된 지원 차량에 올라탈 수도 있습니다.',action('roam',g.story?'주행 시작':g.challenge?'의뢰 종료':'계속 주행','play','primary'))}
  ${s.stage===10||s.badges.includes('clear')?list('sun','첫차의 두 잔','정전 다음 날 아침, 선릉역에서 217번 첫차에 타세요. 세 소리를 녹음하고 커피 두 잔을 들고 민서를 찾아가세요.',action(g.dawn.active?'resume':'morning',g.dawn.active?'계속하기':'첫차 타기','play','primary')):''}
+ ${s.badges.includes('morning')||g.dawn.signal?list('radio','우리만의 신호','다시 만난 민서의 세 가지 소리 암호를 풀고 다음 날의 약속을 정하세요.',action('signal',g.dawn.signal?'계속하기':'민서 만나기','play','primary')):''}
  ${list('bus','217번 버스','양쪽 16개 정류장에서 창밖의 테헤란로를 감상하세요. 원하는 정류장에 도착하기 전에 하차벨을 누르세요.<br>하차 기록&nbsp; '+s.stamps.length+' / 14',action('tab-line','정류장 선택','bus'))}
  ${list('camera','세 장의 서울','삼성·선릉·역삼역에서 내려 보도 단말을 찾고 옥상 카메라로 세 건물을 찍으세요.<br>촬영한 사진&nbsp; '+g.photoCount+' / 3',action(g.photoCount===3?'tab-badges':'survey',g.photoCount===3?'사진첩과 자유 촬영':'단말 찾기','camera'))}
  ${list('flag','동쪽 급송','예비 시계를 삼성역까지 운반하세요. 115초 이내 도착과 무충격 완주에 각각 배지가 있습니다.<br>최고 기록&nbsp; '+(s.challengeBest?s.challengeBest.toFixed(2)+'초':'—'),action('sprint','역삼에서 출발','arrow'))}
@@ -129,6 +139,7 @@ export function collection(g:Game){
  ${g.photoCount===3?'<section class="box album"><h3>옥상 자유 촬영</h3><p>복구팀의 카메라가 열렸습니다. 구도를 골라 셔터를 누르면 PNG 사진을 내려받습니다. 임무 사진은 그대로 남아요.</p><div class="actions">'+lookouts.map((view,i)=>action('vista-'+i,view.station+'역','compass')).join('')+'</div></section>':''}
  <div class="collection">${Object.entries(awards).map(([id,[name,desc]])=>`<div class="achievement box ${s.badges.includes(id)?'won':''}">${svg('badge',28)}<div><h4>${name}</h4><p>${desc}</p></div></div>`).join('')}</div>
  ${s.badges.includes('clear')?'<div class="actions">'+action('replay','엔딩 다시 보기','play')+'</div>':''}
+ ${s.promises?.length?'<section class="box album">'+caption('역삼역   /   우리만의 신호')+'<h3>내일의 약속　'+s.promises.length+' / 3</h3>'+s.promises.map(i=>'<div class="note"><b>'+choices[i][0]+'</b><p>“'+choices[i][3]+'”</p></div>').join('')+'</section>':''}
  ${s.postcards?.length?'<section class="box album">'+caption('역삼역  /  선명한 소리 최고 '+s.bestTakes+'개')+'<h3>민서의 소리 엽서　'+s.postcards.length+' / 6</h3>'+s.postcards.map(i=>'<div class="note"><b>'+letters[i][0]+'</b>　'+listen(i).map(n=>takes[n].name).join(' → ')+'<p>“'+letters[i][1]+'”</p></div>').join('')+'</section>':''}
  ${heading('무전 기록','기록 칩  '+s.collected.length+' / 7')}
  ${s.collected.length===7&&(s.received.includes('echo')||s.stage===10)?'<section class="box coda">'+caption('복원한 첫 무전  /  14시 16분 48초')+'<h3>두 잔의 커피</h3><p>'+epilogue+'</p></section>':'<p>일곱 개의 칩을 모으고 복구를 완료하면 정전 직전의 첫 무전이 복원됩니다.</p>'}
@@ -158,6 +169,7 @@ export function settings(g:Game){
 export function guide(){
  const keys=[
  ['WASD · 방향키','운전 및 도보 이동','왼쪽 조이스틱과 오른쪽 가속·제동'],
+ ['1 · 2 · 3','소리 암호의 날갯짓, 셔터, 자전거 벨과 답장 선택','소리와 답장 버튼'],
  ['S · ↓','제동 · 정차 지점에서 다시 누르면 후진','제동 버튼 길게 누르기'],
  ['B','후진 없는 제동','가속과 제동 동시에 누르기'],
  ['Space','핸드브레이크','미끄러지는 차 아이콘'],
@@ -220,7 +232,7 @@ export function inspect(g:Game,i:number){
  const colorName=actor?'':special?'회수반 12호':colors[s.paints[i]].name
  return `<div id="turntable" role="img" aria-label="${actor?'한이솔':CARS[i].name} 3D 모형. 드래그로 회전하고 휠이나 두 손가락으로 확대하세요."></div>
  <header class="studio-hd">${action('tab-garage','차고','left')}<div><h3>${actor?'한이솔':CARS[i].name}</h3><small>${actor?'현장 복구팀':CARS[i].type+' · '+specs[i][3]}</small></div></header>
- ${actor?'':`<div class="seat-controls">${action('seat','이솔 탑승','run')}<div hidden role="group" aria-label="앞바퀴 조향">${iconBtn('turn-0','왼쪽으로 조향','left')}${action('turn-1','정렬')}${iconBtn('turn-2','오른쪽으로 조향','arrow')}</div></div>`}
+ ${actor?`<div class="seat-controls face-controls">${action('face','표정 보기','camera')}<div hidden role="group" aria-label="인물 표정">${['미소','집중','대화'].map((s,i)=>action('mood-'+i,s,undefined,'',!i)).join('')}</div></div>`:`<div class="seat-controls">${action('seat','이솔 탑승','run')}${action('wheel','휠 보기','compass')}<div hidden role="group" aria-label="앞바퀴 조향">${iconBtn('turn-0','왼쪽으로 조향','left')}${action('turn-1','정렬')}${iconBtn('turn-2','오른쪽으로 조향','arrow')}</div></div>`}
  <div class="studio-zoom">${iconBtn('in','확대','add')}${iconBtn('out','축소','minus')}${iconBtn('spin','자동 회전','compass')}</div>
  <div class="studio-tools">${actor?`<div class="actions">${['대기','걷기','달리기','수리'].map((s,i)=>action('pose-'+i,s,undefined,'',!i)).join('')}</div>`:`<div class="colors">${special?action('standard','기본 도장 보기','left'):colors.map(({name,hex},j)=>`<button aria-label="${name}" data-act="paint-${j}" title="${name}" style="--paint:${hex||CARS[i].color}" class="swatch ${j===s.paints[i]?'chosen':''}"></button>`).join('')}<small>${colorName}</small></div><div class="actions">${action('doors','문 열기','door')}${action('cabin','실내 보기','car')}${action('gallery','사진','camera')}</div>`}</div>`
 }

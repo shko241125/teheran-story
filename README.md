@@ -2,7 +2,18 @@
 
 오후 2시 17분, 테헤란로의 신호가 멈췄다. 현장 복구 기사 한이솔이 되어 삼성역에서 비상 모듈을 회수하고, 회수차를 따돌리며 역삼역까지 전력을 잇는다.
 
-[웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
+[웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
+
+## 1.8.0　우리만의 신호
+
+첫차 편의 소리 엽서를 완성한 뒤 C를 누르면 민서가 쪽지를 건넨다. 이후 자유 주행에서도 다시 만날 수 있다. [미션 바로가기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal)는 본편과 첫차의 두 잔과 별개로 이 기기에 진행을 저장한다.
+
+- E나 화면의 듣기 버튼으로 시작한다. 날갯짓, 셔터, 자전거 벨을 들은 순서대로 숫자 1·2·3 또는 화면의 그림을 누른다. 소리를 끄고도 플레이할 수 있다.
+- 세 개, 네 개, 다섯 개로 길어진다. 입력 시간 제한은 없다. 틀려도 앞서 맞힌 부분은 유지된다. Q로 다시 들으면 느려지고, 한 구절에서 두 차례 틀리거나 다시 들으면 다음 정답을 표시한다.
+- 마지막에 약속을 고르고 배지를 받는다. 중간에 틀리거나 다시 듣지 않으면 ‘한 번에 들었어요’도 획득한다. 답장 셋은 배지 메뉴에 모인다. C는 기념사진 저장, Q는 새 문제, F는 돌아가기다.
+- 차고에서 이솔의 표정 보기와 차량의 휠 보기를 선택해 각도를 바꿔 보자. 설정의 움직임 줄이기는 역삼역 대화를 두 사람의 고정 구도로 바꾼다.
+
+[얼굴과 표정](docs/EXPRESSION.md) · [보행과 회전](docs/LOCOMOTION.md) · [타이어와 디스크](docs/REFERENCES-KO.md) · [역사 출입구와 보행 공간](docs/METRO.md)
 
 ## 1.7.0　첫차의 두 잔
 

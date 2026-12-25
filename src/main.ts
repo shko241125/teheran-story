@@ -39,7 +39,8 @@ function recovery(message:string){
 async function start(){
  progress('도시와 차량을 준비하는 중',9)
  if(typeof WebAssembly==='undefined')throw Error('WebAssembly')
- const episode=new URLSearchParams(window.location.search).get('episode')==='morning'
+ const direct=new URLSearchParams(window.location.search).get('episode')
+ const episode=direct==='signal'?'signal':direct==='morning'
  const save=new Save(episode)
  const fonts=Promise.all([document.fonts?.load('800 18px THRKR'),document.fonts?.load('italic 800 55px Barlow')])
  const vehicles=loadFleet()
@@ -52,6 +53,9 @@ async function start(){
  const city=new City(data,traffic)
  const canvas=document.querySelector<HTMLCanvasElement>('#game')!
  const district=new District(canvas,city)
+ if(episode==='signal'&&state.dawn?.phase!=='signal'){
+  state.dawn=state.ticket=state.activity=undefined
+ }
  if(episode&&!state.dawn){
   state.mode='roam'
   state.stage=10
@@ -59,14 +63,17 @@ async function start(){
  const game=new Game(city,instance,state,new Footpath(new Uint8Array(walk)))
  const controls=new Controls(document.querySelector<HTMLElement>('#ui')!)
  game.record=s=>save.write(s)
- if(episode&&!game.dawn.active)game.dawn.start(game)
+ if(episode&&!game.dawn.active){
+  if(episode==='signal')game.dawn.beginSignal(game,true)
+  else game.dawn.start(game)
+ }
  district.detail(state.settings.quality)
  progress('건물과 도로를 배치하는 중',52)
  await nextTask()
  await Promise.all([district.build(ground,horizon,canopies,venues,decks),vehicles,fonts])
  if(game.dawn.active){
   progress('첫차와 아침 거리를 불러오는 중',77)
-  prepareInterior()
+  if(game.dawn.line)prepareInterior()
   await Promise.all([prepareDay(),district.lighting.sunrise(),cast217()])
  }
  progress('신호와 차량을 연결하는 중',83)
@@ -141,7 +148,7 @@ async function start(){
  if(import.meta.env.DEV)Object.assign(window,{qa:{game,district,car,city,render,spawn,controls,director,hud,menu,audio}})
  progress('출발 준비 완료',100)
  boot.hidden=true
- if(game.dawn.active)menu.show('story')
+ if(game.dawn.active&&!game.dawn.signal)menu.show('story')
  requestAnimationFrame(raf)
 }
 start().catch(e=>{

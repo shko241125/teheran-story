@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode=True
 from actor_geometry import *
+import actor_expression as expression
 from actor_motion import *
 import actor_portrait as portrait
 
@@ -28,7 +29,7 @@ def new_cast(name,partial):
     if name=='isol-day':
         from offshift import thumb_rig
         thumb_rig(table,True)
-    rig=build_rig(name,table)
+    rig=build_rig(name,expression.rig(table) if hero else table)
     if hero:
         from isol_workwear import textile_texture,textile_uv
         mats={'Weave':material('Isol_Weave',.81,color_tex=textile_texture(),repeat=True),'Tech':material('Isol_Tech',.42),
@@ -36,7 +37,7 @@ def new_cast(name,partial):
               'Hair':material('Isol_Hair',.47,color_tex=portrait.painted_fibres()),**portrait.portrait_materials("Isol")}
         hero_body=Mesh("Isol")
         meshes=[hero_body]
-        portrait.head(hero_body)
+        portrait.head(hero_body,expressive=True)
         hero_body.track('portrait')
         portrait.hair(hero_body);hero_body.track('hair')
         if not partial and name=='isol-day':

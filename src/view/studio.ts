@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {clamp,ease,lerp,PI,TAU} from '../math'
+import {rig} from './dialogue'
 import {CARS} from '../drive'
 import type {Game} from '../game'
 import {Recovery} from './recovery'
@@ -73,6 +74,9 @@ export class Studio {
  elevation=.27
  zoom=1
  focus=0
+ portrait=false
+ rim=false
+ mood=0
  doors=false
  cabin=false
  private readonly panels=new ExhibitPanels()
@@ -120,6 +124,8 @@ export class Studio {
   this.seated=false;this.steering=0;this.belt.visible=false
   this.scene.add(this.actor.root)
   this.actor.root.position.set(0,.012,0);this.actor.root.rotation.set(0,0,0)
+  this.portrait=this.rim=false;this.mood=0
+  rig(this.actor).reset()
   this.subject=index
   this.actor.root.visible=index===3
   this.cars.forEach((car,i)=>car.root.visible=i===index)
@@ -131,6 +137,19 @@ export class Studio {
   if(index<3)this.turn(this.cars[index],0)
  }
  animate(name:string){this.actor.play(name)}
+ face(){
+  this.portrait=!this.portrait
+  this.spin=false
+  this.actor.play('Idle',1,.12)
+  this.horizontal=this.portrait?-2.89:-2.94
+  this.elevation=this.portrait?.026:.1;this.zoom=this.portrait?5.82:1
+ }
+ wheel(){
+  this.rim=!this.rim
+  if(this.rim){
+   this.cabin=false;this.spin=false;this.zoom=1;this.elevation=.135;this.horizontal=.29
+  }else this.composition()
+ }
  control(area:HTMLElement){
   area.addEventListener('pointerdown',e=>{
    this.spin=false
@@ -146,6 +165,7 @@ export class Studio {
     this.adjustZoom(Math.hypot(a-x,b-y)/Math.max(12,Math.hypot(a-old[0],b-old[1])))
    }else{
     this.horizontal-=(x-old[0])*.008
+    if(this.rim)this.horizontal=clamp(this.horizontal,-.77,.99)
     this.elevation=clamp(this.elevation+(y-old[1])*.006,-(this.cabin?.85:.012),1.33)
    }
    this.points.set(e.pointerId,[x,y])
@@ -154,7 +174,7 @@ export class Studio {
   area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up);area.addEventListener('lostpointercapture',up)
   area.addEventListener('wheel',e=>{e.preventDefault();this.adjustZoom(Math.exp(-e.deltaY*.0014))},{passive:false})
  }
- adjustZoom(factor:number){this.zoom=clamp(this.zoom*factor,.73,this.subject===3?4.6:2.33)}
+ adjustZoom(factor:number){this.zoom=clamp(this.zoom*factor,.73,this.subject===3?6.24:2.33)}
  private turn(car:CarView,v:number){
   car.angle=v*.916
   car.steering.quaternion.setFromAxisAngle(this.wheelAxis,car.angle)
@@ -178,6 +198,7 @@ export class Studio {
   this.steering=dir===this.steering?0:dir
  }
  private composition(){
+  this.rim=false
   this.zoom=1;this.spin=false
   this.horizontal=this.cabin?this.seated?1.355:-.31:this.seated?-1.167:-2.43
   this.elevation=this.cabin?this.seated?.218:.39:this.seated?.155:.27
@@ -190,11 +211,27 @@ export class Studio {
  frame(dt:number){
   const {subject:i,camera,scene}=this
   const driver=i===3,car=this.cars[i],aspect=innerWidth/innerHeight
-  if(this.spin)this.horizontal+=dt*.238
-  studioProjection(camera,aspect,this)
-  if(driver)this.actor.mixer.update(dt)
-  else{
-   this.clock+=dt
+  this.clock+=dt
+  if(this.spin&&!this.rim)this.horizontal+=dt*.238
+  if(this.rim){
+   const wheel=car.wheels[0].position
+   const a=this.spin?.72*Math.sin(.66*this.clock):this.horizontal
+   const b=clamp(this.elevation,.01,.53)
+   const length=1.17*Math.max(1,.95/aspect)/clamp(this.zoom,.73,1.55)
+   camera.aspect=aspect;camera.fov=47
+   camera.position.set(wheel.x-length*Math.cos(a),wheel.y+length*Math.sin(b),wheel.z-length*Math.sin(a))
+   camera.lookAt(wheel.x-.104,wheel.y,wheel.z);camera.updateProjectionMatrix()
+  }else studioProjection(camera,aspect,this)
+  if(driver){
+   this.actor.mixer.update(dt)
+   const m=this.portrait?this.mood:-1
+   const t=this.clock,quiet=this.game.state.settings.reduced
+   rig(this.actor).update(dt,{
+    smile:m===0?.97:m===2?.41:0,brow:m===1?-.88:m===2?.6:.18,
+    squint:m===1?.42:.04,speech:m===2&&!quiet?.92:0,
+    lookX:m<0?0:Math.sin(this.horizontal)*.47,lookY:!quiet&&m>=0?.1*Math.sin(t*2.3):0
+   },t)
+  }else{
    if(this.seated){
     this.grip.restore()
     this.actor.mixer.update(dt)
@@ -209,6 +246,7 @@ export class Studio {
    if(car.door)car.door.rotation.y=-1.082*this.open
    if(car.rightDoor)car.rightDoor.rotation.y=1.082*this.open
   }
+  scene.environmentIntensity=this.portrait?.36:.69
   this.view.renderer.render(scene,camera)
  }
 }

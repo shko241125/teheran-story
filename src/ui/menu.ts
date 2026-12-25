@@ -12,6 +12,7 @@ import {Chart} from './chart'
 import {svg,lengthLabel} from './paint'
 import {Viewfinder} from './viewfinder'
 import {prepareInterior} from '../view/passenger'
+import {saveInvitation} from './invitation'
 import {Studio} from '../view/studio'
 import {tabs,action,iconBtn,mapPanel,summary,jobs,line,garage,collection,settings,guide,finale,inspect,gallery,type Page} from './panels'
 
@@ -82,6 +83,10 @@ export class Menu {
   }
   if(this.screening){
    if(key==='pause'||key==='use')this.act('skip')
+   return
+  }
+  if(!this.open&&key==='camera'&&this.g.dawn.signal?.stage==='done'){
+   saveInvitation(this.hud.director)
    return
   }
   if(this.open&&this.page==='inspect'&&this.stage<3&&!this.galleryOpen){
@@ -220,6 +225,7 @@ export class Menu {
    case 'after':if(g.training)g.mode(false);else g.page='';break
    case 'drill':g.sideJob('drill',index);break
    case 'morning':if(!g.dawn.start(g))return;break
+   case 'signal':if(!g.dawn.signal&&!g.dawn.beginSignal(g))return;break
    case 'ride':if(!g.takeBus(index))return;break
    case 'resume':break
    case 'roam':case 'clear':g.mode(false);break
@@ -246,11 +252,24 @@ export class Menu {
   }
   const tools=this.root.querySelector<HTMLElement>('.seat-controls>div')
   const pilot=()=>{
+   toggle('wheel',view.rim,view.rim?'외관 보기':'휠 보기')
    toggle('seat',view.seated,view.seated?'이솔 하차':'이솔 탑승')
    if(tools)tools.hidden=!view.seated
    for(let i=0;i<3;i++)toggle('turn-'+i,view.steering===i-1)
    toggle('cabin',view.cabin,view.cabin?'외관 보기':view.seated?'조수석 보기':'실내 보기')
    toggle('spin',view.spin)
+  }
+  if(op==='wheel'){view.wheel();pilot()}
+  if(op==='face'){
+   view.face()
+   toggle('face',view.portrait,view.portrait?'전신 보기':'표정 보기')
+   if(tools)tools.hidden=!view.portrait
+   for(let j=0;j<4;j++)toggle('pose-'+j,j===0)
+   toggle('spin',view.spin)
+  }
+  if(op==='mood'){
+   view.mood=index
+   for(let j=0;j<3;j++)toggle('mood-'+j,j===index)
   }
   if(op==='seat'&&tools){view.passenger();pilot()}
   if(op==='turn'&&tools){view.aim(index-1);pilot()}
@@ -259,6 +278,7 @@ export class Menu {
   if(op==='in'||op==='out')view.adjustZoom(op==='in'?1.24:.81)
   if(op==='spin'){view.spin=!view.spin;toggle(op,view.spin)}
   if(op==='pose'){
+   if(view.portrait){view.face();toggle('face',false,'표정 보기');if(tools)tools.hidden=true}
    const list=['Idle','Walk','Run','Repair']
    view.animate(list[index]);list.forEach((_,i)=>toggle('pose-'+i,index===i))
   }

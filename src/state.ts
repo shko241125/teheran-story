@@ -11,7 +11,7 @@ export type {RouteChoice} from './reply'
 export type Settings={ghost:boolean;signals:boolean;crewVan:boolean;quality:number;sound:boolean;music:boolean;steer:number;assist:boolean;reduced:boolean;view:number;volume:number;paints:number[]}
 export type Progress={
  version:number;mode:GameMode;stage:number;choice:RouteChoice;kind:number;
- ticket?:Ticket;stamps:number[];dawn?:MorningSave;firstOrder?:number;bestTakes?:number;postcards?:number[]
+ ticket?:Ticket;stamps:number[];dawn?:MorningSave;firstOrder?:number;bestTakes?:number;postcards?:number[];promises?:number[]
  convoy?:ConvoySave;rejoin?:{index:number;lane:number};car?:Pose;walk?:Pose;spares?:(Pose&{kind:number})[];corner?:number
  photos:(FramePose|null)[];pace?:PaceRecord;activity?:'park'|'chips'|'sprint'|'drill'|'survey';bay?:number;destination?:Point
  received:Dispatch[];badges:string[];collected:number[];best:number;bestRun:number;challengeBest:number;
@@ -34,6 +34,8 @@ export const awards:Record<string,[string,string]>={
  corner:['골목 설계자','서로 다른 두 모퉁이에서 시야를 끊으세요.'],
  sample:['같은 주파수','역삼역 건널목에서 민서의 녹음을 받으세요.'],
  backup:['예비 전원','센터필드의 대체 전원을 켜세요.'],
+ promise:['우리만의 신호','민서의 소리 암호 세 줄을 풀고 내일의 약속을 정하세요.'],
+ perfectEar:['한 번에 들었어요','다시 듣거나 틀리지 않고 민서의 암호를 모두 맞히세요.'],
  morning:['첫차의 두 잔','다음 날 아침, 민서와 12초짜리 소리 엽서를 완성하세요.'],
  clearTape:['잡음 없는 아침','첫차에서 세 소리를 모두 선명하게 녹음하세요.'],
  barista:['한 방울도','커피 안정도를 94% 이상 유지하고 엽서를 완성하세요.'],
@@ -95,6 +97,7 @@ export function copyState(input:unknown):Progress{
  if(s.activity==='park'||s.activity==='sprint'||s.activity==='chips'||s.activity==='drill'||s.activity==='survey')p.activity=s.activity
  if((p.mode==='roam'||p.stage===10)&&!p.activity)p.ticket=readTicket(s.ticket)
  if(p.mode==='roam'&&!p.activity&&(p.badges.includes('clear')||p.stage===10))p.dawn=readMorning(s.dawn,p.ticket)
+ if(p.badges.includes('promise'))p.promises=list(s.promises,2)
  if(p.badges.includes('morning')){
   p.bestTakes=integer(s.bestTakes,3);p.firstOrder=integer(s.firstOrder,5)
   p.postcards=list(s.postcards,5)
@@ -121,9 +124,9 @@ export function copyState(input:unknown):Progress{
  return p
 }
 export class Save {
- constructor(readonly episode=false){}
- private get local(){return this.episode?'first-morning':'local'}
- private get key(){return this.episode?KEY+':first-morning':KEY}
+ constructor(readonly episode:boolean|'signal'=false){}
+ private get local(){return this.episode==='signal'?'sound-signal':this.episode?'first-morning':'local'}
+ private get key(){return this.episode?KEY+':'+this.local:KEY}
  db:IDBDatabase|null=null
  available=true
  private serial=0

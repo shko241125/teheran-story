@@ -4,7 +4,7 @@ import * as T from 'three'
 import {readRig} from '../tools/read-rig'
 import {ActorView} from '../src/view/assets'
 import {Locomotion,StepCycle,type StreetFrame} from '../src/view/locomotion'
-import {wrap} from '../src/math'
+import {ease,rng,wrap} from '../src/math'
 
 const frame=():StreetFrame=>({person:{x:0,z:0,yaw:0},time:0,camPitch:0,camYaw:0,footSpeed:0})
 async function hero(){
@@ -207,4 +207,162 @@ test('a blink uses the authored eyelid travel, independent of sprint cadence',as
   motion.release()
  }
  assert.deepEqual(counts,[3,3,3])
+})
+
+test('actual controls transfer the supporting foot at starts, reversals, side steps and stationary turns',async()=>{
+ const {freshGame}=await import('../tools/driver')
+ const {neutral}=await import('../src/controls')
+ const actor=await hero()
+ const shoes=['FootR','FootL'].map(name=>actor.skin.getObjectByName(name)!)
+ const durations:number[]=[]
+ for(const mode of ['walk','run','pivot','analog','repeat']){
+  const g=await freshGame({stage:10}),motion=new Locomotion()
+  g.mode(false);g.walking=true;g.footSpeed=0
+  Object.assign(g.person,{x:-617,z:-29.5,yaw:0});g.camYaw=0
+  const drift:number[]=[],lift=[0,0]
+  let last:T.Vector3[]=[],air=0,travel=0,minGap=Infinity
+  for(let i=0;i<265;i++){
+   const f=neutral()
+   if(mode==='pivot'){
+    if(i===35){
+     g.marker={x:-617,z:18,name:'회전 기준점'}
+     f.tap.add('camera')
+    }
+   }else if(mode==='repeat'){
+    if(i>=30&&i<179)f.throttle=i%12<6?1:-1
+   }else{
+    if(i>=30&&i<85)f.throttle=1
+    if(i>=85&&i<130)f.throttle=-1
+    if(i>=130&&i<155)f.turn=1
+    if(i>=200&&i<238)f.turn=-1
+    if(mode==='analog'){f.touch=true;f.throttle*=.32;f.turn*=.32}
+    f.sprint=mode==='run'
+   }
+   const {x,z}=g.person
+   g.tick(f)
+   travel+=Math.hypot(g.person.x-x,g.person.z-z)
+   actor.skin.position.set(g.person.x,g.city.surface(g.person.x,g.person.z)+.014,g.person.z)
+   actor.skin.rotation.y=g.person.yaw
+   const start=performance.now()
+   motion.restore();motion.prepare(actor,g);actor.mixer.update(1/60);motion.apply(g.city)
+   if(i>29)durations.push((performance.now()-start)*1000)
+   assert.equal(actor.skin.position.x,g.person.x)
+   assert.equal(actor.skin.position.z,g.person.z)
+   const points=shoes.map((foot,j)=>{
+    const p=foot.getWorldPosition(new T.Vector3())
+    p.y-=g.city.surface(p.x,p.z)+.105
+    assert(p.y>-.005&&p.y<.57)
+    if(i>30&&p.y<.013&&last[j].y<.013){
+     drift.push(Math.hypot(p.x-last[j].x,p.z-last[j].z)*1000)
+    }
+    lift[j]=Math.max(lift[j],p.y)
+    return p
+   })
+   minGap=Math.min(minGap,points[0].distanceTo(points[1]))
+   if(points.every(p=>p.y>.031))air++
+   last=points
+  }
+  motion.release()
+  const max=Math.max(...drift),mean=drift.reduce((a,b)=>a+b,0)/drift.length
+  if(process.env.MOTION_STATS)console.info({mode,samples:drift.length,travel,mean,max,lift,minGap,air})
+  assert(minGap>.095&&drift.length>95,'articulated boots stay separated')
+  if(mode==='pivot'){
+   assert.equal(travel,0)
+   assert(Math.abs(wrap(g.person.yaw-Math.PI))<.01)
+   assert(lift.every(h=>h>.055&&h<.075))
+   assert(max<8&&mean<.1&&air===0)
+  }else{
+   assert(travel>1.5)
+   assert(max<98&&mean<(mode==='repeat'?6:3))
+   if(mode==='walk'||mode==='analog')assert.equal(air,0)
+  }
+ }
+ if(process.env.MOTION_STATS){
+  durations.sort((a,b)=>a-b)
+  console.info({samples:durations.length,mixerAndMotionUs:{median:durations[durations.length>>1],p95:durations[Math.floor(durations.length*.95)]}})
+ }
+})
+
+test('pausing or skipping the procedural pass leaves no stale foot pin or pelvis twist',async()=>{
+ const actor=await hero(),g=frame(),motion=new Locomotion()
+ const sky={height:()=>0,surface:()=>0}
+ const hips=actor.skin.getObjectByName('Hips')!
+ const feet=['FootL','FootR'].map(name=>actor.skin.getObjectByName(name)!)
+ actor.skin.position.y=.014
+ for(let i=0;i<44;i++){
+  motion.restore()
+  g.time=i/60
+  g.person.yaw=i<11?i*.136:1.36
+  actor.skin.rotation.y=g.person.yaw
+  if(i>12&&i<36)g.person.z-=.058
+  actor.skin.position.z=g.person.z
+  motion.prepare(actor,g);actor.mixer.update(1/60)
+  const saved=hips.position.clone(),rotation=hips.quaternion.clone()
+  if(i>10&&i<36)continue
+  motion.apply(sky)
+  const first=feet.map(f=>f.getWorldPosition(new T.Vector3()))
+  motion.restore()
+  assert(hips.position.equals(saved)&&hips.quaternion.equals(rotation))
+  motion.prepare(actor,g);actor.mixer.update(0);motion.apply(sky)
+  for(let j=0;j<2;j++)assert(first[j].distanceTo(feet[j].getWorldPosition(new T.Vector3()))<1e-5)
+ }
+ motion.release()
+})
+
+test('a 90-degree turn uses alternating steps at 15, 30 and 60 Hz',async()=>{
+ const actor=await hero(),ground={height:()=>0,surface:()=>0}
+ const feet=['FootR','FootL'].map(name=>actor.skin.getObjectByName(name)!)
+ actor.skin.position.y=.014
+ for(const hz of [15,30,60])for(const sign of [-1,1]){
+  const g=frame(),motion=new Locomotion()
+  const steps:number[]=[]
+  let last=-1
+  for(let i=0;i<=hz;i++){
+   g.time=i/hz
+   g.person.yaw=g.camYaw=sign*Math.PI*.5*(1-Math.exp(-6.8*g.time))
+   actor.skin.rotation.y=g.person.yaw
+   motion.restore();motion.prepare(actor,g);actor.mixer.update(1/hz);motion.apply(ground)
+   const heights=feet.map(f=>f.getWorldPosition(new T.Vector3()).y)
+   assert(Math.min(...heights)<.11)
+   const raised=heights.findIndex(h=>h>.12)
+   if(raised!==-1&&raised!==last)steps.push(raised)
+   last=raised
+  }
+  assert(steps.length===2||steps.length===3)
+  assert.notEqual(steps[0],steps[1])
+  motion.release()
+ }
+})
+
+test('minute-long change-of-direction stress keeps both boots apart on a transverse grade',async()=>{
+ const actor=await hero()
+ const slope=(x:number,z:number)=>.033*x+.058*z
+ const grade={height:slope,surface:slope}
+ const feet=['FootR','FootL'].map(name=>actor.skin.getObjectByName(name)!)
+ const joints=['Hips','ThighR','CalfR','FootR','ThighL','CalfL','FootL','Waist','Chest','Head']
+  .map(name=>actor.skin.getObjectByName(name)!)
+ const right=new T.Vector3(),left=new T.Vector3()
+ for(const hz of [15,30,60]){
+  const g=frame(),rand=rng(61729),motion=new Locomotion()
+  let aim=0,pace=0,minGap=1
+  for(let i=0;i<3600;i++){
+   if(i%8===0){
+    aim=(rand()-.5)*Math.PI*2
+    pace=rand()<.3?0:rand()<.45?5.5:rand()*1.94
+   }
+   g.time=i/60
+   g.footSpeed+=(pace-g.footSpeed)*ease(14,1/60)
+   const p=g.person
+   if(pace>.1)p.yaw+=wrap(aim-p.yaw)*ease(19,1/60)
+   p.x-=g.footSpeed*Math.sin(p.yaw)/60;p.z-=g.footSpeed*Math.cos(p.yaw)/60
+   if(i%(60/hz)!==0)continue
+   actor.skin.position.set(p.x,slope(p.x,p.z)+.014,p.z);actor.skin.rotation.y=p.yaw
+   motion.restore();motion.prepare(actor,g);actor.mixer.update(1/hz);motion.apply(grade)
+   for(const joint of joints)assert(Math.abs(joint.quaternion.length()-1)<1e-6)
+   minGap=Math.min(minGap,feet[0].getWorldPosition(right).distanceTo(feet[1].getWorldPosition(left)))
+  }
+  if(process.env.MOTION_STATS)console.info({hz,minGap})
+  assert(minGap>.095)
+  motion.release()
+ }
 })

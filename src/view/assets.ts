@@ -4,6 +4,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {CARS,colors,type Drive} from '../drive'
 import {autoFinish} from './autofinish'
+import {fitWheels} from './fastwheel'
 import type {City} from '../city'
 import {clamp,type Pose} from '../math'
 const columnAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
@@ -106,6 +107,7 @@ export class CarView {
    wheel.rotation.order='YXZ'
    this.wheels.push(wheel);this.wheelH.push(wheel.position.y)
   }
+  fitWheels(this.wheels,kind)
  }
  color(index:number){
   if(this.paintIndex===index)return

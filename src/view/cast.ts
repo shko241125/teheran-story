@@ -10,6 +10,7 @@ import {Ghost} from './ghost'
 import {carShade} from './occlusion'
 import {BusView} from './bus'
 import {CoachView,prepareInterior,interiorReady} from './passenger'
+import {conversation} from './dialogue'
 import {FirstLight,prepareDay,sunriseReady} from './dawn'
 import {Locomotion} from './locomotion'
 import {DriverGrip} from './grip'
@@ -214,6 +215,7 @@ export class Cast {
    p.setDriver(hero);this.seat=k
   }
   p.mixer.update(dt)
+  if(p.root.visible)conversation(g,p,dt,false)
   if(street&&!g.state.settings.reduced)this.motion.apply(g.city)
   this.belt.buckle(hero.root,k,!g.walking&&!g.move)
   if(!g.walking&&!g.move)this.grip.pose(hero)
@@ -239,6 +241,7 @@ export class Cast {
   root.rotation.y=lerp(root.rotation.y,Math.PI+offset,ease(4.2,dt))
   actor.play(reply&&g.responding>1.88?'Answer':'Idle',1,.21)
   actor.mixer.update(dt)
+  conversation(g,actor,dt,true)
  }
  private parked(){
   const g=this.game

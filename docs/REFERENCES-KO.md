@@ -32,6 +32,18 @@
 
 추가로 1,120 × 632 화면에서 운전자를 태우고 차종마다 도장 일곱 가지를 바꾸면서 문을 열고 닫았다. 21가지 조합에서 GL 오류가 없었고, 기본 도장을 다시 선택했을 때 세 차량 모두 원래 색상값으로 돌아왔다.
 
+## 1.8의 타이어와 제동 장치
+
+[미쉐린의 옆면 표기 안내](https://www.michelin.co.uk/auto/advice/tyre-basics/tyre-markings-explained)에서 단면 너비·편평비·구조·휠 지름의 배열을 확인했다. 온새 EV에는 `215/45 R18`, 선율 GT에는 `255/35 R20`, 이음 V에는 `245/50 R19`를 새겼다. 모형의 비례에 맞춘 장식용 표기다. 물리 계산에는 [기존 차종 설정](../src/drive.ts)의 반지름을 사용한다.
+
+- [콘티넨탈의 트레드 단면과 사진](https://www.continental-tires.com/about-us/stories/tire-treads/)을 보고 네 줄의 배수 홈과 가장자리 블록, 좁은 절개선을 구분했다. [Adobe의 도심형 타이어 렌더링](https://www.adobe.com/products/substance3d/magazine/the-rubber-hits-the-road-on-substance-3d-assets.html)과 [휠 및 디스크 재질 예시](https://www.adobe.com/products/substance3d/magazine/automotive-materials-exterior-2.html)는 관찰용으로만 사용했다.
+- [브렘보의 타공·슬롯 디스크 비교](https://www.brembo.com/en/news-archive/5-differences-perforated-and-slotted-discs-brembo-brakes)와 [Wheel Pros의 알루미늄 휠 제작 설명](https://helpcenter.wheelpros.com/hc/en-us/articles/43565405632909-How-are-wheels-made)을 참고했다. 기존 22개 타공 사이를 비켜 가는 11개 슬롯, 금속 가공 결, 림 끝의 가는 홈을 빛의 세기로 표현했다. 캘리퍼는 조향을 따라가며 휠 회전과 분리돼 있다.
+- [차량 전용 재질](../src/view/fastwheel.ts)이 기존 글꼴과 직접 그린 선을 2,048 × 256 한 채널 텍스처에 담는다. 고무 표면과 금속은 기존 메시를 사용하고 3~11m 구간에서 세부 무늬를 서서히 줄인다. [Three.js의 텍스처 필터](https://threejs.org/docs/pages/Texture.html)와 [GPU Gems의 밉맵 설명](https://developer.nvidia.com/gpugems/gpugems2/part-iii-high-quality-rendering/chapter-28-mipmap-level-measurement)을 참고해 축소 단계와 비스듬한 시점에 쓰는 필터를 적용했다. 세 차량이 공유하는 텍스처의 이론상 크기는 밉맵 포함 약 683KiB다.
+
+[회귀 검사](../tests/fastwheel.test.ts)는 배포 모형의 바퀴 12개에서 타이어의 폭, 반지름, 디스크와 림이 재질 적용 범위에 드는지 검사한다. 차체와 휠의 금속 재질이 분리되는지, 도심 조명이 한 번만 적용되는지도 확인한다.
+
+ANGLE SwiftShader에서 1,080 × 648로 차종마다 차고 전경과 검사용 근접 카메라 세 방향을 변경 전후 비교했다. 12개 시점 모두 그리기 호출 수와 삼각형 수가 같았고 텍스처는 한 장 늘었다. 선율 GT 앞바퀴 측면은 76회, 177,816개다. 656 × 392 차고 장면에서 준비 프레임 네 장을 제외하고 같은 장면에 기존 재질과 변경한 재질을 번갈아 적용했다. 렌더링 시작부터 한 픽셀을 읽을 때까지 각 8회 측정한 중앙값은 521ms와 571ms였다. 다른 작업과 CPU를 공유하는 소프트웨어 렌더러라서 실기기에서의 지연이나 GPU 비용은 별도 측정이 필요하다.
+
 ## 건물의 외곽과 입면
 
 다음은 실제 장소와 비교해 볼 제작 순서다. 명칭은 지점 식별에만 쓰고 건물에 붙일 간판과 그래픽은 직접 제작한다.
@@ -50,7 +62,7 @@
 
 [역삼역 8번 출입구 사진](https://commons.wikimedia.org/wiki/File:Seoul-metro-221-Yeoksam-station-entrance-8-20181121-150716.jpg)에서 본 원형 노선 번호와 출구 번호, 계단 손잡이를 참고했다. 사진은 LERK가 2018년 11월 21일 촬영한 Wikimedia Commons의 `Seoul-metro-221-Yeoksam-station-entrance-8-20181121-150716.jpg`이며 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)으로 공개돼 있다. [편의시설 세부기준 제8항](https://law.go.kr/flDownload.do?bylClsCd=110201&flSeq=117790707#page=6)의 양쪽 손잡이와 수평 구간을 참고해 [게임 출입구](../src/view/street.ts)에 금속 난간과 노란 끝 표시를 넣었다. 출구 기둥의 네 면은 게임에서 만든 역 표지의 숫자 영역을 함께 쓴다. 실제 지하로 내려가는 공간은 없으며 계단의 깊이는 디딤판 간격과 명암으로 표현했다.
 
-ANGLE SwiftShader에서 선릉역 9번 출구 세 시점과 삼성역 7번·역삼역 8번·선릉역 4번 출구를 같은 카메라 위치로 전후 비교했다. 1,120 × 632 화면 열두 장에서 GL 오류가 없었다. 여섯 시점 모두 그리기 호출 수가 같았고 프레임당 삼각형 수는 0.30~0.77% 늘었다. 역삼역 8번 앞 신호등이 역명판을 일부 가리고 선릉역 4번 모형의 일부가 인접 벽과 겹친다. 출입구와 시설물의 원래 배치 및 충돌 경계는 이번에 변경하지 않았다.
+ANGLE SwiftShader에서 선릉역 9번 출구 세 시점과 삼성역 7번·역삼역 8번·선릉역 4번 출구를 같은 카메라 위치로 전후 비교했다. 1,120 × 632 화면 열두 장에서 GL 오류가 없었다. 여섯 시점 모두 그리기 호출 수가 같았고 프레임당 삼각형 수는 0.30~0.77% 늘었다. 이 과정에서 발견한 역삼역 8번 앞 신호등 가림과 선릉역 4번 출구의 벽면 겹침은 [1.8 출입구 보정](METRO.md)에서 해결했다.
 
 ### 장소별 사진 대조
 

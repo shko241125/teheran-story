@@ -1,11 +1,11 @@
 import {clamp} from './math'
-export type Tap='use'|'enter'|'reset'|'camera'|'route'|'leftLamp'|'rightLamp'|'hazard'|'horn'|'map'|'pause'|'mute'|'look'|'mode'
+export type Tap='use'|'enter'|'reset'|'camera'|'route'|'leftLamp'|'rightLamp'|'hazard'|'horn'|'map'|'pause'|'mute'|'look'|'mode'|'wing'|'shop'|'bell'
 export interface Frame {
  throttle:number;turn:number;brake:number;hand:boolean;sprint:boolean;touch:boolean
  lookX:number;lookY:number;back:boolean;tap:Set<Tap>
 }
 export const neutral=():Frame=>({throttle:0,turn:0,brake:0,hand:false,sprint:false,touch:false,lookX:0,lookY:0,back:false,tap:new Set()})
-const keys:Record<string,Tap>={KeyE:'use',KeyF:'enter',KeyR:'reset',KeyC:'camera',KeyQ:'route',KeyH:'horn',Comma:'leftLamp',Period:'rightLamp',Slash:'hazard',KeyM:'map',KeyP:'pause',Escape:'pause',KeyV:'mute',KeyG:'mode'}
+const keys:Record<string,Tap>={Digit1:'wing',Digit2:'shop',Digit3:'bell',Numpad1:'wing',Numpad2:'shop',Numpad3:'bell',KeyE:'use',KeyF:'enter',KeyR:'reset',KeyC:'camera',KeyQ:'route',KeyH:'horn',Comma:'leftLamp',Period:'rightLamp',Slash:'hazard',KeyM:'map',KeyP:'pause',Escape:'pause',KeyV:'mute',KeyG:'mode'}
 const held=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD','Space','ShiftLeft','ShiftRight','KeyB','KeyX','KeyJ','KeyL'])
 export type TouchKey=Tap|'gas'|'slow'|'drift'|'stick'|'sprint'|'orbit'|'brake'|'back'
 type Contact={key:TouchKey;ox:number;oy:number;x:number;y:number}

@@ -1,3 +1,4 @@
+import {signalPanel} from './signal'
 import {letters,takes,recordRadius,crisp} from '../daybreak'
 import {dist,clamp} from '../math'
 import type {TouchKey} from '../controls'
@@ -16,6 +17,7 @@ function wave(c:Ctx,i:number,x:number,y:number,w:number,h:number,u=1){
  }
 }
 export function recorder(c:Ctx,g:Game,b:Box,hit:Hit){
+ if(g.dawn.signal)return signalPanel(c,g,b,hit)
  const d=g.dawn,r=g.ride,m=b.small,{top:y,base,left,right,touch}=b
  const x=left+(d.walking&&m&&!b.portrait?117:0),cx=(right+left)/2,w=right-left
  const pad=m?12:18,h=m?46:53,tiny=m&&!b.portrait
@@ -134,7 +136,11 @@ export function recorder(c:Ctx,g:Game,b:Box,hit:Hit){
    const n=post?3:2,width=(a+9)/n
    action(z+(width-9)/2,yy,width-9,'route','순서 변경','Q')
    action(z+width+(width-9)/2,yy,width-9,'use',post?'다시 듣기':'함께 듣기','E',amber)
-   if(post)action(z+2*width+(width-9)/2,yy,width-9,'enter','낮으로','F',mint)
+   if(post){
+    action(z+2*width+(width-9)/2,yy,width-9,'enter','낮으로','F',mint)
+    const bw=Math.min(a,258),by=tiny?y+heading+31:y+heading+35
+    action(x+bw/2,by,bw,'camera','민서의 소리 암호','C',mint)
+   }
   }
  }else if(d.captionTime>0)line(d.caption,base-25)
  c.restore()

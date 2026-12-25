@@ -2,6 +2,7 @@
 share one anatomical chart in millimetres. No image or model inputs are used.
 """
 from actor_geometry import *
+import actor_expression as expression
 import numpy as np
 import struct,zlib
 
@@ -282,7 +283,7 @@ def face(x,z):
 def skin_uv(x,z):
     return (x/200+.5,(z-1475+60)/300)
 
-def head(mesh,field=True,round_lid=False):
+def head(mesh,field=True,round_lid=False,expressive=False):
     zs=[1486,1489,1493,1498,1504,1510,1515,1518,1520,1522,1524,1526,1527,1528,1529,1530,1532,1534,1536,1539,
         1543,1546,1548,1550,1551.5,1553,1555,1558,1561,1565,1570,1575,1578,1581,1584,1587,1590,1593,
         1596,1600,1605,1610,1618,1627,1637,1649,1661,1673,1686,1694]
@@ -309,11 +310,13 @@ def head(mesh,field=True,round_lid=False):
                 zz+=(mouth_seam(x)-1528)*smooth(25,20,abs(x))*smooth(9,2,abs(z-1528))
             y=face(x,zz) if cs>0 else (fr+bk)*.5+(fr-bk)*.5*cs
             col=shade('ffffff',.89+.11*smooth(-.5,.3,cs))
-            row.append(mesh.pt((x,y,zz),HN,col,skin_uv(x,zz)))
-        rings.append((degrees+[360],row+[row[0]]))
+            bone=expression.skin(x,z) if expressive and cs>0 else HN
+            row.append(mesh.pt((x,y,zz),bone,col,skin_uv(x,zz)))
+        upper=expression.split_mouth(mesh,row) if expressive and z==1528 else row
+        rings.append((degrees+[360],row+[row[0]],upper+[upper[0]]))
     mesh.poly(rings[0][1][:-1],'Portrait',False,False)
     mesh.poly(rings[-1][1][:-1],'Portrait',True,False)
-    for (a,low),(b,high) in zip(rings,rings[1:]):
+    for (a,_,low),(b,high,_) in zip(rings,rings[1:]):
         i=j=0
         while i<len(low)-1 or j<len(high)-1:
             ia=a[i+1] if i+1<len(a) else 361
@@ -333,7 +336,7 @@ def head(mesh,field=True,round_lid=False):
         mesh.tube(rim,2.9,HN,'dfa185',5,'Skin',guide=Y)
         mesh.ell((s*78,9,1567),(3.5,4.4,6.2),HN,SKIN,7,4,'Skin')
         if field:mesh.ell((s*78,6,1548),(2.7,2.6,3.2),HN,'d9b380',7,4,'Metal')
-        eye(mesh,s,round_lid)
+        eye(mesh,s,round_lid,expressive)
     if not field:return
     # Earpiece with a recessed indicator and loop.
     mesh.ell((-81,3,1569),(6,9,12),HN,'222c33',9,5,'Tech')
@@ -343,10 +346,12 @@ def head(mesh,field=True,round_lid=False):
                (-65,-15,1511),(-63,-20,1481),(-61,-16,1442),(-46,-19,1409)],2.0,
               lambda p,a,k:wmix('Neck','Head',smooth(1478,1535,p.z)),'24383a',6,'Tech',guide=Y)
 
-def eye(mesh,s,round_lid):
+def eye(mesh,s,round_lid,expressive):
     # The eye opens to a maximum of just under 9 mm at the centre to
     # match the Blink joint's full travel. The ends are anchored canthi.
     steps=21
+    def rim(i):
+        return wmix(HN,'FaceLids',smooth(1,.32,abs(2*i/steps-1))) if expressive else HN
     rows=[];under=[];upper=[];upper_line=[];under_line=[];flexes=[]
     for i in range(steps+1):
         t=2*i/steps-1
@@ -365,12 +370,20 @@ def eye(mesh,s,round_lid):
             shade_eye=1-.25*gauss(v,.99,.16)-.052*gauss(v,.02,.16)
             col=tint('ffffff','b15952',.82*gauss(t,-1,.175)+.58*gauss(t,1,.12))
             uv=skin_uv((x-s*PUPIL_X)*EYE_SCALE,EYE_CENTER+(z-PUPIL_Z)*EYE_SCALE)
-            row.append(mesh.pt((x,y,z),HN,shade(col,shade_eye),uv))
+            bone=HN
+            if expressive:
+                # Pin corners and the upper rim. A small translation moves
+                # the iris and falls off through the white of the eye.
+                gaze=smooth(13,6,abs(x-s*PUPIL_X))*smooth(0,.28,v)*smooth(1,.72,v)
+                bone=wmix(wmix(HN,rim(i),smooth(.55,0,v)),'FaceGaze',gaze)
+            row.append(mesh.pt((x,y,z),bone,shade(col,shade_eye),uv))
         rows.append(row)
         # The rounded lower lid merges into the malar surface. A pale
         # waterline separates its rim from the lash roots.
         by=face(x,bottom)+.52+3.68*weight
         def skin(z,y,c,bone=HN):
+            if expressive and z<bottom+.20:
+                bone=wmix(HN,rim(i),smooth(bottom-4.42,bottom-.55,z))
             return mesh.pt((x,y,z),bone,c,skin_uv(x,z))
         under_line.append((x,by+.18,bottom-.35))
         under.append([skin(bottom-4.42,face(x,bottom-4.42)-.23,'ffffff'),
@@ -399,7 +412,7 @@ def eye(mesh,s,round_lid):
     mesh.tube(upper_line,[.12+.54*sin(pi*i/steps)**.66+.16*i/steps for i in range(steps+1)],
               lambda p,a,j:flexes[j],'382327',5,'Skin',guide=Y)
     mesh.tube(under_line,[.075+.19*sin(pi*i/steps)+.05*i/steps for i in range(steps+1)],
-              HN,'a26359',4,'Skin',guide=Y)
+              lambda p,a,j:rim(j),'a26359',4,'Skin',guide=Y)
     rng=np.random.default_rng(257+s)
     # Tapered, slightly clustered lash fans curve forwards then upwards.
     # Each moves with its root, avoiding stretching during the blink.
@@ -414,7 +427,7 @@ def eye(mesh,s,round_lid):
             fibre(mesh,points,flexes[i],'352226',X,.25,.147,False)
         if i>=12:
             x,y,z=under_line[i]
-            mesh.tube([(x,y,z),(x+s*u*1.6,y+1.57,z-1.12)],[.13,.025],HN,'754943',3,'Skin',caps=False,guide=Z)
+            mesh.tube([(x,y,z),(x+s*u*1.6,y+1.57,z-1.12)],[.13,.025],rim(i),'754943',3,'Skin',caps=False,guide=Z)
     # Brow fibres grow upwards near the nose and sweep toward the temple.
     # The corresponding density field is part of the diffuse face texture.
     for i in range(66):
@@ -430,7 +443,8 @@ def eye(mesh,s,round_lid):
             z=1603.6+5.4*sin(pi*t*.9)-3.4*t*t+.57*s
             z+=start+phase*delta+.4*sin(phase*pi)
             row.append((s*x,face(x,z)+.28+.36*sin(pi*phase),z))
-        fibre(mesh,row,HN,shade('402d2b',rng.uniform(.63,1.31)),Z,.165,.236,s<0)
+        bone=expression.brow(row[1][0],row[1][2]) if expressive else HN
+        fibre(mesh,row,bone,shade('402d2b',rng.uniform(.63,1.31)),Z,.165,.236,s<0)
 
 def fibre(mesh,path,bone,colour,axis,width,end_width,flip):
     # Five vertices per curved fibre. Keep the width of a cluster at the

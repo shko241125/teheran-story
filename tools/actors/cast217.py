@@ -4,6 +4,7 @@ Minseo's folding cane uses the walking rig's heel-strike phase. The grip
 target determines the right elbow, wrist and tip. All dimensions in mm.
 """
 from actor_geometry import *
+import actor_expression as expression
 from actor_motion import pose,rot,side,rest_skeleton,build_rig,SIDES,TIMINGS
 from isol_workwear import stripe,soft_panel,arm_w,torso_w,textile_texture,textile_uv
 from isol_uniform import shoe_w
@@ -157,7 +158,7 @@ def features(mesh,woman):
     portrait.SKULL=[(z,rx*(1+(.086 if woman else .151)*gauss(z,1516,23)+(.06 if not woman else .022)*gauss(z,1583,51)),
             fr+(1.8 if woman else 4.05)*gauss(z,1513,15),bk-3.6*gauss(z,1603,40)) for z,rx,fr,bk in ref]
     portrait.sculpt=sculpt
-    portrait.head(mesh,field=False,round_lid=woman)
+    portrait.head(mesh,field=False,round_lid=woman,expressive=woman)
     portrait.sculpt=original;portrait.SKULL=ref
     if not woman:
         for s in SIDES:
@@ -265,7 +266,7 @@ def create(name,partial=False):
     if woman:
         from offshift import thumb_rig
         thumb_rig(table,False)
-    rig=build_rig(name,table)
+    rig=build_rig(name,expression.rig(table) if woman else table)
     mats={'Weave':material('217_Cloth',.77,color_tex=textile_texture(),repeat=True),
           'Tech':material('217_Equipment',.43),'Skin':material('217_Skin',.65),
           'Metal':material('217_Hardware',.27,.53),

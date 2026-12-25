@@ -120,7 +120,7 @@ export class District {
   this.sun.shadow.mapSize.setScalar([1024,1536,2048][this.quality])
   this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.resize()
  }
- draw(x:number,z:number,rear?:()=>void){
+ draw(x:number,z:number,rear?:()=>void,portrait?:()=>void){
   this.aerial.visible=this.camera.far>2000
   this.sky.position.copy(this.camera.position)
   this.localTiles.value.set(x,z,this.layers.scale)
@@ -133,6 +133,7 @@ export class District {
   t.set(snap(x+p.x*16),snap(this.city.height(x,z)),snap(z+p.z*16))
   this.sun.position.copy(t).addScaledVector(this.lighting.dawn.value?dawnSun:noonSun,200)
   rear?.()
-  this.renderer.render(this.scene,this.camera)
+  if(portrait)portrait()
+  else this.renderer.render(this.scene,this.camera)
  }
 }

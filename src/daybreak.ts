@@ -1,5 +1,6 @@
 /** A second morning on route 217. The passenger bus stays in the active
  * traffic stream. The recorder samples the relative window position. */
+import {readSignal,Signal,type SignalSave} from './signal'
 import type {Game} from './game'
 import type {Ticket,Ride} from './ride'
 import type {Frame} from './controls'
@@ -28,11 +29,11 @@ export const letters=[
 export const recordRadius=5.6
 export const centre=5.1
 export const crisp=1.03
-export const events=['','bus','buffer','coffee','collect','carry','serve','edit','play','post'] as const
+export const events=['','bus','buffer','coffee','collect','carry','serve','edit','play','post','signal'] as const
 type Phase=typeof events[number]
 export type MorningSave={
  phase:Phase;elapsed:number;clock:number;walkTime:number;cursor:number;scores:number[];take:number
- index:number;order:number;balance:number;manual:boolean
+ index:number;order:number;balance:number;manual:boolean;signal?:SignalSave
 }
 export const listen=(i:number)=>orderSets[i]||orderSets[0]
 export function readMorning(src:unknown,t?:Ticket):MorningSave|undefined{
@@ -42,17 +43,20 @@ export function readMorning(src:unknown,t?:Ticket):MorningSave|undefined{
  const valid=(n:number,max:number)=>Number.isFinite(n)&&n>=0&&n<=max
  if(!a.phase||!events.includes(a.phase)||!valid(a.elapsed,1e6)||!valid(a.clock,1e6)||!valid(a.walkTime,1e6)||!integer(a.order,0,5)||!integer(a.cursor,0,3)||!valid(a.balance,1))return
  if(!Array.isArray(a.scores)||a.scores.length!==3||!a.scores.every(v=>integer(v,0,3)))return
+ const signal=readSignal(a.signal)
+ if((a.phase==='signal')!==!!signal)return
  const bus=a.phase==='bus'
  if(bus?(!t||t.from!==4||t.here>7||t.request>=0&&t.request!==7):!!t)return
  if(!integer(a.take,0,3)||!integer(a.index,0,2)||!bus&&a.cursor!==3||a.take>0&&(!bus||a.elapsed>=4.017||a.cursor!==a.index))return
  const scores=Array.from(a.scores)
- if(!bus&&a.phase!=='buffer'&&!scores.every(Boolean))return
+ if(!bus&&a.phase!=='buffer'&&(!signal||signal.returnToCard)&&!scores.every(Boolean))return
  if(bus&&scores.some((v,i)=>i>=a.cursor&&v))return
  return {phase:a.phase,elapsed:a.elapsed,clock:a.clock,walkTime:a.walkTime,cursor:a.cursor,scores,take:a.take,index:a.index,
-  order:a.order,balance:a.balance,manual:a.manual===true}
+  order:a.order,balance:a.balance,manual:a.manual===true,...signal?{signal}:{}}
 }
 
 export class Dawn{
+ signal?:Signal
  phase:Phase=''
  elapsed=0
  clock=0
@@ -84,7 +88,7 @@ export class Dawn{
  get active(){return !!this.phase}
  get walking(){return this.phase==='coffee'||this.phase==='carry'}
  get carrying(){return this.phase==='carry'}
- get table(){return this.phase==='edit'||this.phase==='play'||this.phase==='post'}
+ get table(){return this.phase==='signal'||this.phase==='edit'||this.phase==='play'||this.phase==='post'}
  get handoff(){return this.phase==='serve'||this.table}
  get partner(){return this.carrying||this.handoff}
  get count(){return this.scores.filter(v=>v>0).length}
@@ -107,6 +111,7 @@ export class Dawn{
   return this.buffer?(this.elapsed%3.8)/3.8:this.position
  }
  get tape(){
+  if(this.signal)return this.signal.tape
   if(this.recording&&this.elapsed<4)return {id:this.cursor,time:this.elapsed,stage:'bus'}
   if(this.phase==='play'&&this.elapsed<12)return {id:this.at,time:this.elapsed%4,stage:'play'}
   if(this.buffer&&this.elapsed>=0)return {id:this.index,time:this.elapsed%3.8,stage:'buffer'}
@@ -116,6 +121,7 @@ export class Dawn{
   return this.phase==='coffee'?'주문대에서 두 잔 받기':this.carrying?'민서에게 커피 전하기':''
  }
  get face(){
+  if(this.signal)return '우리만의 신호'
   return this.phase==='coffee'?'따뜻한 두 잔':this.carrying?'커피가 식기 전에':'첫차의 두 잔'
  }
  get nudge(){
@@ -152,11 +158,11 @@ export class Dawn{
  snapshot():MorningSave|undefined{
   if(!this.active)return
   const {phase,elapsed,clock,walkTime,cursor,take,index,order,balance,manual}=this
-  return {phase,elapsed,clock,walkTime,cursor,take,index,order,balance,manual,scores:this.scores.slice()}
+  return {phase,elapsed,clock,walkTime,cursor,take,index,order,balance,manual,scores:this.scores.slice(),...this.signal?{signal:this.signal.snapshot()}:{}}
  }
  restore(g:Game,m:MorningSave){
   if((m.phase==='bus')!==g.ride.active)return
-  Object.assign(this,m,{scores:m.scores.slice()})
+  Object.assign(this,m,{scores:m.scores.slice(),signal:m.signal?Signal.restore(m.signal):undefined})
   g.marker=null;g.walking=true;g.driveStarted=true
   if(this.line){
    if(this.take&&g.ride.phase!=='travel')this.take=0
@@ -339,7 +345,45 @@ export class Dawn{
   g.state.bestTakes=Math.max(g.state.bestTakes||0,this.sharp)
   g.save()
  }
+ beginSignal(g:Game,standalone=false,seed=Math.floor(Math.random()*0x80000000)){
+  const back=this.phase==='post'||!!this.signal?.returnToCard
+  if(!standalone&&!back&&!g.state.badges.includes('morning'))return false
+  if(!back){
+   if(g.story||g.ride.active||g.challenge||this.active)g.mode(false)
+   this.clear()
+   g.walking=g.driveStarted=true;g.marker=null;g.page='';g.move=null
+   this.cursor=3
+  }
+  this.captionTime=0
+  this.change('signal')
+  this.pose(g)
+  this.signal=new Signal(seed,back)
+  g.route=[];g.save()
+  return true
+ }
+ private playSignal(g:Game,f:Frame,dt:number){
+  const challenge=this.signal!
+  const event=challenge.tick(f,dt)
+  if(!event)return
+  if(event==='won'){
+   const library=g.state.promises??=[]
+   if(!library.includes(challenge.choice))library.push(challenge.choice)
+   g.award('promise')
+   if(!challenge.wrong&&!challenge.extra)g.award('perfectEar')
+  }
+  if(event==='restart'){
+   this.beginSignal(g,true)
+   return
+  }
+  if(event==='exit'){
+   if(!challenge.returnToCard){g.mode(false);return}
+   this.signal=undefined
+   this.change('post')
+  }
+  g.save()
+ }
  private choose(g:Game,f:Frame){
+  if(this.phase==='post'&&f.tap.has('camera')){this.beginSignal(g);return}
   const perform=f.tap.has('use')
   if(this.phase==='play'){
    if(this.elapsed>=12)this.finish(g)
@@ -371,7 +415,8 @@ export class Dawn{
  step(g:Game,f:Frame,dt:number){
   this.tickTime(dt)
   if(this.walking||this.phase==='collect'||this.phase==='serve')this.walkTime+=dt
-  if(this.buffer)this.recover(g,f)
+  if(this.signal)this.playSignal(g,f,dt)
+  else if(this.buffer)this.recover(g,f)
   else if(this.walking){
    if(f.tap.has('route')){
     this.auto=!this.auto

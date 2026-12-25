@@ -1,5 +1,6 @@
 import {type XZ,type Point, Spatial,clamp,extent,len,lerp,inside,segment,yawOf} from './math'
 import {kit,center,yeoksam,inBay,mastOffset,repeaterSites} from './content'
+import {metroLayout,stairLength} from './metro'
 export interface Building {
  id:string;name?:string;k?:string;h:number;l:number;m:string;xy:XZ[]
 }
@@ -62,6 +63,8 @@ export class City {
  readonly nz:number
  readonly avenue:XZ[]
  constructor(readonly data:WorldData,readonly traffic:Cits){
+  data=metroLayout(data)
+  this.data=data
   const t=data.terrain
   this.nx=t.height[0].length;this.nz=t.height.length;this.terrain=new Float32Array(t.height.flat())
   this.avenue=data.roads[0].xy
@@ -77,7 +80,7 @@ export class City {
    const [x,z]=polygonCenter(b.xy)
    if(extent(x,z)<440)this.barrier(b.xy,b.h,true)
   }
-  for(const [x,z,nx,nz,,,w] of data.stairs)this.barrier(rect(x,z,nx,nz,6.9,w),2.7,true)
+  for(const [x,z,nx,nz,,,w] of data.stairs)this.barrier(rect(x,z,nx,nz,stairLength,w),2.7,true)
   for(const [x,z,nx,nz] of data.buses)this.barrier(rect(x+nx*.88,z+nz*.88,nx,nz,6,.2),2.45,true)
   for(const [x,z,,s] of data.trees){
    if(extent(x,z)>310 || Math.abs(z-this.center(x))<2)continue

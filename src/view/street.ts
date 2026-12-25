@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {type Junction, stationNo} from '../city'
+import {stairLength} from '../metro'
 import type {Game} from '../game'
 import {type XZ,clamp,len,rng,extent,dist} from '../math'
 import {bar,frame,lambert,Layers,Draw,Pool,type P3,type V4} from './mesh'
@@ -118,7 +119,7 @@ export class Street {
    const a=Math.atan2(nx,-nz)
    const f=frame(x,y,z,a)
    const d=this.solids.at(x,z),det=this.details.at(x,z),p=this.panels.at(x,z),g=this.glass.at(x,z)
-   const length=7.4,cap=style!=='구형'
+   const length=stairLength,cap=style!=='구형'
    f.box(d,0,.014,0,length,.08,w,0x253440)
    // The stairwell ends below street level. Close the far parapet so
    // the pavement beyond it doesn't read as a walk-through passage.
