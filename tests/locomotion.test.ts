@@ -366,3 +366,31 @@ test('minute-long change-of-direction stress keeps both boots apart on a transve
   motion.release()
  }
 })
+
+test('the iris leads a street turn then recentres as the head arrives, even after driving',async()=>{
+ const actor=await hero(),g=frame(),motion=new Locomotion()
+ const {createExpression}=await import('../src/view/expression')
+ const face=createExpression(actor.skin)
+ const eye=actor.skin.getObjectByName('FaceGaze')!.position,centre=eye.clone()
+ for(const sign of [-1,1]){
+  face.update(2,{lookX:sign})
+  g.time=0;g.camYaw=0
+  motion.prepare(actor,g)
+  // The last driving pose must not become the reference pose.
+  face.reset()
+  g.camYaw=sign*Math.PI/2
+  let early=0,late=0
+  for(let i=1;i<=60;i++){
+   g.time=i/60
+   motion.prepare(actor,g);actor.mixer.update(1/60);motion.apply()
+   const shift=(centre.x-eye.x)*sign
+   if(i===2)early=shift
+   if(i===60)late=shift
+   assert(shift>=0&&shift<.0017)
+   motion.restore()
+   assert(eye.equals(centre))
+  }
+  assert(early>.0008&&late>.0001&&late<early*.45)
+  motion.release()
+ }
+})

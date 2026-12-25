@@ -65,6 +65,7 @@ def _png(rgb):
 def painted_skin(passerby=None,role=None):
     rng=np.random.default_rng(752)
     h,w=(1024,512) if passerby is None else (512,256)
+    if not passerby and role is None:h,w=1536,1024
     x,z=np.meshgrid((np.arange(w)+.5)/w*200-100,(np.arange(h)+.5)/h*300-60+1475)
     xx=np.abs(x)
     def ga(u,mu,sd):return np.exp(-.5*((u-mu)/sd)**2)
@@ -115,7 +116,7 @@ def painted_skin(passerby=None,role=None):
         brush(ga(t,1,11.1)*ga(z,1578.8+.014*t*t,.67)*.14,[143,79,65])
         brush(ga(t,3,17)*ga(z,1596+.126*t,3.7)*.26,[123,65,59])
         # Warm tear trough, infraorbital crease and the soft epicanthic fold.
-        brush(ga(t,1,10.8)*ga(z,1583.64+.015*t*t+.094*t,.65)*.31,[135,73,67])
+        brush(ga(t,1,10.8)*ga(z,1583.64+.015*t*t+.094*t,.65)*.26,[135,73,67])
         brush(ga(t,-2,10.6)*ga(z,1584.31+.015*t*t+.094*t,.47)*.29,[255,210,185])
         brush(ga(t,-13,2.4)*ga(z,1588+.35*(t+13),1.31)*.37,[133,62,57])
         brush(ga(t,-15,1.7)*ga(z,1589-.42*(t+15),2.17)*.29,[238,182,148])
@@ -200,35 +201,37 @@ def painted_skin(passerby=None,role=None):
             brush(np.roll(trace,3,axis=1)*.25,[129,62,50])
             brush(freckles*.72,[109,63,48])
             c*=np.array([.977,.953,.924])
-            c+=(noise*mask)[...,None]*[.51,.42,.41]
+            import complexion
+            complexion.finish(c,x,z,rng,sep)
         # One shared cornea tile, with the shading of the canthi and eyelid
         # shadows carried separately on the mesh. No mirrored catchlight.
         tile=(z[:,0]<1467)
         ex=x[tile]/EYE_SCALE
         ez=(z[tile]-EYE_CENTER)/EYE_SCALE
-        r=np.hypot(ex,ez-.49)
-        ang=np.arctan2(ez-.49,ex)
-        eye=np.empty((*r.shape,3));eye[:]=[236,229,221]
-        eye*=1-(np.clip(np.abs(ex)/15,0,1)**1.4*.11)[...,None]
-        fibres=(np.sin(ang*89+r*.98)+np.cos(ang*47-r*1.21)+np.sin(ang*133)+np.sin(ang*21-.92*r))*.14
-        amber=ga(r,4.3,1.2)*(1+fibres*.8)*(1.12-.39*np.sin(ang))
-        iris=np.array([43,25,25])+amber[...,None]*np.array(([61,32,12] if role!='minseo' else [53,38,18]))
         if role is None:
-            iris+=amber[...,None]*[17,13,5]
-        ring=ga(r,3.42+.22*np.sin(ang*18),.18)
-        iris+=ring[...,None]*[17,9,3]
-        for alpha,colour in [(np.clip((r-5.16)*1.87,0,1),[33,23,26]),
-                             (np.clip((3.22-r)*3.9,0,1),[18,13,21])]:
-            iris+=(colour-iris)*alpha[...,None]
-        # Lower reflection stays faint against the dark limbal ring.
-        water=ga(r,5.04,.33)*ga(ez,-3.35,1.23)*ga(ex,0,3.4)
-        iris+=water[...,None]*[21,21,23]
-        eye+=(iris-eye)*np.clip((6.38-r)*1.92,0,1)[...,None]
-        eye*=1-(ga(ez,4.57,1.75)*.32)[...,None]
-        for xc,yc,rx,ry,alpha in [(-1.78,2.27,.59,.64,1.56),(-.55,2.47,.25,.47,.74),(2.62,-1.85,.43,.33,.63)]:
-            weight=np.minimum(1,ga(ex,xc,rx)*ga(ez,yc,ry)*alpha)[...,None]
-            eye+=(np.array([255,252,252])-eye)*weight
-        c[tile]=eye
+            c[tile]=complexion.eye_colour(ex,ez)
+        else:
+            r=np.hypot(ex,ez-.49)
+            ang=np.arctan2(ez-.49,ex)
+            eye=np.empty((*r.shape,3));eye[:]=[236,229,221]
+            eye*=1-(np.clip(np.abs(ex)/15,0,1)**1.4*.11)[...,None]
+            fibres=(np.sin(ang*89+r*.98)+np.cos(ang*47-r*1.21)+np.sin(ang*133)+np.sin(ang*21-.92*r))*.14
+            amber=ga(r,4.3,1.2)*(1+fibres*.8)*(1.12-.39*np.sin(ang))
+            iris=np.array([43,25,25])+amber[...,None]*np.array(([61,32,12] if role!='minseo' else [53,38,18]))
+            ring=ga(r,3.42+.22*np.sin(ang*18),.18)
+            iris+=ring[...,None]*[17,9,3]
+            for alpha,colour in [(np.clip((r-5.16)*1.87,0,1),[33,23,26]),
+                                 (np.clip((3.22-r)*3.9,0,1),[18,13,21])]:
+                iris+=(colour-iris)*alpha[...,None]
+            # Lower reflection stays faint against the dark limbal ring.
+            water=ga(r,5.04,.33)*ga(ez,-3.35,1.23)*ga(ex,0,3.4)
+            iris+=water[...,None]*[21,21,23]
+            eye+=(iris-eye)*np.clip((6.38-r)*1.92,0,1)[...,None]
+            eye*=1-(ga(ez,4.57,1.75)*.32)[...,None]
+            for xc,yc,rx,ry,alpha in [(-1.78,2.27,.59,.64,1.56),(-.55,2.47,.25,.47,.74),(2.62,-1.85,.43,.33,.63)]:
+                weight=np.minimum(1,ga(ex,xc,rx)*ga(ez,yc,ry)*alpha)[...,None]
+                eye+=(np.array([255,252,252])-eye)*weight
+            c[tile]=eye
     if passerby:
         # Smaller crowd models bake the eye, liner and brow into the face.
         # This keeps the typical head below 700 triangles including hair.
@@ -351,6 +354,21 @@ def sculpt(x,z):
         y+=1.25*g(0,1578,5.6,13)-1.11*g(0,1557,6,5)
         y+=.67*g(10,1525,7,2.6)
         y+=.32*gauss(x,-34,9)*gauss(z,1575,9)
+        # Spread the orbital floor over the cheek without a sharp ledge.
+        y+=1.56*g(31,1587,15,7.2)-.78*g(32,1581,12,2.96)
+        y-=1.16*g(36,1569,17,10)
+        # A wider alar base, rounded rim, softly recessed nasolabial fold.
+        y+=3.05*g(14.54,1554.2,3.67,4.22)+1.72*g(15.71,1553,2.03,4.97)
+        y-=1.42*g(17.75,1553.1,1.17,4.08)+1.52*g(9.69,1551.3,1.94,.87)
+        y+=.98*g(10,1549.56,2.9,.76)-1.52*g(0,1557,5.85,6.4)
+        y+=.58*g(1.1,1548.9,2.74,2.31)+.82*g(6.12,1541,1.91,4.1)
+        # Fuller lower lip tapers at the commissures. Break symmetry in
+        # the philtrum, cushions and cheeks before applying expression bones.
+        y+=1.60*g(6.86,1522.25,7.16,2.8)+1.19*g(6,1532.54,6.82,2.46)
+        y-=.72*g(0,1518.6,12,1.87)
+        y+=.39*gauss(x,-4.2,3.9)*gauss(dz,-3.8,2.9)
+        y+=.56*gauss(x,30,13)*gauss(z,1552,19)
+        y+=.9*g(22,1538,6.5,8.6)-.61*g(18.7-.4*(z-1549),1543,2,7.5)
     return y
 
 def face(x,z):
@@ -366,8 +384,10 @@ def head(mesh,field=True,round_lid=False,expressive=False):
         1543,1546,1548,1550,1551.5,1553,1555,1558,1561,1565,1570,1575,1578,1581,1584,1587,1590,1593,
         1596,1600,1605,1610,1618,1627,1638,1655,1675,1694]
     if SKULL is ISOL_SKULL:
-        zs=sorted(zs+[1492.5,1499,1507,1559.5,1567.5,1572.5,1622,1632])
-    # Refine the chin, lower lip and alar folds within the 45k triangle budget.
+        zs=sorted(zs+[1492.5,1499,1507,1517,1519,1521,1523,1525,1531,1533,1535,1541,
+                      1547,1549,1550.85,1552.35,1554,1556.4,1559.5,1567.5,1572.5,1576.5,1579.5,
+                      1582.5,1585.5,1588.5,1591.5,1594.5,1598,1602.5,1607.5,1614,1622,1632])
+    # Refine the chin, lower lip and alar folds around high-curvature areas.
     # Rings are denser over the lips and nostrils. Keep the cranium and
     # temple light, stitching the unequal rings without T-junctions.
     rings=[]
@@ -383,6 +403,10 @@ def head(mesh,field=True,round_lid=False,expressive=False):
             # The front lobe is densely sampled around the lips. At its
             # lateral edge blend to evenly spaced angles on the jaw.
             ang=[a for a in ang if a<34]+[34,39,44,49,54.5,60,66,72,78,84,91,105,128,154]
+            if 1546<=z<=1556.4:
+                ang=sorted(ang+[(a+b)*.5 for a,b in zip(ang,ang[1:]) if a<18])
+            if 1565<=z<=1605:
+                ang=sorted(ang+[(a+b)*.5 for a,b in zip(ang,ang[1:]) if a<42])
             assert all(a<b for a,b in zip(ang,ang[1:]))
         degrees=ang+[180]+[360-a for a in ang[:0:-1]]
         angles=[radians(v) for v in degrees]
@@ -397,8 +421,14 @@ def head(mesh,field=True,round_lid=False,expressive=False):
             y=face(x,zz) if cs>0 else (fr+bk)*.5+(fr-bk)*.5*cs
             col=shade('ffffff',.89+.11*smooth(-.5,.3,cs))
             bone=expression.skin(x,z) if expressive and cs>0 else HN
-            row.append(mesh.pt((x,y,zz),bone,col,skin_uv(x,zz)))
-        upper=expression.split_mouth(mesh,row,face,mouth_seam) if expressive and z==1528 else row
+            # The posterior of the head must not project the mouth onto
+            # the nape. Move to the neutral strip as the ear turns away.
+            v=zz
+            if SKULL is ISOL_SKULL and cs<0:
+                v=lerp(zz,1483+.036*(zz-1486),smooth(0,-.52,cs))
+                col=shade(col,1-.13*smooth(0,-.58,cs))
+            row.append(mesh.pt((x,y,zz),bone,col,skin_uv(x,v)))
+        upper=expression.split_mouth(mesh,row,face,mouth_seam,SKULL is ISOL_SKULL) if expressive and z==1528 else row
         rings.append((degrees+[360],row+[row[0]],upper+[upper[0]]))
     mesh.poly(rings[0][1][:-1],'Portrait',False,False)
     mesh.poly(rings[-1][1][:-1],'Portrait',True,False)
@@ -414,14 +444,17 @@ def head(mesh,field=True,round_lid=False,expressive=False):
                 i+=1;loop.append(low[i])
             mesh.poly(loop,'Portrait')
     for s in (-1,1):
-        # Ear with rolled helix and raised tragus.
-        mesh.ell((s*70,-.5,1569),(10,15,27),HN,'ca8b74',10,6,'Skin',rot=axisrot(X,-12))
-        mesh.ell((s*77,2,1569),(3.5,10,17),HN,'a46358',8,4,'Skin')
-        rim=[(s*x,y,z) for x,y,z in [(76,5,1550),(79,-6,1557),(79,-12,1572),
-              (79,-11,1585),(78,-5,1591),(77,4,1591),(76,10,1587),(76,11,1578)]]
-        mesh.tube(rim,2.9,HN,'dfa185',5,'Skin',guide=Y)
-        mesh.ell((s*78,9,1567),(3.5,4.4,6.2),HN,SKIN,7,4,'Skin')
-        if field:mesh.ell((s*78,6,1548),(2.7,2.6,3.2),HN,'d9b380',7,4,'Metal')
+        if SKULL is ISOL_SKULL:
+            isol_ear(mesh,s,field)
+        else:
+            # Ear with rolled helix and raised tragus.
+            mesh.ell((s*70,-.5,1569),(10,15,27),HN,'ca8b74',10,6,'Skin',rot=axisrot(X,-12))
+            mesh.ell((s*77,2,1569),(3.5,10,17),HN,'a46358',8,4,'Skin')
+            rim=[(s*x,y,z) for x,y,z in [(76,5,1550),(79,-6,1557),(79,-12,1572),
+                  (79,-11,1585),(78,-5,1591),(77,4,1591),(76,10,1587),(76,11,1578)]]
+            mesh.tube(rim,2.9,HN,'dfa185',5,'Skin',guide=Y)
+            mesh.ell((s*78,9,1567),(3.5,4.4,6.2),HN,SKIN,7,4,'Skin')
+            if field:mesh.ell((s*78,6,1548),(2.7,2.6,3.2),HN,'d9b380',7,4,'Metal')
         eye(mesh,s,round_lid,expressive)
     if not field:return
     # Earpiece with a recessed indicator and loop.
@@ -456,17 +489,24 @@ def eye(mesh,s,round_lid,expressive):
         if SKULL is ISOL_SKULL:x+=s*.45
         weight=max(.008,1-t*t)**((.58 if round_lid else .68)+.11*t)
         zero=1589.61+t*(.78 if round_lid else 1.46)-.37*t*t-.38*gauss(t,-.86,.16)
-        if SKULL is ISOL_SKULL:zero+=.46*t+.20*s
+        if SKULL is ISOL_SKULL:zero+=.11*t+.16*s
         bottom=zero-(3.82+.37*t)*weight+.16*gauss(t,-.64,.27)
+        if SKULL is ISOL_SKULL:
+            # Swept outer canthus, softer inner third, slightly asymmetric aperture.
+            bottom+=.39*gauss(t,.24,.47)+.35*gauss(t,-.82,.19)
         top=bottom+8.88*weight
+        if SKULL is ISOL_SKULL:
+            top-=weight*(.69+.18*s+.51*t+.24*gauss(t,-.84,.19))
         # Shadow under the upper lid and warmth at the inner corner are
         # view-independent. The iris UV remains in world-facing orientation.
         row=[]
         for j in range(7):
             v=j/6;z=lerp(bottom,top,v)
             prominence=(3.48+1.57*sin(v*pi))*weight
+            if SKULL is ISOL_SKULL:prominence=(2.26+1.08*sin(v*pi))*weight
             y=face(x,z)+.32+prominence
             shade_eye=1-.32*gauss(v,.99,.18)-.079*gauss(v,.02,.16)
+            if SKULL is ISOL_SKULL:shade_eye=1-.395*gauss(v,.968,.21)-.117*gauss(v,.035,.21)
             col=tint('ffffff','b15952',.82*gauss(t,-1,.175)+.58*gauss(t,1,.12))
             col=tint(col,'af5756',gauss(v,.08,.21)*gauss(t,-.86,.125)*.82)
             uv=skin_uv((x-s*PUPIL_X)*EYE_SCALE,EYE_CENTER+(z-PUPIL_Z)*EYE_SCALE)
@@ -480,43 +520,83 @@ def eye(mesh,s,round_lid,expressive):
         rows.append(row)
         # The rounded lower lid merges into the malar surface. A pale
         # waterline separates its rim from the lash roots.
-        by=face(x,bottom)+.54+3.79*weight
+        by=face(x,bottom)+.54+(2.57 if SKULL is ISOL_SKULL else 3.79)*weight
         def skin(z,y,c,bone=HN):
             if expressive and z<bottom+.20:
                 bone=wmix(HN,rim(i),smooth(bottom-4.42,bottom-.55,z))
-            return mesh.pt((x,y,z),bone,c,skin_uv(x,z))
+            if SKULL is ISOL_SKULL:
+                # Fade end caps into the epicanthus and outer canthus.
+                end=smooth(.72,1,abs(t))*smooth(1.1,4.3,min(abs(z-top),abs(z-bottom)))
+                y=lerp(y,face(x,z)-.42,end)
+                c=tint(c,'ffffff',end)
+            k=mesh.pt((x,y,z),bone,c,skin_uv(x,z))
+            if SKULL is ISOL_SKULL:
+                # Feather the normals into the base skin at the edges. Keep
+                # the physical roll of the inner lid and its moving margin.
+                margin=min(abs(z-top),abs(z-bottom))
+                blend=max(smooth(1.7,4.21,margin),smooth(.66,1,abs(t)))
+                dx=face(x+1.55,z)-face(x-1.55,z)
+                dz=face(x,z+1.55)-face(x,z-1.55)
+                mesh.normal_targets[k]=(V((-dx,3.1,-dz)).normalized(),blend)
+            return k
         under_line.append((x,by+.18,bottom-.35))
-        under.append([skin(bottom-4.42,face(x,bottom-4.42)-.23,'ffffff'),
-                      skin(bottom-3.2,face(x,bottom-3.2)+.15+.46*weight,'fffafa'),
-                      skin(bottom-1.77,lerp(face(x,bottom-1.77),by,.73),'fff6f5'),
-                      skin(bottom-.82,by+.18,'ddc0ba'),
-                      skin(bottom-.27,by+.13,'fff9f9'),
-                      skin(bottom+.18,by-.33,'f4d8d6')])
         # Flexible lid rolls over the globe. The rooted crease travels
         # only a little, preserving the fold as the lash margin descends.
-        ty=face(x,top)+.66+3.92*weight
+        ty=face(x,top)+.66+(2.69 if SKULL is ISOL_SKULL else 3.92)*weight
+        if SKULL is ISOL_SKULL:
+            # The lower rim feathers into the cheek instead of ending with
+            # an exposed edge. Sample the actual cheek in the outer corners.
+            under.append([skin(bottom-6.73,face(x,bottom-6.73)-.29,'ffffff'),
+                       skin(bottom-5.1,face(x,bottom-5.1)+.04,'ffffff'),
+                       skin(bottom-3.39,face(x,bottom-3.39)+.07+.35*weight,'fffafa'),
+                       skin(bottom-1.92,lerp(face(x,bottom-1.92),by,.56),'fff4ed'),
+                       skin(bottom-1.03,by+.04,'f2dbce'),
+                       skin(bottom-.51,by+.17,'fae2d5'),
+                       skin(bottom-.25,by+.12,'fffdf9'),
+                       skin(bottom+.17,by-.31,'f5dbd5')])
+        else:
+            under.append([skin(bottom-4.42,face(x,bottom-4.42)-.23,'ffffff'),
+                          skin(bottom-3.2,face(x,bottom-3.2)+.15+.46*weight,'fffafa'),
+                          skin(bottom-1.77,lerp(face(x,bottom-1.77),by,.73),'fff6f5'),
+                          skin(bottom-.82,by+.18,'ddc0ba'),
+                          skin(bottom-.27,by+.13,'fff9f9'),
+                          skin(bottom+.18,by-.33,'f4d8d6')])
         upper_line.append((x,ty+.29,top-.18))
         flex=wmix(HN,'Blink',weight);flexes.append(flex)
-        upper.append([skin(top-.19,ty-.08,'8a5951',flex),
-                      skin(top+.71,ty+.36,'e7cac2',flex),
-                      skin(top+1.36,ty+.21,'fffcf9',wmix(HN,'Blink',weight*.87)),
-                      skin(top+2.25,ty-.25*weight,'fff3ef',wmix(HN,'Blink',weight*.57)),
-                      skin(top+3.16,face(x,top+3.16)+.18+1.89*weight,'d6b7b1',wmix(HN,'Blink',weight*.22)),
-                      skin(top+3.71,face(x,top+3.71)+.16+1.29*weight,'e0bdb2',wmix(HN,'Blink',weight*.14)),
-                      skin(top+4.46,face(x,top+4.46)+.30+1.19*weight,'fff6ed',wmix(HN,'Blink',weight*.05)),
-                      skin(top+6.37,face(x,top+6.37)+.29*weight,'ffffff'),
-                      skin(top+7.2,face(x,top+7.2)-.34,'ffffff')])
+        if SKULL is ISOL_SKULL:
+            # Keep the blink travel, but fold the lid skin back into the
+            # orbit before the eyebrow. Avoid a cylindrical roll over the eye.
+            upper.append([skin(top-.18,ty-.06,'a16b61',flex),
+                       skin(top+.48,ty+.27,'e9cdc1',flex),
+                       skin(top+1.08,ty+.17,'fff9f1',wmix(HN,'Blink',weight*.88)),
+                       skin(top+1.98,ty-.55*weight,'fef1e8',wmix(HN,'Blink',weight*.62)),
+                       skin(top+2.68,face(x,top+2.68)+.18+1.13*weight,'d2aaa0',wmix(HN,'Blink',weight*.28)),
+                       skin(top+3.13,face(x,top+3.13)+.15+1.08*weight,'e0c4bb',wmix(HN,'Blink',weight*.18)),
+                       skin(top+3.86,face(x,top+3.86)+.22+.98*weight,'fff6ed',wmix(HN,'Blink',weight*.09)),
+                       skin(top+5.59,face(x,top+5.59)+.21*weight,'ffffff'),
+                       skin(top+8.1,face(x,top+8.1)-.28,'ffffff')])
+        else:
+            upper.append([skin(top-.19,ty-.08,'8a5951',flex),
+                          skin(top+.71,ty+.36,'e7cac2',flex),
+                          skin(top+1.36,ty+.21,'fffcf9',wmix(HN,'Blink',weight*.87)),
+                          skin(top+2.25,ty-.25*weight,'fff3ef',wmix(HN,'Blink',weight*.57)),
+                          skin(top+3.16,face(x,top+3.16)+.18+1.89*weight,'d6b7b1',wmix(HN,'Blink',weight*.22)),
+                          skin(top+3.71,face(x,top+3.71)+.16+1.29*weight,'e0bdb2',wmix(HN,'Blink',weight*.14)),
+                          skin(top+4.46,face(x,top+4.46)+.30+1.19*weight,'fff6ed',wmix(HN,'Blink',weight*.05)),
+                          skin(top+6.37,face(x,top+6.37)+.29*weight,'ffffff'),
+                          skin(top+7.2,face(x,top+7.2)-.34,'ffffff')])
     mesh.grid(rows,cyclic=False,flip=s>0,mat='Cornea')
     mesh.grid(under,cyclic=False,flip=s>0,mat='Portrait')
     mesh.grid(upper,cyclic=False,flip=s>0,mat='Portrait')
-    mesh.tube(upper_line,[.12+.54*sin(pi*i/steps)**.66+.16*i/steps for i in range(steps+1)],
+    mesh.tube(upper_line,[.1+(.35 if SKULL is ISOL_SKULL else .54)*sin(pi*i/steps)**.66+.16*i/steps for i in range(steps+1)],
               lambda p,a,j:flexes[j],'382327',5,'Skin',guide=Y)
     def wetline(p,a,j):
         # The upward-facing rim takes reflected light. The lower half of
         # this same loop marks the lash roots, so it follows a squint.
         mix=smooth(-.08,.145,p.z-under_line[j][2])*smooth(0,5,j)*smooth(21,17,j)
+        if SKULL is ISOL_SKULL:return tint('8c524b','ca9480',mix)
         return tint('a76158','f8ceb9',mix)
-    mesh.tube(under_line,[.097+.221*sin(pi*i/steps)+.056*i/steps for i in range(steps+1)],
+    mesh.tube(under_line,[.097+(.135 if SKULL is ISOL_SKULL else .221)*sin(pi*i/steps)+.056*i/steps for i in range(steps+1)],
               lambda p,a,j:rim(j),wetline,5,'Skin',guide=Y)
     rng=np.random.default_rng(257+s)
     # Tapered, slightly clustered lash fans curve forwards then upwards.
@@ -524,23 +604,28 @@ def eye(mesh,s,round_lid,expressive):
     for i in range(3,steps):
         u=i/steps
         x,y,z=upper_line[i]
-        for j in range(2):
+        for j in range(3 if SKULL is ISOL_SKULL else 2):
             length=(2.62+3.47*u)*rng.uniform(.73,1.05)
             dx=s*(1.08*u-.24+.16*j)*length
+            if SKULL is ISOL_SKULL:
+                length*=rng.uniform(.83,1.32);dx+=rng.uniform(-.67,.66)
             points=[(x,y,z),(x+.3*dx,y+.51*length,z-.13),
                     (x+dx,y+.76*length,z+(.17+.15*j)*length)]
-            fibre(mesh,points,flexes[i],'352226',X,.25,.147,False)
-        if i>=12:
+            fibre(mesh,points,flexes[i],'352226',X,.18 if SKULL is ISOL_SKULL else .25,.147,False)
+        if i>=12 or (SKULL is ISOL_SKULL and i>=6):
             x,y,z=under_line[i]
-            mesh.tube([(x,y,z),(x+s*u*1.6,y+1.57,z-1.12)],[.13,.025],rim(i),'754943',3,'Skin',caps=False,guide=Z)
+            mesh.tube([(x,y,z),(x+s*u*1.6,y+1.57,z-(rng.uniform(.86,1.87) if SKULL is ISOL_SKULL else 1.12))],[.13,.025],rim(i),'754943',3,'Skin',caps=False,guide=Z)
     # Brow fibres grow upwards near the nose and sweep toward the temple.
     # The corresponding density field is part of the diffuse face texture.
-    for i in range(66):
-        u=(i+rng.uniform(-.3,.3))/66
+    hairs=118 if SKULL is ISOL_SKULL else 66
+    for i in range(hairs):
+        u=(i+rng.uniform(-.3,.3))/hairs
         spread=(2.64-1.82*u)*smooth(1.04,.79,u)
         start=rng.uniform(-1.15,.62)*spread
         delta=rng.uniform(1.21,2.01)*spread*max(.12,.89-1.16*u)
         sweep=(1.71+4.3*smooth(0,.54,u))*rng.uniform(.79,1.16)
+        if SKULL is ISOL_SKULL:
+            start+=rng.uniform(-.53,.51);delta+=rng.uniform(-.64,.71)
         row=[]
         for phase in (0,.44,1):
             x=13+39*u+sweep*phase
@@ -550,7 +635,7 @@ def eye(mesh,s,round_lid,expressive):
             row.append((s*x,face(x,z)+.28+.36*sin(pi*phase),z))
         if SKULL is ISOL_SKULL and s==1 and 45.2<row[1][0]<46.9:continue
         bone=expression.brow(row[1][0],row[1][2]) if expressive else HN
-        fibre(mesh,row,bone,shade('46302c',rng.uniform(.71,1.45)),Z,.21 if SKULL is ISOL_SKULL else .165,.236,s<0)
+        fibre(mesh,row,bone,shade('46302c',rng.uniform(.71,1.45)),Z,.14 if SKULL is ISOL_SKULL else .165,.17 if SKULL is ISOL_SKULL else .236,s<0)
 
 def fibre(mesh,path,bone,colour,axis,width,end_width,flip):
     # Five vertices per curved fibre. Keep the width of a cluster at the
@@ -567,7 +652,14 @@ HAIR_FORM=[(1496,55,73,-54),(1534,66,77,-77),(1573,76,76,-92),
 def hairline(a):
     # Swept part, short temple tufts over the ears and undercut at the nape.
     t=abs(((a+pi)%tau)-pi)
-    return 1641+6*cos(a*2.1)+3.4*sin(4*a)-8*gauss(a,-.18,.20)-36*smooth(.36,1.33,t)-10*gauss(t,1.22,.16)-89*smooth(1.57,2.71,t)
+    widow=-5.85*gauss(a,-.18,.2)
+    edge=.59*sin(17*a)+.43*sin(29*a+.45)+.26*sin(37*a)
+    # Keep the edge above the ear nearly level. An abrupt rise in this
+    # region would cause adjacent swept sections to cross before the tie.
+    base=1641+6*cos(a*2.1)+3.4*sin(4*a)+widow+edge-36*smooth(.36,1.33,t)
+    temple=1607.7-9.1*(t-1.16)+.37*edge
+    blend=smooth(.93,1.18,t)*(1-smooth(1.65,2.19,t))
+    return lerp(base,temple,blend)-73*smooth(1.68,2.78,t)
 
 def hair_point(a,z,offset=0):
     rx,fr,bk=curve(HAIR_FORM,z)
@@ -575,10 +667,14 @@ def hair_point(a,z,offset=0):
     shift=-8*smooth(1640,1719,z)
     amt=offset+(.88*sin(9*a+.012*z)+.42*cos(19*a-.04*z))*k
     cs=cos(a)
-    return V((shift+(rx+amt)*sin(a),(fr+bk)*.5+((fr-bk)*.5+amt)*sgnpow(cs,.84 if cs>0 else 1),z+offset*(1-k)))
+    y=(fr+bk)*.5+((fr-bk)*.5+amt)*sgnpow(cs,.84 if cs>0 else 1)
+    # Draw the nape inwards at the occipital base and clear both helices.
+    y+=11.8*smooth(-.29,-1,cs)*smooth(1583,1531,z)
+    amt-=2.86*gauss(abs(a),1.58,.23)*smooth(1626,1600,z)
+    return V((shift+(rx+amt)*sin(a),y,z+offset*(1-k)))
 
 
-def painted_fibres():
+def painted_fibres(isol=False):
     """A flow-aligned texture reused by both the swept crown and the ponytail."""
     n,m=1024,128
     u,v=np.meshgrid((np.arange(n)+.5)/n,(np.arange(m)+.5)/m)
@@ -592,6 +688,15 @@ def painted_fibres():
     depth=.798+.115*np.sin(31*tau*stream)+.067*np.sin(79*tau*stream)+.034*np.sin(148*tau*stream)
     depth+=.257*(random-.5)+.021*np.cos(24*v+u)
     depth-=.084*(1-np.clip(v*8,0,1))+.07*np.clip((v-.86)*7,0,1)
+    if isol:
+        # Curved fine fibres in broad bundles. Each filament varies across
+        # the crown so a specular highlight crosses many distinct strands.
+        drift=stream+.013*np.sin(tau*(2*u+.26*v))+.00095*np.sin(tau*(9*u-.58*v))
+        clump=.094*np.cos(tau*(13*drift+.14*v))+.102*np.cos(tau*29*drift)
+        fibre=np.cos(tau*173*drift)*np.sin(tau*57*drift)
+        sheen=np.exp(-.5*((v-.39-.05*np.cos(u*27))/.13)**2)
+        depth=np.clip(.70*depth+.105+clump+.275*(random-.5)
+                      +.139*fibre+.146*sheen*(1+.45*fibre),.30,.995)
     depth[:4,:5]=1
     pix=(np.repeat(np.clip(depth*255,0,255)[...,None],3,axis=-1)).astype('uint8')
     raw=_png(pix)
@@ -626,27 +731,142 @@ def swept(a,t,offset=0):
     wave=(.46*cos(14*a+1.02*t)+.22*sin(21*a-1.77*t)+.13*cos(35*a+.62*t))
     wave*=(.47+.53*sin(pi*t))*(1-smooth(.73,1,t))
     crown=gauss(d.x,-.23,.27)*gauss(d.y,.64,.43)*smooth(0,.35,t)
-    part=-1.16*gauss(a,-.17,.043)*(1-smooth(.19,.49,t))
+    part=-1.18*gauss(a,-.17,.064)*(1-smooth(.19,.49,t))
     p=base+d*(wave+part+offset+1.12*crown)
     return p
+
+def isol_neck(mesh,weights):
+    """Round neck section with the paired heads of sternocleidomastoid.
+    Keep Isol's original three-bone weights through the collar and jaw.
+    """
+    sections=[(1377,-6,83,64),(1416,-6,66,58),(1435,-6,53,48),
+              (1446,-6,49,46),(1454,-6,46,44.7),(1460,-6,44,43),
+              (1466,-6,42.8,42),(1472,-6,41.8,41.6),(1479,-6,41.3,41.6),
+              (1486,-6.4,41.8,42),(1492,-6.1,42.8,42.6),(1499,-5.5,44.6,43.6),
+              (1507,-4,47.4,45.6),(1516,-4,48.2,46.6),(1526,-3.6,49.7,48.3),
+              (1535,-2,51.3,50.9),(1542,-1,52.2,52.2),(1552,0,51.7,52.8)]
+    def features(a,z):
+        # Mastoid insertion behind the lobe, two roots fanning towards
+        # the manubrium and the medial end of the clavicle.
+        angle=abs((a+pi)%tau-pi)
+        path=.23+1.42*smooth(1418,1557,z)
+        centre=gauss(angle,path,.148)
+        root=gauss(angle,path+.31,.234)*(1-smooth(1458,1514,z))
+        groove=gauss(angle,path-.24,.127)
+        trachea=gauss(angle,0,.157)*gauss(z,1471,7.9)
+        notch=gauss(angle,0,.27)*gauss(z,1444,12.4)
+        shadow=smooth(1469,1516,z)*(.58+.42*cos(a))
+        return (centre,root,groove,trachea,notch,shadow)
+    def contour(p,a,k):
+        scm,root,groove,trachea,notch,shadow=features(a,p.z)
+        relief=2.74*scm+1.57*root-1.06*groove+1.54*trachea-2.86*notch
+        relief+=3.2*gauss(p.z,1508,12)*max(0,cos(a))
+        q=p+V((sin(a),cos(a),0))*relief
+        # The nape should stay gently convex up to the mastoid process.
+        # Move the posterior section up under the occiput behind the ear.
+        q.y-=max(0,-cos(a))**2*gauss(p.z,1537,16)*3.25
+        return q
+    def tinting(p,a,k):
+        scm,root,groove,trachea,notch,shadow=features(a,p.z)
+        tone=.86+.063*cos(a)+.062*scm+.025*root-.053*groove-.13*notch
+        tone+=.034*trachea-.15*shadow-.076*gauss(p.z,1451,7)
+        col=tint(shade('de9e82',tone),'945847',.24*shadow+.15*groove)
+        return tint(col,'764634',smooth(1474,1531,p.z)*smooth(.54,-.47,cos(a))*.79)
+    mesh.loft([(z,0,y,rx,ry) for z,y,rx,ry in sections],36,
+              weights,tinting,'Skin',deform=contour)
+
+
+def isol_ear(mesh,side,stud):
+    """Polar sections around the concha, authored in ear-local mm.
+    The rim rolls over into a closed back that seats inside the skull.
+    Shape reference and dimensions are documented in the art notes.
+    """
+    # Start high on the helix, travel along the anterior edge, through
+    # the lobule, then curl behind the head. Avoid a polar UV seam.
+    outline=[(-2,31),(5,29.6),(10.3,25.1),(12.3,18.1),(12,11.4),
+             (10.7,5.4),(12.9,-1.8),(12.5,-10.6),(10.5,-17.7),
+             (9,-24.6),(5,-29.1),(-.3,-29.2),(-4.2,-25.3),
+             (-9.1,-18.4),(-13.7,-8.7),(-15.6,1.2),(-15.7,11.4),
+             (-14.6,18.9),(-11.8,25.2),(-7.8,29.3)]
+    profile=[(j-1,*pt) for j,pt in enumerate([outline[-1],*outline,*outline[:2]])]
+    rim=[curve(profile,len(outline)*j/32) for j in range(32)]
+    def point(x,y,z):
+        return (side*x,y,1568.5+z+.32*side)
+    def plane(y,z):
+        return 76.4-.27*y-1.08*gauss(z,-22,7)
+    rows=[]
+    # Increasing radii first cut the scapha, then raise the helical rim.
+    # The lower part of the pinna fades to the softer, rounded lobule.
+    sections=[(.09,0),(.23,0),(.36,0),(.46,.2),(.55,.31),(.64,.15),
+              (.71,-.71),(.78,-.88),(.83,1.95),(.88,3.71),(.935,3.52),
+              (.978,2.46),(1,.84),(.978,-1.01),(.89,-3.38),(.56,-9.3)]
+    for k,(radius,rise) in enumerate(sections):
+        row=[]
+        for lateral,vertical in rim:
+            y=lerp(2.4,lateral,radius);z=lerp(-3.8,vertical,radius)
+            cartilage=smooth(-25,-9,z)
+            front=smooth(6,12,y)*gauss(z,0,10)
+            bowl=gauss(y,3.7,5.8)*gauss(z,-5.2,6.9)
+            meatus=gauss(y,5.9,2.7)*gauss(z,-6.7,3.65)
+            lobe=gauss(z,-22.5,5.9)*gauss(y,3,6.1)
+            outer=cartilage*(1-.7*front)
+            relief=rise if k>=13 else rise*outer
+            x=plane(y,z)+relief
+            if k<=12:
+                x+=2.92*lobe+2.45*front-1.84*bowl-.61*meatus
+                x+=.82*gauss(z,10,8)*gauss(y,-6,6)
+            col=tint('cd8c76','eead91',smooth(-.6,3.8,relief)*.84+.11*lobe)
+            col=tint(col,'763b37',.38*gauss(radius,.747,.06)*outer+.53*bowl)
+            col=tint(col,'361d22',.96*meatus)
+            if k>=13:col=shade(col,1-.29*smooth(12,15,k))
+            row.append(mesh.pt(point(x,y,z),HN,col))
+        rows.append(row)
+    mesh.grid(rows,mat='Skin',caps=True,flip=side>0)
+
+    # Forked antihelix and its two crura flank a triangular fossa.
+    # Cross-sections along the two branches and the inner helical root
+    # taper below the skin, avoiding flat tube ends on the visible side.
+    def fold(control,radii,tone):
+        path=spline([(plane(y,z)+d,y,z) for y,z,d in control])
+        profile=[(i,r) for i,r in enumerate(radii)]
+        mesh.tube([point(*p) for p in path],
+                  [curve(profile,j/2)[0] for j in range(len(path))],HN,
+                  lambda p,a,k:shade(tone,.88+.12*side*sin(a)),6,'Skin',guide=X)
+    fold([(4,-16,-1),(-.5,-13,.98),(-4.7,-9,.88),(-6.7,-2,1.1),
+          (-6.6,5,1.7),(-6.7,12,1.38),(-5,18,.68),(-3.4,22,-.7)],
+         [.67,2.18,2.9,2.7,2.63,2.36,1.77,.31],'e7a48b')
+    fold([(-7.1,4.8,.6),(-3,8.8,.72),(1,11,.3),(5.4,11.9,-1.1)],
+         [1.68,2.17,1.93,.48],'df9882')
+    fold([(10.6,11.7,1.6),(8.6,5.7,1.55),(5.3,2.9,.43),(-1.2,1.7,-1.4)],
+         [1.72,2.0,1.89,.41],'e2a089')
+    fold([(10.4,1.4,-.03),(9.4,-3,1.64),(9.4,-8,1.72),(10.1,-13,-1)],
+         [.81,2.84,2.56,.53],'eda88a')
+    if stud:
+        mesh.ell(point(77,4.5,-22.7),(2.42,2.55,2.8),HN,'d9b380',10,5,'Metal')
+
 
 def hair(mesh):
     # The sweep is a single continuous cap. The lower ring folds under so that
     # the scalp does not float above the forehead or expose a gap above the ear.
-    count=80
+    count=84
     rows=[]
     for j,t in enumerate([0,.005,.017,.049,.095,.146,.202,.258,.314,.37,
                           .426,.482,.538,.594,.65,.708,.77,.84,.92,1]):
         row=[]
-        for k in range(count+1):
+        for k in range(count):
             a=tau*(k/count-.5)
             p=swept(a,t,(-10 if j==0 else -2.55 if j==1 else -.32 if j==2 else 0))
             tone=.96+.089*sin(8*a+.41*t)+.053*cos(17*a-1.3*t)
-            tone*=.73 if j<2 else 1
-            row.append(mesh.pt(p,HN,shade('342428',tone),(k/count,t)))
+            tone*=1+.087*cos(21*a-1.8*t)+.064*sin(9*a+1.1*t)
+            root=gauss(a,-.17,.068)*(1-smooth(.01,.27,t))
+            col=tint('382629','6c493c',root*.61)
+            if j<=1:col=tint(col,'9b6450',(.45 if j==0 else .04)+.083*sin(6*k))
+            # Fold the atlas along the centreline so both halves share
+            # normals at the nape. Keep a gentle drift across the part.
+            row.append(mesh.pt(p,HN,shade(col,tone),(.5+a/tau if a<0 else .5-a/tau+.061*sin(a),t)))
         rows.append(row)
-    mesh.grid(rows,False,mat='Hair')
-    mesh.poly(rows[-1][:-1],'Hair',flip=True)
+    mesh.grid(rows,mat='Hair')
+    mesh.poly(rows[-1],'Hair',flip=True)
     # Shallow grooves are shaded in the fibre atlas. Spend the geometric
     # budget on the silhouette at the temples and on the loose fringe.
     for side in (-1,1):
@@ -662,14 +882,15 @@ def hair(mesh):
     # Fine, staggered roots break up the edge of the cap. The last
     # sample tucks below the crown, the first below the hairline.
     rng=np.random.default_rng(542)
-    for j in range(45):
-        a=lerp(-1.19,1.21,(j+rng.uniform(-.3,.3))/44)
+    for j in range(79):
+        a=lerp(-1.31,1.34,(j+rng.uniform(-.44,.44))/78)
         side=1 if a>-.16 else -1
         shift=side*rng.uniform(.014,.121)
         rows=[]
-        for t,d,h,width in [(0,-6.55,-1.8,.001),(.007,-3.3,-1.94,.004),
-                             (.024,.42,-.59,.006),(.064,.68,0,.005),
-                             (.123,.26,0,.003),(.197,-.56,0,.0004)]:
+        fall=.6+2.7*cos(2.25*j)**2
+        for t,d,h,width in [(0,-6.55,-fall,.001),(.004,-3.3,-fall*.92,.0036),
+                             (.018,.32,-fall*.53,.006),(.047,.58,0,.005),
+                             (.106,.22,0,.003),(.162,-.56,0,.0004)]:
             row=[]
             centre=a+shift*sin(pi*t/.23)
             for edge in (-1,1):
@@ -678,6 +899,20 @@ def hair(mesh):
                 col=shade('3a2a2c',.89+.19*sin(7*j+edge))
                 row.append(mesh.pt(p,HN,col,(.5+u/tau,t)))
             rows.append(row)
+        mesh.grid(rows,False,mat='Hair')
+    # Staggered baby hairs at the nape and loose strands over the dome.
+    for j in range(23):
+        start=tau*(j/23-.5)+.062*sin(j*5.4)
+        peak=1.09+1.02*cos(1.43*j)**2
+        rows=[]
+        for k in range(10):
+            u=k/9;arc=sin(pi*u)
+            a=start+.049*sin(5*j)*arc
+            t=.021+(.77+.18*sin(4*j))*u
+            d=-.93+peak*arc**.49
+            width=.0007+.0036*arc
+            rows.append([mesh.pt(swept(a+edge*width,t,d),HN,'412a28',
+                                 (.51+.015*j+edge*.002,t)) for edge in (-1,1)])
         mesh.grid(rows,False,mat='Hair')
     # A broken fan of fine combed roots softens the hairline at the part.
     # Small raised ribbons use the existing fibre texture in flow direction.
@@ -766,7 +1001,7 @@ def ponytail(mesh):
         for j in range(25):
             a=j*tau/24
             p=sample(a,u)
-            base=shade('403236',.87+.084*cos(3*a)+.046*sin(7*a+6*u))
+            base=shade('39292b',.91+.092*cos(3*a)+.057*sin(7*a+6*u))
             row.append(mesh.pt(p,tw(p),base,(j/24,u)))
         rows.append(row)
     mesh.grid(rows,False,mat='Hair')
@@ -785,7 +1020,7 @@ def ponytail(mesh):
                 if step:ofs-=1.88*arc+.7
                 p=sample(aa,u,ofs)
                 p+=V((6*sin(a+.17*j),9*cos(4*a+.3),-14*sin(a*4.6)))*smooth(.53,1,u)
-                row.append(mesh.pt(p,tw(p),shade('443237',.86+.19*cos(4*j)),((aa/tau)%1,u)))
+                row.append(mesh.pt(p,tw(p),shade('463333',.85+.16*cos(4*j)),(.14+.69*aa/tau,u)))
             strip.append(row)
         mesh.grid(strip,False,mat='Hair')
 

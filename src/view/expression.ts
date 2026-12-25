@@ -1,8 +1,8 @@
 import {Quaternion,Vector3,type Object3D} from 'three'
 import {clamp,ease,lerp,TAU} from '../math'
 
-/** Targets in [0,1]. Brow and gaze are signed, with positive values up
- * and towards the actor's right. Unspecified targets relax to neutral. */
+/** Targets in [0,1]. Emphasis, brow and gaze are signed, with positive values up
+ * on the right, up and towards the actor's right, respectively. Unspecified targets relax to neutral. */
 export interface ExpressionParams {
   smile?:number
   speech?:number
@@ -12,6 +12,7 @@ export interface ExpressionParams {
   lookX?:number
   lookY?:number
   squint?:number
+  emphasis?:number
 }
 
 export interface Expression {
@@ -26,6 +27,33 @@ const axis=new Vector3(1,0,0)
 const bounded=(v=0,low=0)=>Number.isFinite(v)?clamp(v,low,1):0
 const inactive:Expression={enabled:false,update(){},reset(){}}
 
+// Retreat inside the curved lid at the extremes. Both gestures and
+// locomotion share these limits so their sum cannot uncover the iris.
+const gazeOrigins=new WeakMap<Object3D,Vector3>()
+function gazeOrigin(gaze:Object3D){
+  let origin=gazeOrigins.get(gaze)
+  if(!origin){origin=gaze.position.clone();gazeOrigins.set(gaze,origin)}
+  return origin
+}
+
+function placeGaze(position:Vector3,rest:Vector3,x:number,y:number){
+  position.set(rest.x+.00169*x,rest.y+.00068*y,rest.z+.00078*Math.abs(x)+.00022*Math.abs(y))
+}
+
+/** Bind once. A driver can already be looking left on the first walking frame. */
+export function walkingGaze(gaze?:Object3D){
+  if(!gaze)return
+  const position=gaze.position,rest=gazeOrigin(gaze),saved=new Vector3()
+  return {
+    apply(dx:number,dy:number){
+      saved.copy(position)
+      const x=(saved.x-rest.x)/.00169+dx,y=(saved.y-rest.y)/.00068+dy
+      placeGaze(position,rest,clamp(x,-1,1),clamp(y,-1,1))
+    },
+    restore(){position.copy(saved)}
+  }
+}
+
 /** One controller per model instance. Call after AnimationMixer.update.
  * Only the eight unkeyed children of Head are changed. No geometry edits,
  * lookups, matrix traversals or object allocation in the update loop. */
@@ -35,16 +63,16 @@ export function createExpression(root:Object3D):Expression {
   const bones=names.map(name=>head.children.find(b=>b.name===name))
   if(bones.some(b=>!b))return inactive
   const controls=bones as Object3D[]
-  const rest=controls.map(b=>b.position.clone())
+  const rest=controls.map((b,i)=>i===7?gazeOrigin(b):b.position.clone())
   const jaw=controls[0],jawRest=jaw.quaternion.clone(),turn=new Quaternion()
-  let clock=0,smile=0,speech=0,brow=0,gazeX=0,gazeY=0,squint=0
+  let clock=0,smile=0,smileL=0,speech=0,brow=0,gazeX=0,gazeY=0,squint=0,emphasis=0
 
   function offset(index:number,x:number,y:number,z:number){
     const p=rest[index]
     controls[index].position.set(p.x+x*.001,p.y+y*.001,p.z+z*.001)
   }
   function reset(){
-    clock=smile=speech=brow=gazeX=gazeY=squint=0
+    clock=smile=smileL=speech=brow=gazeX=gazeY=squint=emphasis=0
     jaw.quaternion.copy(jawRest)
     for(let i=1;i<controls.length;i++)controls[i].position.copy(rest[i])
   }
@@ -52,7 +80,11 @@ export function createExpression(root:Object3D):Expression {
     const dt=Number.isFinite(dtSeconds)?Math.max(0,dtSeconds):0
     clock=absoluteTime!==undefined&&Number.isFinite(absoluteTime)?absoluteTime:clock+dt
     const soft=ease(10.5,dt),focus=ease(21,dt)
-    smile=lerp(smile,bounded(p.smile),soft)
+    // One corner starts the smile; the other catches up over the next
+    // few frames. These envelopes decay independently of speech timing.
+    smile=lerp(smile,bounded(p.smile),ease(13,dt))
+    smileL=lerp(smileL,bounded(p.smile),ease(8.6,dt))
+    emphasis=lerp(emphasis,bounded(p.emphasis,-1),ease(18,dt))
     speech=lerp(speech,bounded(p.speech),ease(28,dt))
     brow=lerp(brow,bounded(p.brow,-1),soft)
     gazeX=lerp(gazeX,bounded(p.lookX,-1),focus)
@@ -75,20 +107,18 @@ export function createExpression(root:Object3D):Expression {
     }
     turn.setFromAxisAngle(axis,-.103*open)
     jaw.quaternion.copy(jawRest).multiply(turn)
-    offset(1,0,1.13*open+.22*smile,-1.43*round)
-    const width=3.68*smile-1.47*round
-    const lift=4.47*smile-1.12*open
-    const back=1.57*smile-.84*round
-    offset(2,width,lift,back)
-    offset(3,-width*.95,lift*.92,back)
+    // Rounded vowels narrow the mouth without erasing the cheek lift.
+    const cheek=(smile+smileL)*.5
+    const spread=3.68-.42*round
+    offset(1,0,1.13*open+.22*cheek,-1.43*round)
+    offset(2,spread*smile-1.47*round,4.47*smile-1.12*open,1.57*smile-.84*round)
+    offset(3,-.95*(spread*smileL-1.47*round),4.11*smileL-1.03*open,1.57*smileL-.84*round)
     const raise=brow*(brow<0?2.1:3.4)
-    offset(4,.65*brow,raise+.24*smile,-.36*brow)
-    offset(5,-.65*brow,raise*.92,-.36*brow)
-    const lid=Math.min(1,squint+.48*smile)
+    offset(4,.65*brow,raise+.24*smile+.72*emphasis,-.36*brow)
+    offset(5,-.65*brow,raise*.92-.72*emphasis,-.36*brow)
+    const lid=Math.min(1,squint+.48*cheek)
     offset(6,0,1.38*lid,-.47*lid)
-    // Retreat inside the curved lid at the extremes. A planar sideways
-    // shift lets a sliver of sclera poke through a closed, smiling eye.
-    offset(7,1.69*gazeX,.68*gazeY,.78*Math.abs(gazeX)+.22*Math.abs(gazeY))
+    placeGaze(controls[7].position,rest[7],gazeX,gazeY)
   }
   return {enabled:true,update,reset}
 }

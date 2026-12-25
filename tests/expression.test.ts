@@ -122,7 +122,7 @@ for(const id of ['isol','isol-day','minseo','taeseong']){
     probes.set(name,{mesh:obj,i,w,p:obj.getVertexPosition(i,new T.Vector3())})
    }
   })
-  assert(triangles>0&&triangles<45000&&draws<=10)
+  assert(triangles>0&&triangles<(id.startsWith('isol')?55000:45000)&&draws<=10)
   assert.equal(probes.size,controls.length)
   face.update(.94,active,.039)
   root.updateMatrixWorld(true)

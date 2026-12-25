@@ -1,0 +1,156 @@
+import * as T from 'three'
+
+/** One 16 mm patch. RG holds signed slopes, B holds the height and A
+ * breaks up the specular lobe. Mip levels average slopes towards zero. */
+let patch:T.DataTexture|undefined
+export function relief(){
+ if(patch)return patch
+ const count=256*256,pixels=new Uint8Array(4*count)
+ const height=new Float32Array(count)
+ const at=(x:number,y:number)=>(y&255)*256+(x&255)
+ let state=83413
+ const random=()=>((state=Math.imul(state,1664525)+1013904223|0)>>>0)/4294967296
+ for(let i=0;i<count;i++)height[i]=.123*(random()-.5)
+ for(let i=0;i<704;i++){
+  const x=random()*256,y=random()*256,w=1.2+random()*1.41,h=w*(.91+random()*.51)
+  const strength=.19+.56*random()
+  for(let v=Math.floor(y)-6;v<=y+6;v++)for(let u=Math.floor(x)-6;u<=x+6;u++){
+   const r=((u-x)/w)**2+((v-y)/h)**2
+   height[at(u,v)]+=strength*(.71*r-1)*Math.exp(-r)
+  }
+ }
+ const byte=(v:number)=>Math.round(Math.min(255,Math.max(0,127.5+v*127.5)))
+ for(let i=0;i<count;i++){
+  const x=i%256,y=i>>8
+  pixels[i*4]=byte(height[at(x-1,y)]-height[at(x+1,y)])
+  pixels[i*4+1]=byte(height[at(x,y-1)]-height[at(x,y+1)])
+  pixels[i*4+2]=byte(height[i])
+  pixels[i*4+3]=byte(random()*2-1)
+ }
+ patch=new T.DataTexture(pixels,256,256,T.RGBAFormat)
+ patch.name='Isol · skin relief'
+ patch.wrapS=patch.wrapT=T.RepeatWrapping
+ patch.magFilter=T.LinearFilter
+ patch.generateMipmaps=true
+ patch.minFilter=T.LinearMipmapLinearFilter
+ patch.needsUpdate=true
+ return patch
+}
+
+// Chart coordinates are fixed to the face as the lids and lips move.
+// Blender's UV origin is bottom-left, glTF samples from top-left.
+const skin=`
+ #include <normal_fragment_maps>
+ vec2 faceMM=(vMapUv-vec2(.5,1.))*vec2(200.,-300.)-vec2(0.,113.);
+ float x=faceMM.x, y=faceMM.y;
+ float radius=abs(x)/22.3;
+ float seam=.49*cos(.29*x)+1.04*pow(abs(x)/21.,3.)+.018*x;
+ float h=y-seam;
+ float lipBand=1.-smoothstep(.76,1.05,radius*radius+abs(h)/(h<0.?8.65:6.5));
+ float tzone=1.-smoothstep(5.,22.,abs(x));
+ float nose=tzone*smoothstep(14.,26.,y)*(1.-smoothstep(29.,65.,y));
+ float malar=1.-smoothstep(.15,1.,length((vec2(abs(x),y)-vec2(33.,36.))/vec2(30.,19.)));
+ float onFace=1.-smoothstep(55.,68.,abs(x));
+ // Side planes need their own projection. At the ear the frontal chart
+ // compresses to a line, which otherwise streaks the skin near the nape.
+ float temple=smoothstep(-56.,-17.,restMM.z);
+ vec2 q=vec2(mix(x,sign(x)*(86.+restMM.z*.81),temple),y)/16.;
+ vec4 micro=texture2D(uRelief,q)*2.-1.;
+ vec4 ridges=texture2D(uRelief,mat2(.77,.64,-.64,.77)*q*.356)*2.-1.;
+ vec2 wrinkle=texture2D(uRelief,vec2(q.x+.31*q.y*radius,q.y*.24)).xy*2.-1.;
+ vec2 slope=micro.xy*(.137+.096*malar+.124*nose)+ridges.xy*.045;
+ slope=mix(slope,vec2(wrinkle.x*.23,wrinkle.y*.044),lipBand)*onFace;
+ // Cotangent directions from the deformed face, safe at grazing angles.
+ vec3 dpdx=dFdx(-vViewPosition), dpdy=dFdy(-vViewPosition);
+ vec2 du=dFdx(faceMM),dv=dFdy(faceMM);
+ vec3 b=cross(dpdy,normal),a=cross(normal,dpdx);
+ vec3 sx=b*du.x+a*dv.x, sy=b*du.y+a*dv.y;
+ normal=normalize(normal+(sx*slope.x+sy*slope.y)*inversesqrt(max(1e-20,max(dot(sx,sx),dot(sy,sy)))));
+ diffuseColor.rgb*=1.+onFace*(.19*min(0.,micro.z)+.024*ridges.z);
+ vec3 templeHue=vec3(.583,.264,.181)*(.98+.088*micro.z+.066*ridges.z);
+ diffuseColor.rgb=mix(diffuseColor.rgb,templeHue,temple*.91);
+ float rootShadow=smoothstep(1581.,1613.,restMM.y)*temple;
+ float nape=smoothstep(-32.,6.,restMM.z)*(1.-smoothstep(1518.,1557.,restMM.y-restMM.z*.42));
+ diffuseColor.rgb*=(1.-.33*rootShadow)*(1.-.43*nape);
+ roughnessFactor=clamp(.56-.061*nose-.041*tzone-.18*lipBand+.066*micro.w-.084*micro.z,.29,.7);
+`
+
+// The moving chart is the iris plane. Estimate a spherical highlight from
+// the viewing direction in head space, shared by both eyes. An overhead
+// softbox and its weaker return are occluded by the actual upper eyelid.
+const wet=`
+ vec2 irisMM=((vMapUv-vec2(.5,1.))*vec2(200.,-300.)-vec2(0.,26.))/3.68;
+ vec2 viewSlide=vec2(dot(normalize(vViewPosition),eyeAxisX),dot(normalize(vViewPosition),eyeAxisY));
+ vec2 center=vec2(-1.81,2.15)+viewSlide*3.18;
+ vec2 offset=irisMM-center;
+ float glint=exp(-dot(offset,offset*vec2(5.7,8.9)));
+ vec2 back=irisMM+.84*center;
+ float bounce=exp(-dot(back,back*vec2(7.9,28.)));
+ float fresnel=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);
+ float blinkAA=1.-smoothstep(.21,1.24,length(fwidth(irisMM)));
+ outgoingLight+=vec3(1.38,1.51,1.6)*(glint+.17*bounce)*blinkAA;
+ outgoingLight+=vec3(.016,.022,.028)*fresnel;
+`
+const scatter=`
+ float side=1.-saturate(dot(normal,normalize(vViewPosition)));
+ // Warm diffuse return at the terminator. Suppress broad white GGX
+ // along the closed lip margin while retaining moist highlights below.
+ float closure=lipBand*(1.-smoothstep(.13,1.2,abs(h)));
+ outgoingLight-=totalSpecular*(.22+.59*closure);
+ outgoingLight+=diffuseColor.rgb*vec3(.081,.035,.019)*(.5+side);
+`
+
+// Neck, ear cartilage, lashes and mouth share the existing vertex-colour
+// material. Tag the inside of the mouth before skinning so the mask follows
+// jaw motion. Suppress bright reflections from the studio behind the head.
+const cavity=`
+ float tooth=smoothstep(.2,.38,diffuseColor.g);
+ vec3 inside=totalDiffuse*mix(vec3(.45,.26,.21),vec3(.57,.48,.42),tooth);
+ outgoingLight=mix(outgoingLight,inside,oral);
+ outgoingLight-=totalSpecular*(1.-oral)*.39;
+ float pinna=smoothstep(65.,76.,abs(restMM.x))*(1.-smoothstep(21.,39.,abs(restMM.z)));
+ float neck=(1.-smoothstep(1484.,1511.,restMM.y))*smoothstep(1402.,1450.,restMM.y);
+ vec2 sideUV=mix(restMM.xy,restMM.zy,pinna)/16.;
+ vec4 detail=texture2D(uRelief,sideUV)*2.-1.;
+ outgoingLight*=1.+(.21*detail.z+.041*detail.w)*max(neck,pinna);
+ outgoingLight*=mix(vec3(1.),vec3(.78,.595,.56),pinna);
+ outgoingLight*=1.-neck*.06;
+`
+const applied=new WeakSet<T.MeshStandardMaterial>()
+export function finishPortrait(mat:T.MeshStandardMaterial){
+ const wetEye=mat.name==='Isol_Cornea'
+ const shared=mat.name==='Isol_Skin'
+ if(applied.has(mat)||(!shared&&(!mat.map||(!wetEye&&mat.name!=='Isol_Portrait'))))return
+ applied.add(mat)
+ const hook=mat.onBeforeCompile.bind(mat)
+ const key=mat.customProgramCacheKey()+(shared?'|IsolInterior':wetEye?'|IsolCornea':'|IsolSkin')
+ mat.customProgramCacheKey=()=>key
+ mat.onBeforeCompile=(shader,renderer)=>{
+  hook(shader,renderer)
+  if(!wetEye){
+   const rest='varying vec3 restMM;\n'
+   shader.uniforms.uRelief={value:relief()}
+   shader.vertexShader=rest+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n restMM=position*1000.;')
+   shader.fragmentShader=rest+'uniform sampler2D uRelief;\n'+shader.fragmentShader
+  }
+  if(shared){
+   const varying='varying float oral;\n'
+   shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    oral=float(abs(position.x)<.024&&abs(position.y-1.528)<.007&&position.z<-.062);
+   `)
+   shader.fragmentShader=varying+shader.fragmentShader
+  }else if(wetEye){
+   const axes='varying vec3 eyeAxisX; varying vec3 eyeAxisY;\n'
+   shader.vertexShader=axes+shader.vertexShader.replace('#include <skinnormal_vertex>',`
+     #include <skinnormal_vertex>
+     eyeAxisX=normalize(normalMatrix*mat3(skinMatrix)*vec3(1.,0.,0.));
+     eyeAxisY=normalize(normalMatrix*mat3(skinMatrix)*vec3(0.,1.,0.));
+   `)
+   shader.fragmentShader=axes+shader.fragmentShader
+  }else{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',skin)
+  }
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',(shared?cavity:wetEye?wet:scatter)+'\n#include <opaque_fragment>')
+ }
+}

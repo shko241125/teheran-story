@@ -5,7 +5,7 @@ A cup is rigidly weighted to the hand with a known contact frame. Both
 characters target that same frame during the hand-off, then exchange props.
 """
 from actor_geometry import *
-import actor_expression as expression
+from actor_portrait import isol_neck
 from actor_motion import pose, rot, side, SIDES, TIMINGS, H
 from isol_workwear import arm_w, torso_w, soft_panel, stripe, JACKET, SLEEVE, sleeve_pos, jacket_pos
 from isol_uniform import leg_pt, leg_w, pants, HIP
@@ -26,7 +26,7 @@ def cotton(m):
     from cast217 import hand,shoes
     def wt(p):return torso_w(p.z)
     def nw(p,*_):return series(p.z,[(1384,'Chest'),(1460,'Neck'),(1527,'Head')])
-    expression.neck(m,nw,'dba287')
+    isol_neck(m,nw)
     # Crew neck of a nautical stripe tee, peeking through two lapels.
     m.loft([(1389,0,2,103,91),(1412,0,0,92,77),(1432,0,0,70,66),
             (1440,0,-3,60,55),(1443,0,-3,58,54)],24,'Chest',INK)

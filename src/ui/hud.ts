@@ -55,9 +55,14 @@ export class HUD {
   }
   const margin=this.small?15:34
   this.edge=this.l+margin;this.top=this.t+margin;this.base=this.h-this.b-margin;this.end=this.w-this.r-margin
-  this.controls.stickRadius=45*this.scale
-  this.controls.stickCX=(this.edge+69)*this.scale
-  this.controls.stickCY=(this.base-69)*this.scale
+  this.padSize()
+ }
+ private padSize(){
+  const u=this.controls
+  u.pedals=this.g.state.settings.pedals
+  u.stickRadius=(u.pedals?45:69)*this.scale
+  u.stickCX=(this.edge+(u.pedals?69:76))*this.scale
+  u.stickCY=(this.base-(u.pedals?69:77))*this.scale
  }
  subtitles(time:number){
   const c=this.c,{w,h}=this
@@ -130,9 +135,11 @@ export class HUD {
   const x=screenX/this.scale,y=screenY/this.scale
   for(let i=this.hits.length-1;i>=0;i--){
    const a=this.hits[i]
-   if(Math.abs(x-a.x)<a.w*.5 && Math.abs(y-a.y)<a.h*.5)return a.key
+   if(a.key==='stick'&&!this.controls.pedals){
+    if(Math.hypot(x-a.x,y-a.y)<=a.w*.5)return 'stick'
+   }else if(Math.abs(x-a.x)<a.w*.5 && Math.abs(y-a.y)<a.h*.5)return a.key
   }
-  if(this.touch&&!this.g.ride.active&&(!this.g.dawn.active||this.g.dawn.walking||this.g.dawn.road)&&x<this.w*.39&&y>this.h*.54)return 'stick'
+  if(this.touch&&this.controls.pedals&&!this.g.ride.active&&(!this.g.dawn.active||this.g.dawn.walking||this.g.dawn.road)&&x<this.w*.39&&y>this.h*.54)return 'stick'
   return 'orbit'
  }
  private button(x:number,y:number,r:number,icon:Icon,key:TouchKey,tint=milk,fill=glass){
@@ -214,9 +221,9 @@ export class HUD {
   }else if(show){
    const color=slowing&&!a.pressing?'#ffb058':a.pressing||next?aqua:acid
    const arrow=a.turn==='left'?'좌회전':'우회전'
-   const brake=this.touch?'제동 페달':'S 키'
+   const brake=this.touch?(this.controls.pedals?'제동 페달':'제동 버튼'):'S 키'
    const heading=past?(a.turn?'경로를 다시 확인하세요':'목표를 지났습니다') :
-    slowing&&!a.pressing?(a.turn?'감속 후 '+arrow:brake+'로 제동하세요'):
+    slowing&&!a.pressing?(a.turn?'감속 후 '+arrow:brake+(this.touch?'을 누르세요':'로 제동하세요')):
     next?(arrow+' · '+a.point.name):a.pressing?(a.turn?'감속 중 · '+arrow:'제동 중 · 정차하세요'):
     steering?Math.round(a.distance)+' m 앞 '+arrow:('곧 정차 · '+brake+' 준비')
    const cy=m?63:89,sz=m?13.2:16.6
@@ -337,7 +344,9 @@ export class HUD {
  private speed(){
   const c=this.c,g=this.g,car=g.car,m=this.small,walk=g.walking
   const mirror=cockpitActive(g)&&!this.portrait
-  const right=this.end-(m?3:9),y=m?(this.portrait?this.top+154:this.top+(mirror?clamp(this.h*.33,116,144):91)):this.base-34
+  const right=this.end-(m?3:9)
+  const normal=m?(this.portrait?this.top+154:this.top+(mirror?clamp(this.h*.33,116,144):91)):this.base-34
+  const y=this.touch&&!this.controls.pedals?Math.min(normal,this.padTop()-34):normal
   if(walk){
    if(!m){
     shade(c,.76,6,2)
@@ -418,6 +427,11 @@ export class HUD {
   if(across)y=Math.max(y,floor+23)
   else if(stack)y=Math.max(y,floor+49)
   if(m&&this.portrait&&g.chase.active&&x>this.end-219)y=Math.max(y,this.top+304)
+  // A nearby door prompt moves above the controls on short, narrow
+  // screens. Keep the pin's map shortcut above the prompt as well.
+  if(this.touch&&!this.controls.pedals&&(this.portrait||this.end-this.edge<620)&&(g.prompt||g.fixing)){
+   y=Math.min(y,this.h*.722-64,this.padTop()-101)
+  }
   if(g.waiting&&!g.sampled&&!g.canTalk&&g.state.stage===8&&d<70&&g.walking){
    const p=this.director.projection(g.passenger,2.27)
    const u=p.x*this.w,v=p.y*this.h
@@ -477,6 +491,9 @@ export class HUD {
   }
   c.restore()
  }
+ private padTop(){
+  return this.base-(this.g.state.settings.signals&&!this.g.walking?210:150)
+ }
  private subtitle(){
   const g=this.g,c=this.c,m=this.small,p=this.portrait
   if(!g.radioTime||g.move||g.fixing||g.prompt||g.story&&g.state.stage===9)return
@@ -485,7 +502,11 @@ export class HUD {
   const [name,phrase]=g.radio.split('  /  ')
   if(!phrase)return
   const size=m?13.7:17.5
-  const max=m?Math.min(p?this.end-this.edge-36:this.w-346,420):Math.min(570,this.w-584)
+  const pad=this.touch&&!this.controls.pedals&&!g.listening
+  const gap=this.end-this.edge-355
+  const above=pad&&(p||gap<182)
+  const max=pad?Math.min(420,above?this.end-this.edge-36:gap-30)
+   :m?Math.min(p?this.end-this.edge-36:this.w-346,420):Math.min(570,this.w-584)
   const lines:string[]=[]
   let line=''
   for(const w of phrase.split(' ')){
@@ -496,10 +517,11 @@ export class HUD {
   if(line)lines.push(line)
   const s=Math.min(max,Math.max(131,...lines.map(t=>measure(c,t,size,620))))
   const ch=m?19:25,w=s+(m?30:44),h=(m?34:47)+ch*lines.length
-  const base=m&&p?Math.min(this.base-223,this.h*.717):this.base-(m?1:0)
+  const base=above?Math.min(this.padTop()-10,this.h*.717):m&&p?Math.min(this.base-223,this.h*.717):this.base-(m?1:0)
+  const cx=pad&&!above?(this.edge+this.end-55)/2:this.w/2
   c.save()
   c.globalAlpha=clamp(g.radioTime*3,0,1)
-  c.translate((this.w-w)/2,base-h)
+  c.translate(cx-w/2,base-h)
   round(c,0,0,w,h,m?11:14,panel,edge)
   glyph(c,name==='기록'?'chip':'radio',m?21:28,m?15.5:22,m?14:18,aqua)
   label(c,name,m?34:44,m?16:22.5,m?12.9:15.2,aqua,760)
@@ -513,8 +535,12 @@ export class HUD {
   const isFinal=g.state.stage===9&&g.story
   const value=f?f.target.action+' 중':prompt!.msg
   const width=measure(c,value,m?15:18,770)+(m?58:83)
-  const x=this.w*.5
-  const y=this.small?(this.portrait?this.h*(isFinal?.667:.722):this.h*(isFinal?.816:.86)):this.h*(isFinal?.79:.857)
+  const pad=this.touch&&!this.controls.pedals
+  const gap=this.end-this.edge-355
+  const above=pad&&(this.portrait||gap<Math.max(width+8,isFinal?322:0))
+  const x=pad&&!above?(this.edge+this.end-55)*.5:this.w*.5
+  const normal=m?(this.portrait?this.h*(isFinal?.667:.722):this.h*(isFinal?.816:.86)):this.h*(isFinal?.79:.857)
+  const y=above?Math.min(normal,this.padTop()-37):normal
   if(isFinal)this.puzzle(x,y-(m?76:93))
   c.save()
   c.translate(x,y)
@@ -553,7 +579,8 @@ export class HUD {
   // stack them. Use the same logical coordinates as touch hit testing.
   const along=m&&!p&&g.chase.active
   const stack=along&&this.edge+146+w>this.w*.5-106
-  const y=m?(p?Math.min(this.h*.745,this.base-174):this.base-(stack?84:31)):this.base-70
+  const normal=m?(p?Math.min(this.h*.745,this.base-174):this.base-(stack?84:31)):this.base-70
+  const y=this.touch&&!this.controls.pedals&&(p||this.w<535)?Math.min(normal,this.padTop()-26):normal
   const x=along&&!stack?this.w*.5-106-w*.5:this.w*.5
   c.save()
   c.translate(x,y)
@@ -648,8 +675,81 @@ export class HUD {
   if(subtitle)label(c,subtitle,m?41:56,h*.7,m?14:16,milk,680,'left',w-(m?49:68))
   c.restore()
  }
+ private circlePad(){
+  const g=this.g,c=this.c,u=this.controls
+  const x=u.stickCX/this.scale,y=u.stickCY/this.scale,r=u.stickRadius/this.scale
+  const down=u.held('stick'),d=Math.hypot(u.stickX,u.stickY)
+  const fill='rgba(8,23,33,.64)',stroke='#eefaffb3'
+  const reversing=!g.walking&&u.stickY<-.19
+  const tint=reversing?'#ffba7d':g.walking?aqua:acid
+  disk(c,x,y,r,fill,stroke,1.7)
+  disk(c,x,y,r-8,undefined,'#d0eaf02b',1.2)
+  if(d>.02){
+   const a=Math.atan2(-u.stickY,u.stickX)
+   disk(c,x,y,r-1,undefined,tint,3.8,a-.32,a+.32)
+   path(c,[x,y,x+44*u.stickX,y-44*u.stickY],undefined,'#ffffff54',8,false)
+  }
+  for(let i=0;i<4;i++){
+   c.save();c.translate(x,y);c.rotate(i*PI*.5)
+   const color=g.walking||i%2?milk:i?'#ffd1a3':acid
+   path(c,[-6,-47,0,-53,6,-47],undefined,color,2.7,false);c.restore()
+  }
+  if(!g.walking&&!down){
+   label(c,'가속',x,y-34,12,acid,740,'center')
+   label(c,g.car.speed>1?'제동':'후진',x,y+35,12,'#ffd1a3',740,'center')
+  }
+  const px=x+44*u.stickX,py=y-44*u.stickY
+  disk(c,px,py,22,down?tint:'#eef8ffe0',milk,1.6)
+  disk(c,px,py,6,'#15293745')
+  this.area(x,y,2*r,2*r,'stick')
+
+  // Right thumb. Keep the recorder's own lower action unobstructed.
+  const right=this.end-41,b=this.base
+  const key=(dx:number,dy:number,icon:Icon,op:TouchKey,active=false)=>
+   this.button(right-dx,b-dy,25.5,icon,op,active?ink:milk,active?acid:fill)
+  if(g.walking){
+   this.button(right,b-48,34,'run','sprint',milk,fill)
+   key(72,48,'camera','camera')
+   if(!g.dawn.active){
+    key(0,122,'hand','use',g.prompt?.key==='E')
+    key(72,122,'car','enter',g.prompt?.key==='F')
+   }
+   return
+  }
+  const brake=u.held('brake'),warn=(g.approach?.brake&&!g.approach.pressing)||(this.warning&&!this.warning.braking)
+  disk(c,right,b-49,36,brake?milk:warn?'#ffb34d':acid,milk,1.6)
+  glyph(c,'slow',right,b-57,29,ink)
+  label(c,'제동',right,b-35,13,ink,820,'center')
+  this.area(right,b-49,76,76,'brake')
+  key(77,44,'drift','drift')
+  key(0,122,'camera','camera')
+  key(64,122,'rear','back')
+  if(g.canListen)key(128,122,'radio','use',g.canReply)
+  else if(!g.training&&!g.chase.active)key(128,122,'door','enter',g.prompt?.key==='F')
+  if(g.state.settings.signals)this.signals(right-128,b-182,64,25.5,fill)
+  if(!g.driveStarted&&this.portrait&&!g.prompt&&!g.radioTime&&!g.approach?.brake){
+   const ty=b-(g.state.settings.signals?239:181)
+   round(c,this.w/2-134,ty-16,268,32,11,panel)
+   label(c,'왼쪽 원에서 위로 가속 · 아래로 제동과 후진',this.w/2,ty,12.4,milk,680,'center')
+  }
+ }
+ private signals(x:number,y:number,gap:number,r:number,fill:string){
+  const g=this.g
+  for(const side of [-1,0,1] as const){
+   const lit=side?g.indicators.phase(g.time,side):g.indicators.signal===2&&g.indicators.phase(g.time,1)
+   const active=side?g.indicators.signal===side:g.indicators.signal===2
+   const color=side?aqua:'#ff956c'
+   this.button(x+gap*(side+1),y,r,side<0?'left':side>0?'arrow':'alert',side<0?'leftLamp':side>0?'rightLamp':'hazard',
+    lit?ink:active?color:milk,lit?color:fill)
+  }
+ }
  private buttons(){
   const g=this.g,c=this.c,u=this.controls,p=this.portrait
+  if(!u.pedals){
+   if(g.listening)this.button(this.end-41,this.base-58,28,'close','use')
+   else this.circlePad()
+   return
+  }
   const drive=cockpitActive(g)&&!p&&this.w>=656
   const bx=drive?Math.min(this.w*.265,this.edge+215):this.edge+30
   const x=this.edge+69,y=this.base-69
@@ -692,16 +792,7 @@ export class HUD {
    this.button(r-30,b-155,28,'hand','use',acid,filling)
    this.button(r-103,b-86,22,'car','enter',milk,filling)
   }else{
-   if(g.state.settings.signals){
-    const dx=this.edge+25,dy=b-215
-    for(const side of [-1,0,1] as const){
-     const lit=side?g.indicators.phase(g.time,side):g.indicators.signal===2&&g.indicators.phase(g.time,1)
-     const active=side?g.indicators.signal===side:g.indicators.signal===2
-     const color=side?aqua:'#ff956c'
-     this.button(dx+50*(side+1),dy,20,side<0?'left':side>0?'arrow':'alert',side<0?'leftLamp':side>0?'rightLamp':'hazard',
-      lit?ink:active?color:milk,lit?color:filling)
-    }
-   }
+   if(g.state.settings.signals)this.signals(this.edge+25,b-215,50,20,filling)
    pedal(r-34,b-65,65,116,'gas','accelerator','가속',true)
    pedal(r-109,b-47,65,82,'slow','slow',g.car.kmh>3&&g.car.speed>=0?'제동':'후진')
    this.button(r-112,b-129,24,'drift','drift',milk,filling)
@@ -718,6 +809,7 @@ export class HUD {
  }
  draw(){
   if(this.controls.mobile!==this.touch)this.resize()
+  else if(this.controls.pedals!==this.g.state.settings.pedals)this.padSize()
   const c=this.c,g=this.g,m=this.small,h=this.h,w=this.w
   this.hits.length=0
   c.setTransform(this.ratio,0,0,this.ratio,0,0)

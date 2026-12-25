@@ -3,6 +3,7 @@ import {GLTFLoader,type GLTF} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {CARS,colors,type Drive} from '../drive'
+import {finishPortrait} from './complexion'
 import {autoFinish} from './autofinish'
 import {fitWheels} from './fastwheel'
 import {Suspension} from './suspension'
@@ -176,7 +177,10 @@ export class ActorView {
   this.shadow.position.y=.023;this.root.add(this.shadow)
   this.mixer=new T.AnimationMixer(this.skin)
   for(const clip of gltf.animations)this.actions.set(clip.name,this.mixer.clipAction(clip))
-  mats(this.skin,(m,_)=>{m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false})
+  mats(this.skin,(m,mat)=>{
+   m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false
+   if(id==='isol'||id==='isol-day')finishPortrait(mat)
+  })
   this.cups(false,false)
   this.play('Idle')
  }

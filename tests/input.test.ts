@@ -8,6 +8,7 @@ function setup(){
   Object.defineProperty(globalThis,key,{configurable:true,value})
  }
  const input=new Controls(area as HTMLElement)
+ input.pedals=true
  input.layout=(x,y)=>x<163&&y>450?'stick':x>315?'gas':x>220?'slow':'orbit'
  input.stickCX=80;input.stickCY=650;input.stickRadius=46
  const pointer=(action:string,pointerId:number,clientX:number,clientY:number)=>{

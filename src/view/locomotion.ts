@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {clamp,dist,ease,lerp,smooth,wrap,type Pose} from '../math'
 import type {ActorView} from './assets'
+import {walkingGaze} from './expression'
 import type {Game} from '../game'
 import type {City} from '../city'
 
@@ -23,6 +24,7 @@ export class StepCycle{
  bank=0
  pitch=0
  look=0
+ focus=0
  nod=0
  speed=0
  dt=-1
@@ -42,7 +44,7 @@ export class StepCycle{
    this.dt=-1
    this.yaw=p.yaw
    this.turn=this.twist=this.crouch=0
-   this.bank=this.look=this.pitch=this.nod=0
+   this.bank=this.focus=this.look=this.pitch=this.nod=0
    this.phase=.14
    this.speed=clamp(g.footSpeed,0,5.5)
    this.moving=smooth(.04,.88,this.speed)
@@ -82,7 +84,9 @@ export class StepCycle{
    const glance=wrap(g.camYaw-p.yaw)
    const attention=Math.sin(glance)*(.385-.262*this.moving)
    const lead=clamp(turn*.085,-.48,.48)*Math.max(this.moving,pivot)
-   this.look=lerp(this.look,clamp(lead+attention,-.54,.54),ease(14.5,dt))
+   const target=clamp(lead+attention,-.54,.54)
+   this.focus=lerp(this.focus,target,ease(43,dt))
+   this.look=lerp(this.look,target,ease(11,dt))
    this.nod=lerp(this.nod,clamp(-g.camPitch*.47,-.19,.12),ease(7.7,dt))
    this.bank=lerp(this.bank,lateral,ease(9.6,dt))
    this.pitch=lerp(this.pitch,accel*(accel<0?-.0054:-.008),ease(12.2,dt))
@@ -92,16 +96,46 @@ export class StepCycle{
  }
 }
 
+/** Preserve the rig's own eyelid travel. A quick close, short hold and
+ * slower opening use the same endpoints while walking and during calls.
+ * The uneven intervals depend only on scene time, so pausing or sampling
+ * the same instant twice cannot schedule extra blinks. */
+export class BlinkLayer {
+ private lid?:T.Object3D
+ private saved=new T.Vector3()
+ private open=new T.Vector3()
+ private shut=new T.Vector3()
+ constructor(actor:ActorView){
+  const track=actor.actions.get('Idle')?.getClip().tracks.find(t=>t.name==='Blink.position')
+  if(!track)return
+  this.lid=actor.skin.getObjectByName('Blink')
+  this.open.fromArray(track.values)
+  this.shut.copy(this.open)
+  for(let k=0;k<track.values.length;k+=3){
+   if(track.values[k+1]<this.shut.y)this.shut.fromArray(track.values,k)
+  }
+ }
+ apply(time:number,first=1.58){
+  if(!this.lid)return
+  const beat=Math.max(0,Math.floor((time-first+2)/4))
+  const phase=beat*2.27
+  const t=time-first-beat*4-.79*Math.sin(phase)
+  const close=smooth(-.063,0,t)
+  const release=smooth(.04,.178+.026*Math.sin(phase*.71),t)
+  this.saved.copy(this.lid.position)
+  this.lid.position.lerpVectors(this.open,this.shut,close*(1-release))
+ }
+ restore(){this.lid?.position.copy(this.saved)}
+}
+
 /** Restores each edited local transform before the next mixer sample.
  * This is important on the frame a repair, seat or cup takes control. */
 export class Locomotion{
  readonly step=new StepCycle()
  private actor?:ActorView
  private feet?:Grounding
- private lids?:T.Object3D
- private blink?:T.LinearInterpolant
- private savedLids=new T.Vector3()
- private gazeTime=0
+ private blink?:BlinkLayer
+ private gaze?:ReturnType<typeof walkingGaze>
  private joints:T.Object3D[]=[]
  private actions:T.AnimationAction[]=[]
  private saved=bones.map(()=>new T.Quaternion())
@@ -111,7 +145,8 @@ export class Locomotion{
  restore(){
   this.feet?.restore()
   if(!this.adjusted)return
-  if(this.lids&&this.blink)this.lids.position.copy(this.savedLids)
+  this.blink?.restore()
+  this.gaze?.restore()
   for(let i=0;i<this.joints.length;i++)this.joints[i].quaternion.copy(this.saved[i])
   this.adjusted=false
  }
@@ -133,9 +168,8 @@ export class Locomotion{
    this.feet=new Grounding(p.skin)
    this.joints=bones.map(name=>p.skin.getObjectByName(name)!)
    this.actions=clips.map(name=>p.actions.get(name)!)
-   this.lids=p.skin.getObjectByName('Blink')
-   const track=this.actions[0].getClip().tracks.find(t=>t.name==='Blink.position')
-   this.blink=track&&new T.LinearInterpolant(track.times,track.values,3)
+   this.blink=new BlinkLayer(p)
+   this.gaze=walkingGaze(p.skin.getObjectByName('FaceGaze'))
    p.mixer.stopAllAction()
    // A first step after driving must reattach the backpack and the shadow.
    p.current=''
@@ -144,8 +178,6 @@ export class Locomotion{
   }
   const state=this.step
   state.update(g)
-  // Sample the hero's own eyelid curve independently of the leg cadence.
-  this.gazeTime=(g.time+.47*Math.sin(g.time*.442))%this.actions[0].getClip().duration
   const {moving,running,phase}=state
   for(let k=0;k<3;k++){
    const action=this.actions[k]
@@ -166,11 +198,11 @@ export class Locomotion{
  }
  apply(ground?:Pick<City,'height'|'surface'>){
   if(ground)this.feet?.place(ground,this.step)
-  if(this.lids&&this.blink){
-   this.savedLids.copy(this.lids.position)
-   this.lids.position.fromArray(this.blink.evaluate(this.gazeTime))
-  }
-  const {bank,pitch,look,nod,twist}=this.step
+  const {bank,pitch,look,nod,twist,focus}=this.step
+  this.blink?.apply(this.step.time)
+  // Positive yaw looks along -X. Acquire the turn with the eyes, then
+  // counter-rotate them while the neck catches up to the same target.
+  this.gaze?.apply(-.39*focus-2.75*(focus-look),.81*nod)
   const lead=ground?twist*.48:0
   // The gaze leads the bend, the chest follows, and the neck cancels
   // most of the torso roll to keep the eyes close to the horizon.

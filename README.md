@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.13.0　교신 중의 표정과 한 손 조향
+
+[이솔의 교신 세 장면](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [얼굴 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [스틱 시승](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=gt) · [사진과 스캔 조사](docs/PORTRAIT.md) · [터치 안내](docs/MOBILE.md)
+
+이어셋 아래 귓바퀴부터 목과 턱의 경계, 눈물선, 입술 주름, 얼굴에 드리운 잔머리까지 다시 만들었다. 교신을 들을 때는 눈이 먼저 돌고 고개와 어깨가 뒤따른다. 말이 잠시 끊기는 시점에 눈을 깜빡인다. 동작 줄이기를 켜면 교신 화면에 선택한 표정을 유지한다.
+
 ## 1.12.0　선율 GT와 온새 EV의 곡선
 
 [전후 비교 7장](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html) · [선율 GT](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=gt) · [온새 EV](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=ev) · [한이솔](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [모델 치수와 검증](docs/CURVES.md)
@@ -56,7 +62,7 @@
 
 ## 플레이
 
-스마트폰 또는 PC의 WebGL 2와 WebAssembly를 지원하는 최신 브라우저에서 실행한다. 키보드로는 아래와 같이 조작한다. 모바일에서는 왼쪽 스틱, 오른쪽 페달 또는 행동 버튼을 사용한다. 손가락으로 빈 곳을 밀면 시점이 돌아간다. 속도계를 누르면 경적이 울린다. 정차 목표에서 제동을 계속 누르면 일시 정지하고, 발을 떼었다가 다시 누르면 후진한다. 기기별 진행 상황은 현재 사이트의 브라우저 저장소에 남는다.
+스마트폰 또는 PC의 WebGL 2와 WebAssembly를 지원하는 최신 브라우저에서 실행한다. 키보드로는 아래와 같이 조작한다. 모바일 [원형 스틱](docs/MOBILE.md)은 왼쪽 원 안에서 방향과 속도를 함께 조절하고 오른쪽에 제동과 행동 버튼을 둔다. 설정의 터치 조작에서 기존 페달을 선택할 수 있다. 손가락으로 빈 곳을 밀면 시점이 돌아간다. 속도계를 누르면 경적이 울린다. 정차 목표에서 스틱을 아래로 유지하면 차가 멈춘다. 손을 뗀 뒤 다시 아래로 밀면 후진한다. 오른쪽 제동 버튼은 후진 없이 정차한다. 기기별 진행 상황은 현재 사이트의 브라우저 저장소에 남는다.
 
 | 동작 | 키보드 |
 | --- | --- |

@@ -8,7 +8,7 @@ import {readConvoy,type ConvoySave} from './escort'
 import {parseRoute,stations,type RouteChoice} from './reply'
 export type GameMode='story'|'roam'
 export type {RouteChoice} from './reply'
-export type Settings={ghost:boolean;signals:boolean;crewVan:boolean;quality:number;sound:boolean;music:boolean;steer:number;assist:boolean;reduced:boolean;view:number;volume:number;paints:number[]}
+export type Settings={pedals:boolean;ghost:boolean;signals:boolean;crewVan:boolean;quality:number;sound:boolean;music:boolean;steer:number;assist:boolean;reduced:boolean;view:number;volume:number;paints:number[]}
 export type Progress={
  version:number;mode:GameMode;stage:number;choice:RouteChoice;kind:number;
  ticket?:Ticket;stamps:number[];dawn?:MorningSave;firstOrder?:number;bestTakes?:number;postcards?:number[];promises?:number[];outings?:number[];coffeeBest?:number
@@ -22,7 +22,7 @@ export type Progress={
 export const defaults=():Progress=>({
  version:1,mode:'story',stamps:[],stage:0,choice:'avenue',kind:0,photos:[null,null,null],received:[],badges:[],collected:[],best:0,bestRun:0,challengeBest:0,
  sync:0,perfect:0,attempts:0,elapsed:0,distance:0,routeWin:'',parked:[],zone:0,practice:'avenue',replyBest:0,practiceBest:[0,0],
- settings:{ghost:true,signals:false,crewVan:false,quality:2,sound:true,music:true,steer:1,assist:true,reduced:false,view:0,volume:.72,paints:[0,0,0]}
+ settings:{pedals:false,ghost:true,signals:false,crewVan:false,quality:2,sound:true,music:true,steer:1,assist:true,reduced:false,view:0,volume:.72,paints:[0,0,0]}
 })
 export const awards:Record<string,[string,string]>={
  field:['현장 기사','삼성역에서 첫 모듈을 회수하세요.'],
@@ -128,7 +128,7 @@ export function copyState(input:unknown):Progress{
   p.settings.steer=finite(m.steer,1,.6,1.4)
   p.settings.volume=finite(m.volume,.72,0,1)
   p.settings.paints=[0,1,2].map(i=>integer(m.paints?.[i],6))
-  for(const key of ['sound','assist','music','reduced','ghost','signals'] as const)
+  for(const key of ['sound','assist','music','reduced','ghost','signals','pedals'] as const)
    if(typeof m[key]==='boolean')p.settings[key]=m[key]
  }
  return p

@@ -36,7 +36,7 @@ def skin(x,z,upper=False):
     amount+=.17*gauss(ax,32,10)*gauss(z,1554,10)*smooth(1,14,ax)
     return wmix(w,'FaceSmileR' if x>0 else 'FaceSmileL',min(1,amount))
 
-def split_mouth(mesh,row,profile,seam):
+def split_mouth(mesh,row,profile,seam,isol=False):
     """Split the opening only, with welded corner endpoints.
 
     A folding cavity follows the rim of the aperture. The teeth remain
@@ -59,8 +59,9 @@ def split_mouth(mesh,row,profile,seam):
             mesh.weights[low]=w
             high=low
         else:
-            high=mesh.pt(p+Z*(.085*t),skin(x,1528,True),'ffffff',mesh.uv[low])
-            mesh.verts[low]-=Z*(.085*t)
+            gap=(.012 if isol else .085)*t
+            high=mesh.pt(p+Z*gap,skin(x,1528,True),'ffffff',mesh.uv[low])
+            mesh.verts[low]-=Z*gap
             upper[i]=high
         a=mesh.weights[high]; b=mesh.weights[low]
         f=wmix(a,b,.14); g=wmix(a,b,.76)
@@ -79,10 +80,10 @@ def split_mouth(mesh,row,profile,seam):
             tooth=[]
             for phase in (-1,-.71,0,.71,1):
                 x=side*(start+(phase+1)*.5*(end-start))
-                z=1528.29-.0018*x*x
+                z=1528.29-.0018*x*x+(.41 if isol else 0)
                 y=profile(x,seam(x))-2.18-.16*phase*phase
-                tooth.append([mesh.pt((x,y-.28,z-height+.325*phase**4),'Head',shade('ecd7c3',1-.13*phase**4)),
-                              mesh.pt((x,y,z-.67),'Head',shade('e7cfbb',1-.09*phase**4)),
+                tooth.append([mesh.pt((x,y-.28,z-height+.325*phase**4),'Head',shade('c2aba0' if isol else 'ecd7c3',1-.13*phase**4)),
+                              mesh.pt((x,y,z-.67),'Head',shade('d4bca8' if isol else 'e7cfbb',1-.09*phase**4)),
                               mesh.pt((x,y-.39,z+2.2),'Head','8d5a52')])
             mesh.grid(tooth,False,flip=side>0,mat='Skin')
     return upper

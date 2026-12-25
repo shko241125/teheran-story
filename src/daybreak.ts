@@ -539,7 +539,12 @@ export class Dawn{
   const amp=clamp(d*.373,.29,1)
   return {...f,turn:amp*Math.sin(g.camYaw-angle),throttle:amp*Math.cos(g.camYaw-angle),sprint:!this.carrying&&d>5.2}
  }
- pace(f:Frame){return this.carrying?f.sprint?3.47:1.92:f.sprint?5.5:1.94}
+ pace(f:Frame){
+  // Foot travel also scales by stick displacement. Ease the stride rate
+  // through the walk/run boundary, including when carrying both cups.
+  const run=f.runBlend??Number(f.sprint)
+  return this.carrying?lerp(1.92,3.47,run):lerp(1.94,5.5,run)
+ }
  separate(g:Game,before:Point){
   if(!this.walking)return
   const p=g.person

@@ -163,7 +163,7 @@ class Actor:
             expected.update(Run=2/3,Settle=1,Carry=1,Collect=66/FPS,Enjoy=4,Hold=4,Salute=100/FPS,Serve=102/FPS)
         elif self.hero:expected.update(Run=2/3,Drive=2,Repair=2,Enter=1.2,Exit=1.2,Settle=1)
         assert set(expected)==set(self.clips)
-        assert (self.tris<45000 if self.hero else self.tris<=3300 and self.calls<=6)
+        assert (self.tris<55000 if self.hero else self.tris<=3300 and self.calls<=6)
         for clip,seconds in expected.items():
             dur=self.durations[clip]
             assert abs(dur-seconds)<1.e-5

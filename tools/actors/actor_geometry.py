@@ -94,6 +94,7 @@ class Mesh:
         self.face_mats=[]
         self.uv=[]
         self.smooth=[]
+        self.normal_targets={}
         self.stats=[]
         self._n=0
     def track(self,part):
@@ -223,6 +224,13 @@ class Mesh:
         for i,poly in enumerate(data.polygons):
             poly.material_index=slots.index(self.face_mats[i]);poly.use_smooth=self.smooth[i]
         data.update()
+        if self.normal_targets:
+            # Only override the rings that join a secondary skin surface.
+            # A zero loop normal delegates all other shading to Blender.
+            blended={}
+            for k,(direction,weight) in self.normal_targets.items():
+                blended[k]=data.vertices[k].normal.lerp(direction,weight).normalized()
+            data.normals_split_custom_set([blended.get(loop.vertex_index,(0,0,0)) for loop in data.loops])
         if any(uv!=(0,0) for uv in self.uv):
             layer=data.uv_layers.new(name="Surface")
             for loop in data.loops:

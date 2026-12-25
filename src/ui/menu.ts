@@ -227,6 +227,13 @@ export class Menu {
   if(op==='me'){this.chart?.follow();return}
   if(op==='fit'){this.chart?.overview();return}
   if(op==='station'){this.chart?.select(stationAccess[index]);return}
+  if(op==='pad'&&(index===0||index===1)){
+   const scroll=this.root.querySelector('.page')?.scrollTop||0
+   s.pedals=index===1
+   this.show('settings')
+   this.root.querySelector('.page')!.scrollTop=scroll
+   return
+  }
   if(op==='quality'||op==='view'){
    s[op]=index
    if(op==='quality')this.hud.director.district.detail(index)

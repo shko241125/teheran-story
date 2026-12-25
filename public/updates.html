@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>선율 GT, 온새 EV와 한이솔 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="선율 GT와 온새 EV, 한이솔의 새 3D 모델을 돌려 보고 이전 모습과 비교하세요.">
-<meta property="og:image" content="/log/flow.webp">
+<title>이솔의 표정과 모바일 조작 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="한이솔의 새 얼굴과 움직임을 비교하고 원형 스틱으로 선율 GT를 운전하세요.">
+<meta property="og:image" content="/log/face-cover.webp">
 <link rel="icon" href="/relay.svg">
 <style>
 @font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
@@ -88,20 +88,107 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
  .curves .cta{gap:7px}
  .curves .cta a{padding:11px 10px;font-size:13px}
 }
+.story14>img{object-position:74% center}
+#motion video{display:block;width:100%;height:auto;background:#132933;border-radius:13px}
+#motion figure{max-width:540px;margin:auto}
+#motion h2{margin-top:14px}
+.story14:after{background:linear-gradient(90deg,#08121bec,transparent 67%)}
+.thumb14{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:510px;margin:auto}
+.controls14 figure{max-width:510px;margin:auto}
+@media(min-width:741px){.controls14{grid-template-columns:1fr 1.05fr}.story14{min-height:clamp(440px,47vw,650px)}}
 </style>
 </head>
 <body>
 <nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#record">제작 기록 ↓</a></nav>
 <main>
+<header class="curves story14">
+<img src="/log/face-cover.webp" alt="삼성역 현장 복구 기사 한이솔의 교신 장면" fetchpriority="high" width="1464" height="850">
+<small>인물과 조작　 /　1.13.0</small>
+<h1>“기사님, <br>들리세요?”</h1>
+<p>신호가 돌아온 순간, 이솔의 시선이 움직입니다.<br>세 정거장의 교신을 가까이서 만나 보세요.</p>
+<div class="cta"><a href="/?episode=isol">표정과 동작 보기 ▶</a><a href="#mobile">모바일 조작</a><a href="#record">전후 비교</a><a href="#motion">영상</a></div>
+</header>
+<section id="mobile" class="pair controls14">
+<figure><div class="thumb14"><a href="/log/pad-idle.webp"><img src="/log/pad-idle.webp" alt="왼쪽 원형 스틱과 오른쪽 기능키" width="390" height="844"></a><a href="/log/pad-brake.webp"><img src="/log/pad-brake.webp" alt="왼손으로 조향하며 오른손으로 제동" loading="lazy" width="390" height="844"></a></div>
+<figcaption>선율 GT 시승 중　 /　화면을 누르면 크게 볼 수 있습니다.</figcaption></figure>
+<article><small>모바일　 /　원형 스틱</small><h2>왼손으로 달리고<br>오른손으로 제동</h2>
+<p><strong>왼쪽 원</strong> 안에서 위로 밀면 가속하고 대각선으로 밀면 동시에 핸들을 돌립니다. 아래로 당기면 감속한 뒤 후진합니다. 걸을 때는 중심에서 멀어질수록 걸음이 빨라집니다.</p>
+<p><strong>오른쪽 제동 버튼</strong>으로 후진 없이 정차하세요. 주행 중에는 시점과 뒤 보기, 정차 후에는 하차, 걸을 때는 승차와 행동 버튼을 쓸 수 있습니다.</p>
+<p>일시 정지 → 설정 → 터치 조작에서 <a href="/log/pad-pedals.webp">기존 페달</a>을 선택할 수 있습니다.</p>
+<div class="cta"><a href="/?episode=gt">GT 시험 주행 ▶</a><a href="/log/pad-gt390.webp">가속 화면</a></div></article>
+</section>
+<section id="record">
+<small>한이솔　 /　01</small><h2>눈빛이 달라진 순간</h2>
+<p>사진 위 경계선을 움직여 보세요. 같은 카메라 위치에서 왼쪽은 이전 모습, 오른쪽은 새 모습입니다. 오른쪽에는 피부의 미세한 굴곡과 새 인물 조명도 적용했습니다.</p>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/face-close-final.webp" alt="한이솔 정면 변경 후" loading="lazy" width="905" height="904">
+<img src="/log/face-close-then.webp" alt="한이솔 정면 변경 전" loading="lazy" width="905" height="904">
+<span>1.12</span><span>1.13</span><i></i><input type="range" min="0" max="100" value="43" aria-label="한이솔 정면 전후 비교">
+</div>
+<figcaption>콧방울 주변의 그늘, 볼의 혈색과 턱선을 비교해 보세요.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/face-eye-final.webp" alt="한이솔 홍채와 눈꺼풀 변경 후" loading="lazy" width="905" height="904">
+<img src="/log/face-eye-then.webp" alt="한이솔 홍채와 눈꺼풀 변경 전" loading="lazy" width="905" height="904">
+<span>1.12</span><span>1.13</span><i></i><input type="range" min="0" max="100" value="43" aria-label="한이솔 홍채와 눈꺼풀 전후 비교">
+</div>
+<figcaption>홍채와 동공의 크기를 줄였습니다. 눈을 비추는 빛은 시점을 따라 움직입니다.</figcaption>
+</figure>
+</div></section>
+<section><small>한이솔　 /　02</small><h2>입술과 볼의 움직임</h2>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/face-mouth-final.webp" alt="한이솔 입술 변경 후" loading="lazy" width="905" height="904">
+<img src="/log/face-mouth-then.webp" alt="한이솔 입술 변경 전" loading="lazy" width="905" height="904">
+<span>1.12</span><span>1.13</span><i></i><input type="range" min="0" max="100" value="43" aria-label="한이솔 입술 전후 비교">
+</div>
+<figcaption>위아래 입술의 두께와 빛을 받는 면, 인중과 입꼬리 주름을 새로 만들었습니다.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/face-side-final.webp" alt="한이솔 옆얼굴과 목 변경 후" loading="lazy" width="905" height="904">
+<img src="/log/face-side-then.webp" alt="한이솔 옆얼굴과 목 변경 전" loading="lazy" width="905" height="904">
+<span>1.12</span><span>1.13</span><i></i><input type="range" min="0" max="100" value="43" aria-label="한이솔 옆얼굴과 목 전후 비교">
+</div>
+<figcaption>광대뼈에서 눈 밑으로 이어지는 굴곡을 낮추고 귀 뒤에서 목으로 이어지는 근육을 잡았습니다.</figcaption>
+</figure>
+</div></section>
+<section><small>한이솔　 /　03</small><h2>이어셋 너머의 디테일</h2>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/face-ear-final.webp" alt="한이솔 귓바퀴 변경 후" loading="lazy" width="905" height="904">
+<img src="/log/face-ear-then.webp" alt="한이솔 귓바퀴 변경 전" loading="lazy" width="905" height="904">
+<span>1.12</span><span>1.13</span><i></i><input type="range" min="0" max="100" value="43" aria-label="한이솔 귓바퀴 전후 비교">
+</div>
+<figcaption>귀의 바깥 테두리를 말아 넣고 귓속의 깊이와 연골의 갈래를 표현했습니다.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/face-hair-final.webp" alt="한이솔 머리카락 변경 후" loading="lazy" width="905" height="904">
+<img src="/log/face-hair-then.webp" alt="한이솔 머리카락 변경 전" loading="lazy" width="905" height="904">
+<span>1.12</span><span>1.13</span><i></i><input type="range" min="0" max="100" value="43" aria-label="한이솔 머리카락 전후 비교">
+</div>
+<figcaption>머리가 묶이는 방향을 따라 빛이 흐르고, 관자놀이 옆으로 잔머리가 내려옵니다.</figcaption>
+</figure>
+</div></section>
+<section class="pair" id="motion"><figure><video controls muted playsinline preload="none" width="630" height="660" poster="/log/face-still.webp" aria-label="교신 세 장면에서 시선과 입술 움직임, 무음 영상" src="/log/face-motion.mp4"></video><figcaption>게임 엔진으로 촬영한 세 장면　 /　10초 · 무음</figcaption></figure>
+<article><small>교신 기록　 /　삼성 → 선릉 → 역삼</small><h2>먼저 돌아보는 눈</h2><p>시선이 먼저 향하면 고개와 어깨가 따라갑니다. 문장이 끊어질 때 눈을 깜빡이고, 다음 모음에 맞춰 입술 모양을 바꿉니다.</p>
+<p>인물 화면에서 표정 버튼을 누르거나 <kbd>3</kbd> <kbd>2</kbd> <kbd>1</kbd> 순서로 재생하세요. 설정에서 동작 줄이기를 켜면 표정이 멈춥니다.</p>
+<div class="cta"><a href="/?episode=isol">교신 다시 보기 ▶</a><a href="/log/face-reply.webp">역삼역 사진</a><a href="/credits.html#face">사진과 스캔 출처</a></div></article></section>
 <header class="curves">
-<img src="/log/flow.webp" alt="새 차체를 적용한 선율 GT와 현장 복구 기사 한이솔" fetchpriority="high">
+<img src="/log/flow.webp" alt="새 차체를 적용한 선율 GT와 현장 복구 기사 한이솔" loading="lazy">
 <small>모델 업데이트　 /　1.12.0</small>
 <h1>한이솔과 <br>두 대의 차</h1>
 <p>보닛부터 뒷유리까지, 빛을 따라 <br>달라진 윤곽을 돌려 보세요.</p>
 <div class="cta"><a href="/?episode=gt">선율 GT ▶</a><a href="/?episode=ev">온새 EV</a><a href="/?episode=isol">한이솔</a></div>
 <span>차고에서 화면을 끌거나 방향키로 회전할 수 있습니다.</span>
 </header>
-<section id="record">
+<section id="curves">
 <small>선율 GT　 /　01</small>
 <h2>모서리를 감싸는 후미등</h2>
 <p>가운데 경계선을 움직이면 왼쪽에서 이전 모습, 오른쪽에서 새 모델을 볼 수 있습니다. 같은 차고 안에서 카메라를 같은 위치에 두고 촬영했습니다.</p>
