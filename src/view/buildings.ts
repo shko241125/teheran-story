@@ -3,6 +3,7 @@ import {type City,type Building,polygonCenter,rect} from '../city'
 import {type XZ,clamp,extent,len,rng} from '../math'
 import {Draw,Pool,Layers,lambert,frame,type V4,tileCenter,tileKey} from './mesh'
 import {financeOutline,financeTrim,tradeSteps,tradeTrim} from './landmarks'
+import {centerfield,centerfieldCanopy,isCenterfield} from './centerfield'
 import facadeSource from './facade.glsl?raw'
 const cladding=[0xb8c4c7,0xc6c1b3,0xb9ac99,0x8e999e,0xd7d5c9,0xaaa9a9,0xd2cabe,0x83888f,0xe2e1db,0x8e8684]
 const glass=[0x5496ae,0x7497ad,0x729696,0x77acb2,0x367a8d,0x536e84,0x97afb5,0x607c92,0x557685,0x90afbb]
@@ -282,20 +283,19 @@ export class Architecture {
     for(let i=-2;i<=2;i++)mid.box(731.5+i*1.55,base+25,71.4,.22,30.9,.31,0xbaaca1)
     tallEntry(mid,this.detail.at(x,z),mid,693,47.94,base,Math.PI-.092,52.21,11.22)
    }else tallEntry(mid,this.detail.at(x,z),mid,759.85,68.59,base,Math.PI-.029,36.15,11.15)
-  }else if(b.id==='836753661'||b.id==='836753662'){
-   const mid=this.foreground.at(x,z)
-   const out=roundEnvelope(poly,1.56,3)
-   deck(d,out,lobby,top-7.25,color,9,levels-3,1.52,seed)
-   deck(d,out,top-7.25,top,0x617f87,8,2,1.91,seed)
-   for(const j of [lobby,base+69.45,base+106.83,top-7.25,top-.62]){
-    envelopeBand(mid,out,j,.5,.72,0xc6ba9a)
-    envelopeBand(mid,out,j+.64,.15,.74,0x9d917e)
+  }else if(isCenterfield(b)){
+   const mid=this.foreground.at(x,z),small=this.detail.at(x,z)
+   const plan=centerfield(d,b,base,{crown:this.crowns.at(x,z),street:mid,seed})
+   const origin=frame(x,base,z,plan.theta)
+   // Keep the canopies centred on the mapped faces. The ground falls
+   // almost two metres towards the eastern entrance of the west tower.
+   for(const side of [0,1]){
+    const [u,,v]=origin.pt(side*plan.w/2,0,(1-side)*plan.depth/2)
+    const y=this.city.height(u,v),angle=plan.theta-side*Math.PI/2
+    tallEntry(mid,small,mid,u,v,y,angle,side?37.96:46.66,lobby-y,true)
+    centerfieldCanopy(mid,small,u,y,v,angle)
    }
-   const front=b.id==='836753662'
-   const u=front?-617.7:-571.85,v=front?-47.42:-108.4
-   tallEntry(mid,this.detail.at(x,z),mid,u,v,base,.014,46.66,11.35,true)
-   tallEntry(mid,this.detail.at(x,z),mid,u+26.4,v-27.5,base,-1.559,37.96,11.28,true)
-   poly=out
+   return
   }else{
    deck(d,poly,lobby,top,color,family,Math.max(1,levels-1),pitch,seed)
   }

@@ -19,7 +19,7 @@ for(const name of files){
  if(name.endsWith('.html')){
   const html=data.toString()
   for(const m of html.matchAll(/(?:href|src|srcset)="(\/[^"]+)"/g)){
-   const target=m[1].slice(1).split('#')[0]
+   const target=m[1].slice(1).split(/[?#]/)[0]
    if(target)assert.ok(has.has(target),name+' → '+target)
   }
  }
@@ -68,9 +68,18 @@ for(const name of files){
   if(/^models\/(citizen|citizen_f|courier)\.glb$/.test(name)){
    assert.ok(header.animations.some(a=>a.name==='Ride'),name)
   }
+  if(name==='models/dawn.glb'){
+   for(const key of ['Dove','Head','Feet','WingL','WingR','FoldL','FoldR','Cafe','Bakehouse','Handle','Slat','Bicycle','Fork','PedalL','PedalR','Bell','Front','Rear','Crank'])assert.ok(nodes.has(key),key)
+  }
+  if(name==='models/dawn-rider.glb')assert.ok(header.animations.some(a=>a.name==='Pedal'))
   if(name==='models/haru-cabin.glb'){
    for(const mat of ['Seat','Cabin','Window','Sheet','Lamps'])assert.ok(header.materials.some(m=>m.name===mat),mat)
    for(const k of [0,1])for(const j of [0,1])assert.ok(nodes.has('leaf_'+k+'_'+j))
+  }
+  if(name==='models/isol-day.glb'||name==='models/minseo.glb'){
+   const lead=name.endsWith('isol-day.glb')
+   for(const node of lead?['CoffeeR','CoffeeL','Thumb.L','Thumb.R']:['CoffeeL','Thumb.L'])assert.ok(nodes.has(node),name+' → '+node)
+   for(const act of lead?['Walk','Run','Ride','Settle','Collect','Hold','Carry','Serve','Enjoy','Salute']:['Accept','Enjoying'])assert.ok(header.animations.some(a=>a.name===act),name+' → '+act)
   }
   if(name==='models/isol.glb'){
    for(const side of ['.L','.R'])for(const bone of ['Clavicle','Arm','Forearm','Hand','Digits'])assert.ok(nodes.has(bone+side),name+' → '+bone+side)
@@ -82,14 +91,14 @@ for(const name of files){
  if(name.endsWith('.webp')){
   const m=await sharp(data).metadata()
   assert.ok(m.width>60&&m.height>60,name)
-  if(name==='city/light.webp'){assert.equal(m.width,4096);assert.equal(m.height,1280)}
+  if(name==='city/light.webp'||name==='city/dawn.webp'){assert.equal(m.width,4096);assert.equal(m.height,1280)}
   if(name==='city/skyfield.webp'){assert.equal(m.width,3072);assert.equal(m.height,2048)}
   if(name.startsWith('textures/iron')){assert.equal(m.width,1024);assert.equal(m.height,1024)}
   img++
  }
 }
-const required=['models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','index.html','arrival.webp','arrival-vertical.webp']
-for(const asset of ['cabin','busbell','passcard','city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch','cane','crosswalk','shuttle','reprise'])required.push('audio/'+asset+'.mp3')
+const required=['models/isol-day.glb','models/dawn.glb','models/dawn-rider.glb','city/dawn.webp','models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','updates.html','index.html','arrival.webp','arrival-vertical.webp']
+for(const asset of ['sidewalk','wings','cyclebell','storefront','morning','cup','cabin','busbell','passcard','city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch','cane','crosswalk','shuttle','reprise'])required.push('audio/'+asset+'.mp3')
 for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','stone-n','iron','iron-n','grass','bark0','bark1','spray','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station'])required.push('textures/'+asset+'.webp')
 for(const shot of ['front','side','back','roof','door','cab'])required.push('garage/crew-'+shot+'.webp')
 for(const id of ['hatch','van','sport']){

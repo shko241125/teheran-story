@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d191f">
+<title>첫차의 두 잔 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="서울이 깨어나는 소리를 담는 217번 첫차. 테헤란로 블랙아웃의 새 에피소드를 플레이하고 얼굴과 차체, 도시의 변화를 직접 비교하세요.">
+<meta property="og:image" content="/log/morning.webp">
+<link rel="icon" href="/relay.svg">
+<style>
+@font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
+@font-face{font-family:Condensed;src:url('/fonts/Barlow-Italic.woff2') format('woff2');font-weight:800;font-style:italic;font-display:swap}
+:root{--sun:#ffcc79;--sky:#76efde;--sea:#0d191f;--txt:#eff5f5;--fade:#b3c7d0;--line:#32434a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sea);font:480 clamp(16px,1.25vw,19px)/1.65 TH,sans-serif;color:var(--txt);word-break:keep-all;letter-spacing:-.016em}
+main,nav,footer{width:min(1180px,90vw);margin:auto}
+a{color:var(--sky);text-underline-offset:.26em}
+a:focus-visible,button:focus-visible,input:focus-visible{outline-offset:4px;outline:3px solid white}
+nav,nav a,footer,.cta,.cta a{display:flex;align-items:center;gap:14px}
+nav,footer{justify-content:space-between;flex-wrap:wrap;font-size:14px;padding:23px 0}
+nav a,.cta a,footer a{text-decoration:none;font-weight:720}
+nav a:first-child{font-size:17px;color:white;gap:9px}
+nav img{width:30px}
+nav a:last-child{color:var(--sun)}
+footer{border-top:1px solid var(--line);margin-top:64px;padding-bottom:48px;color:var(--fade)}
+header{position:relative;isolation:isolate;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:clamp(488px,47vw,589px);padding:clamp(24px,4vw,60px)}
+header>img,header:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:64% center;z-index:-2}
+header:after{content:"";background:linear-gradient(90deg,#08141bea,transparent 76%),linear-gradient(0deg,#061319dd 2%,transparent 70%);z-index:-1}
+strong{font-weight:780;color:var(--txt)}
+small,.num,.tag{font-weight:760;letter-spacing:.06em;color:var(--sun);font-size:14px}
+.num{font:italic 800 1.52em/1 Condensed,sans-serif;vertical-align:-.095em}
+h1,h2,h3{font-weight:870;line-height:1.15;letter-spacing:-.055em;margin:0}
+h1{font-size:clamp(50px,7vw,92px);transform:skewX(-7deg);margin:.18em 0}
+h2{font-size:clamp(32px,3.73vw,48px);margin:.27em 0 .42em}
+h3{font-size:clamp(23px,2.28vw,31px);margin:.45em 0}
+p{max-width:43em;color:var(--fade);margin:.4em 0 1.23em}
+header p{max-width:24em;color:white;font-weight:550}
+.cta{gap:12px;flex-wrap:wrap}
+.cta a{border-radius:9px;background:#0e2028de;color:var(--txt);padding:14px 21px;border:1px solid #ffffff56;font-size:16px}
+.cta a:first-child{background:var(--sun);color:#111d23;border-color:transparent;font-weight:840}
+.cta a:hover{background:white;color:#142128}
+header>span{margin-top:15px;font-size:13px;color:#d4e3eb}
+section{margin:clamp(56px,7vw,100px) 0}
+.logs{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.8vw,24px)}
+button{appearance:none;background:#182931;display:block;color:inherit;cursor:pointer;padding:0;width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;text-align:left;font:inherit}
+button:hover,button[aria-pressed=true]{border-color:var(--tone)}
+button img,figure img{display:block;width:100%;height:auto}
+button div{display:flex;align-items:center;gap:10px;padding:15px 17px 0;font-weight:750}
+button b{font-size:13px;font-weight:800;margin-left:auto;color:var(--tone)}
+button svg{display:block;width:calc(100% - 34px);height:46px;margin:0 17px 11px;color:var(--tone)}
+.pair{display:grid;grid-template-columns:1.31fr 1fr;gap:5%;align-items:center;border-top:1px solid var(--line);padding-top:clamp(28px,4vw,52px)}
+.pair:nth-child(even) figure{order:2}
+figure{margin:0;position:relative}
+figure img{border-radius:11px}
+figcaption{font-size:14px;color:var(--fade);margin-top:11px}
+#light{--wipe:43%;border-radius:13px;overflow:hidden;position:relative;isolation:isolate}
+#light img{display:block;width:100%;border-radius:0}
+#light img+img{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--wipe)) 0 0)}
+#light span{position:absolute;top:16px;color:white;background:#0a1a21de;border-radius:6px;padding:4px 11px;font:italic 800 22px/1.3 Condensed,sans-serif}
+#light span:first-of-type{left:18px}
+#light span:last-of-type{right:18px;color:var(--sun)}
+#light i{position:absolute;left:var(--wipe);top:0;bottom:0;width:2px;background:white}
+#light i:before{content:'↔';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#101e23;display:grid;place-items:center;background:white;border-radius:50%;height:42px;width:42px;font-size:24px;font-weight:840}
+input{position:absolute;inset:0;cursor:ew-resize;width:100%;height:100%;margin:0;opacity:0}
+#light:focus-within{outline:3px solid var(--sky);outline-offset:4px}
+kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
+@media(max-width:740px){
+ nav{padding:16px 0}nav a:first-child{font-size:15px}nav img{width:24px}
+ header{min-height:495px;padding:21px}header:after{background:linear-gradient(0deg,#071318fb 4%,#0b1923a6 61%,transparent)}
+ header>img{object-position:55% center}.cta a{padding:13px;font-size:14px}
+ .pair,.logs{grid-template-columns:1fr;gap:22px}.pair:nth-child(even) figure{order:0}
+ .logs button{display:grid;grid-template-columns:42% 1fr;grid-template-rows:auto 1fr}
+ button img{grid-row:span 2;height:100%;object-fit:cover}button div{padding:12px 12px 0;gap:5px}
+ button svg{height:34px;margin:auto 12px;width:calc(100% - 24px)}button b{font-size:12px}
+}
+</style>
+</head>
+<body>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#record">제작 기록 ↓</a></nav>
+<main>
+<header>
+<img src="/log/morning.webp" alt="아침 햇살이 비치는 삼성역 앞 테헤란로" fetchpriority="high">
+<small><span class="num">06:17</span>　선릉역 → 역삼역</small>
+<h1>첫차의 두 잔</h1>
+<p>정전이 일어나기 전, 무전에는 열두 초의 공백이 남았다. 다음 날 첫차에 오른 이솔과 함께 그 시간을 서울의 아침 소리로 채워 보세요.</p>
+<div class="cta"><a href="/?episode=morning">첫차 타기 ▶</a><a href="/">본편 플레이</a></div>
+<span>바로 타면 본편과 별도로 저장됩니다. 본편 엔딩 후에도 이어서 탈 수 있어요.</span>
+</header>
+<section>
+<small>01　/　217번 창가</small>
+<h2>열두 초짜리 소리 엽서</h2>
+<p>세 장면을 눌러 아침을 미리 들어 보세요. 게임에서는 창밖에 표시가 뜨면 <kbd>E</kbd>나 녹음 버튼을 누르세요. 놓쳐도 역삼역에서 태성의 예비 녹음으로 복원할 수 있어요.</p>
+<div class="logs">
+<button type="button" style="--tone:#70eee1" aria-pressed="false"><img src="/log/wings.webp" alt="선릉역에서 날아오르는 새들"><div>날갯짓<b>▶ 04초</b></div><audio src="/audio/wings.mp3" preload="none"></audio></button>
+<button type="button" style="--tone:#ffce79" aria-pressed="false"><img src="/log/store.webp" alt="갓 구운 빵이 진열된 첫빛제과"><div>가게 셔터<b>▶ 04초</b></div><audio src="/audio/storefront.mp3" preload="none"></audio></button>
+<button type="button" style="--tone:#ff9e89" aria-pressed="false"><img src="/log/cycle.webp" alt="역삼역 방향으로 자전거를 타는 배달원"><div>자전거 벨<b>▶ 04초</b></div><audio src="/audio/cyclebell.mp3" preload="none"></audio></button>
+</div>
+<p role="status" id="status"></p>
+</section>
+<section class="pair">
+<figure><img loading="lazy" src="/log/cups.webp" alt="횡단보도 옆에서 커피를 나누는 이솔과 민서"><figcaption>역삼역 3번 출구 앞 · 게임 화면</figcaption></figure>
+<article><small>02　/　잔빛커피</small><h2>천천히 걸어야 하는 이유</h2>
+<p>왼손에 한 잔, 오른손에 한 잔. 급히 돌아서면 커피가 넘칩니다. 민서에게 한 잔을 건넨 뒤 세 소리를 원하는 순서로 들려주세요. 순서에 따라 달라지는 민서의 답장 여섯 장은 배지 메뉴에 모입니다.</p>
+<p><kbd>Q</kbd> 또는 화면의 안내 버튼으로 보행 경로를 따라갑니다. 직접 움직이면 안내를 멈춰요. 엽서를 만들 때는 <kbd>Q</kbd>로 순서를 바꾸고 <kbd>E</kbd>로 재생합니다.</p></article>
+</section>
+<section id="record">
+<small>제작 기록　/　빌드 1.7.0</small>
+<h2>같은 거리, 다른 시간</h2>
+<p>사진 가운데 선을 밀어 삼성역의 낮과 아침을 비교해 보세요. 여름 아침 햇빛이 건물 틈으로 들어오는 방향에 맞춰 가로수와 건물의 그림자를 다시 계산했습니다.</p>
+<figure id="light">
+<img loading="lazy" src="/log/morning.webp" alt="오전 6시 17분"><img loading="lazy" src="/log/day.webp" alt="오후 2시 17분">
+<span>14:17</span><span>06:17</span><i aria-hidden="true"></i>
+<input type="range" min="0" max="100" value="43" aria-label="화면에서 낮이 차지하는 비율">
+</figure>
+</section>
+<section class="pair">
+<figure><a href="/log/eyes.webp"><img loading="lazy" src="/log/eyes.webp" alt="이솔과 민서의 얼굴과 눈 주변 세부 모델링 비교"></a><figcaption>이솔과 민서 · 얼굴 조형 비교 · 눌러서 크게 보기</figcaption></figure>
+<article><small>인물　/　한이솔과 민서</small><h2>시선이 먼저 움직입니다</h2>
+<p>눈꺼풀과 홍채, 눈썹과 입술을 다시 다듬었습니다. 도보로 코너를 돌면 눈과 머리가 몸보다 먼저 돌아갑니다. 보폭은 이동 거리에 맞추고 경사에서는 두 발이 닿는 높이에 따라 무릎을 굽힙니다.</p>
+<p>배달원의 발은 자전거 페달과 함께 돌고, 이솔이 손을 펴는 순간 민서가 종이컵을 받아 쥡니다.</p></article>
+</section>
+<section class="pair">
+<figure><a href="/log/paint.webp"><img loading="lazy" src="/log/paint.webp" alt="차체 도장 전후 비교. 위에서부터 선율 GT, 온새 EV, 이음 V"></a><figcaption>왼쪽 변경 전 · 오른쪽 변경 후 · 눌러서 크게 보기</figcaption></figure>
+<article><small>차고　/　세 차종</small><h2>곡면을 따라 흐르는 반사광</h2>
+<p>선율 GT의 도어와 온새 EV의 펜더를 돌려 보세요. 보는 각도에 따라 색의 깊이가 달라지고, 가까이 다가가면 투명 코팅 아래 금속 입자가 빛납니다. 멀어지면 입자를 서서히 감춰 주행 중 반짝임을 줄입니다.</p>
+<a href="/">삼성역에서 출발하기 →</a></article>
+</section>
+<section class="pair">
+<figure><a href="/log/center.webp"><img loading="lazy" src="/log/center.webp" alt="인도에서 올려다본 센터필드 두 동의 반사 유리와 루버"></a><figcaption>테헤란로에서 바라본 센터필드 · 게임 화면</figcaption></figure>
+<article><small>건축　/　센터필드</small><h2>두 동의 유리벽에 맺히는 서울</h2>
+<p>지도에 있는 두 건물의 방향과 너비를 따라 입면을 세 구간으로 나눴습니다. 수직 루버 사이로 하늘이 서로 다른 각도로 비칩니다. 입구에 가까이 가면 캐노피와 로비가 보입니다.</p>
+<a href="https://github.com/shko241125/teheran-story/blob/main/docs/LANDMARKS.md">건축 자료와 구현 과정 ↗</a></article>
+</section>
+<section class="pair">
+<figure><a href="/log/exit.webp"><img loading="lazy" src="/log/exit.webp" alt="지하철역 입구의 양쪽 손잡이와 유도 블록"></a><figcaption>선릉역 · 출구 앞 보행 시점</figcaption></figure>
+<article><small>거리　/　삼성·선릉·역삼</small><h2>노란 길 끝에서</h2>
+<p>지하철 출입구의 유도 블록을 덮고 있던 판을 걷어냈습니다. 계단이 시작되는 지점에는 가장자리 표시와 두 줄의 손잡이를 달고, 걸으면서도 찾기 쉽도록 출구 번호를 표시했습니다.</p>
+<a href="https://github.com/shko241125/teheran-story/blob/main/docs/REFERENCES-KO.md">실차와 거리 참고 자료 ↗</a></article>
+</section>
+<section class="pair">
+<figure><img loading="lazy" src="/log/bus.webp" alt="시내버스 좌석과 통로, 하차 단말기"></figure>
+<article><small>이전 기록　/　빌드 1.6.0</small><h2>하루 217번 개통</h2>
+<p>본편의 자유 주행에서 버스에 탈 수 있습니다. 창가에 앉아 풍경을 구경하다가 하차벨을 눌러 마음에 드는 골목을 걸어 보세요. 게임 속 217번은 실제 정류장 위치를 참고한 가상 노선입니다.</p>
+<a href="https://github.com/shko241125/teheran-story/commit/aad6910d1c8d28f3401bbd47376a7362978d72c1">이 버전의 코드 보기 ↗</a></article>
+</section>
+</main>
+<footer><span>지도 © OpenStreetMap contributors · 서울특별시</span><a href="/credits.html">자료와 제작 정보</a><a href="https://github.com/shko241125/teheran-story">GitHub ↗</a></footer>
+<script>
+const slider=document.querySelector('input')
+slider.oninput=()=>slider.parentNode.style.setProperty('--wipe',slider.value+'%')
+const tracks=Array.from(document.querySelectorAll('button'))
+const statusText=document.querySelector('#status')
+const stop=b=>{
+ const a=b.querySelector('audio')
+ a.pause()
+ b.setAttribute('aria-pressed','false')
+ b.querySelector('b').textContent='▶ 04초'
+}
+const peaks=[[28,29,29,31,35,37,38,33,15,10,11,10,11,15,28,14,31,30,26,16,20,47,65,76,97,100,96,81,40,35,56,51,52,57,49,48,51,51,54,44,52,47,34,37,45,26,32,37,25,37,30,34,48,35,32,54,40,60,51,40,56,46,43,53,46,47,50,39,40,40,35,30,38,24,21,23,18,35,43,27,49,34,48,56,60,62,64,52,31,38,30,33,44,34,43,21],[30,25,25,26,24,27,30,34,41,40,48,47,54,55,57,61,73,97,96,91,79,87,93,85,85,80,89,88,81,88,77,80,100,84,77,86,81,84,96,91,83,83,83,79,74,77,73,76,73,74,69,67,66,74,62,58,56,60,60,55,52,47,50,48,48,48,38,39,32,32,35,32,31,27,27,25,24,23,23,23,22,22,21,23,23,22,22,22,21,21,20,20,20,20,21,16],[4,6,8,8,9,9,9,9,9,10,9,9,10,9,9,10,10,11,11,10,10,11,11,11,15,83,61,54,52,90,66,45,35,34,29,22,20,18,17,16,13,13,13,12,11,12,10,11,12,12,79,46,37,56,100,65,53,52,47,38,34,27,26,22,25,25,25,25,23,23,24,23,22,20,19,17,17,16,14,13,12,11,11,11,11,10,10,10,11,11,11,11,18,11,10,8]]
+tracks.forEach((b,i)=>{
+ const a=b.querySelector('audio')
+ const set=x=>b.querySelector('rect').setAttribute('width',String(x*peaks[i].length))
+ const n=peaks[i].length
+ const shape=peaks[i].map((y,j)=>'M'+(j+.5)+' '+(103-y)+'v'+(2*y+3)).join('')
+ b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 '+n+' 208" aria-hidden="true" preserveAspectRatio="none"><defs><clipPath id="p'+i+'"><rect width="0" height="208"/></clipPath></defs><path d="'+shape+'" stroke="currentColor" stroke-width=".61" opacity=".68"/><path d="'+shape+'" stroke="#fff" stroke-width=".85" clip-path="url(#p'+i+')"/></svg>')
+ a.ontimeupdate=()=>set(a.currentTime/4)
+ a.onended=()=>{stop(b);set(0)}
+ b.onclick=async()=>{
+  const playing=!a.paused
+  tracks.forEach(t=>{stop(t);t.querySelector('audio').currentTime=0})
+  statusText.textContent=''
+  if(!playing){
+   try{await a.play();if(!a.paused){b.setAttribute('aria-pressed','true');b.querySelector('b').textContent='Ⅱ 멈춤'}}
+   catch(e){if(e.name!=='AbortError')statusText.textContent='소리를 불러오지 못했습니다. 한 번 더 눌러 주세요.'}
+  }
+ }
+})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)tracks.forEach(stop)})
+</script>
+</body>
+</html>

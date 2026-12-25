@@ -8,6 +8,7 @@ from actor_motion import pose,rot,side,rest_skeleton,build_rig,SIDES,TIMINGS
 from isol_workwear import stripe,soft_panel,arm_w,torso_w,textile_texture,textile_uv
 from isol_uniform import shoe_w
 import actor_portrait as portrait
+import numpy as np
 
 HN='Head'
 INK='182737'
@@ -25,11 +26,17 @@ def motions(name):
     # The last clip is a low greeting or an open-palm signal.
     TIMINGS['Answer']=90
     TIMINGS['Board']=70
-    clips=('Idle','Walk','Answer','Board') if name=='minseo' else ('Idle','Walk','Answer','Drive')
-    return clips, rider if name=='minseo' else driver
+    TIMINGS['Accept']=102
+    TIMINGS['Enjoying']=120
+    clips=('Idle','Walk','Answer','Board','Accept','Enjoying') if name=='minseo' else ('Idle','Walk','Answer','Drive')
+    from offshift import guest
+    return clips, guest if name=='minseo' else driver
 
 def rider(table,action,t):
     if action=='Board':return board(table,t)
+    if action in ('Accept','Enjoying'):
+        from offshift import accept
+        return accept(table,action,t)
     walking=action=='Walk'
     f=pose(table,'Walk' if walking else 'Idle',t)
     ang=t*tau
@@ -150,7 +157,7 @@ def features(mesh,woman):
     portrait.SKULL=[(z,rx*(1+(.086 if woman else .151)*gauss(z,1516,23)+(.06 if not woman else .022)*gauss(z,1583,51)),
             fr+(1.8 if woman else 4.05)*gauss(z,1513,15),bk-3.6*gauss(z,1603,40)) for z,rx,fr,bk in ref]
     portrait.sculpt=sculpt
-    portrait.head(mesh,field=False)
+    portrait.head(mesh,field=False,round_lid=woman)
     portrait.sculpt=original;portrait.SKULL=ref
     if not woman:
         for s in SIDES:
@@ -222,28 +229,48 @@ def hair(mesh,woman):
             pts=[(x,y-i*i*.12,z+.6*cos(i*2)) for x,y,z in span]
             mcol=shade('474545',.9+.19*sin(i*13))
             mesh.tube(pts,[(2,2),(4,4),(5,4),(6,5),(6,5),(7,5),(6,4),(1,1)],HN,mcol,7,'Hair',guide=Z)
-    for s in SIDES:
-        for r in range(5 if woman else 0):
-            # Fringe shaped by a tapered path across the brow.
-            seq=[(.13*s,1679),(.19*s,1662),(.29*s,1642),(.55*s,1627),(.81*s,1621),(1.03*s,1616),(1.15*s,1603)]
-            nodes=[]
-            for i,(phi,z) in enumerate(seq):
-                z+=(r-2)*4+(6 if not woman else -6)
-                rx,fr,bk=curve(curvepoints,z)
-                nodes.append((sin(phi)*(rx+1.5),.5*(fr+bk)+cos(phi)*(.5*(fr-bk)+3.6),z))
-            mesh.tube(nodes,[(2,3),(6,6),(6,6),(6,6),(5,5),(4,2),(.73,.4)],HN,shade(colour,.8+.1*r),6,'Hair',guide=Z)
+    if woman:
+        # Swept curtain fringe. A convex sheet gives each lock its own
+        # highlight while its underside curls into the main hair mass.
+        for s in SIDES:
+            rng=np.random.default_rng(719+s)
+            for r in range(10):
+                path=[(.08,1679),(.14,1661),(.20,1644),(.30,1629),
+                      (.48,1618),(.74,1611),(.91,1603),(1.08,1582)]
+                rows=[]
+                offset=rng.uniform(-1.45,1.45)
+                for i,(phi,z) in enumerate(path):
+                    t=i/(len(path)-1)
+                    bend=sin(t*pi)
+                    strand=(r-4.5)/4.5
+                    width=(.068+.047*cos(r*2)**2)*bend**.68+.0014
+                    centre=phi+.108*strand+.035*s*bend+.017*sin(3*r+t*5)
+                    z+=offset+strand*(2.65+6.13*bend)+2.4*s+sin(r*2)*9*t**4
+                    rx,fr,bk=curve(curvepoints,z)
+                    row=[]
+                    for k in (-1,0,1):
+                        phi=s*(centre+k*width)
+                        lift=(4.68+(1-k*k)*1.12+1.27*cos(r*3.7))*bend
+                        p=(sin(phi)*(rx+lift),.5*(fr+bk)+cos(phi)*(.5*(fr-bk)+lift),z-k*4.45*bend)
+                        tone=.83+.09*sin(r*5)+.18*(1-k*k)
+                        row.append(mesh.pt(p,HN,shade('5d3c34',tone),(.5+phi/tau,1-t)))
+                    rows.append(row)
+                mesh.grid(rows,False,flip=s>0,mat='Hair')
     mesh.track('hair')
 
 
 def create(name,partial=False):
     woman=name=='minseo'
     table=rest_skeleton(True,False)
+    if woman:
+        from offshift import thumb_rig
+        thumb_rig(table,False)
     rig=build_rig(name,table)
     mats={'Weave':material('217_Cloth',.77,color_tex=textile_texture(),repeat=True),
           'Tech':material('217_Equipment',.43),'Skin':material('217_Skin',.65),
           'Metal':material('217_Hardware',.27,.53),
           'Hair':material('217_Hair',.48,color_tex=portrait.painted_fibres()),
-          'Portrait':material('217_Portrait',.61,color_tex=portrait.painted_skin(role=name))}
+          **portrait.portrait_materials("217",name)}
     m=Mesh(name.title())
     features(m,woman)
     hair(m,woman)
@@ -254,6 +281,8 @@ def create(name,partial=False):
             shaft=Mesh('Cane','Tech')
             cane(shaft)
             parts.append(shaft)
+            from offshift import coffee
+            parts.append(coffee(-1,True))
     textile_uv(parts)
     return rig,table,[mesh.realise(rig,mats) for mesh in parts]
 
@@ -280,10 +309,10 @@ def cane(m):
     m.ell(P(LENGTH),(ROLLER,ROLLER,ROLLER),h,'f1eae3',15,10)
     m.track('folding cane')
 
-def hand(m,s,woman):
+def hand(m,s,woman,casual=False):
     held=woman and s>0
     h='Hand'+side(s);D='Digits'+side(s);T='Tips'+side(s)
-    skin=TONE if woman else 'c58a68'
+    skin='d59b7e' if casual else TONE if woman else 'c58a68'
     m.loft([(741,s*240,23,14,27),(750,s*241,23,19,37),(774,s*242,24,20,39),(791,s*242,23,19,37),
             (823,s*241,17,20,29),(850,s*241,17,26,28),(882,s*240,15,30,31)],
            14,lambda p,a,k:series(p.z,[(742,h),(834,h),(880,'Forearm'+side(s))]),
@@ -296,13 +325,18 @@ def hand(m,s,woman):
                  (198,46,z-1),(191,37,z-2),(190,26,z-3),(191,19,z-6)]
             bone=h
         else:
-            pts=[(s*(241-32*u**1.69),y+(23-y)*u*.09,759-l*u) for u in (0,.19,.38,.47,.67,.75,.91,1)]
+            curl=[23,37,38,25] if woman else [26,33,38,28.55] if s>0 else [35.5,33,37,27]
+            curve_x=curl[i] if woman or casual else 32
+            pts=[(s*(241-curve_x*u**1.69),y+(23-y)*u*.09,759-l*u) for u in (0,.19,.38,.47,.67,.75,.91,1)]
             bone=lambda p,a,k:series(p.z,[(697,T),(724,D),(744,D),(764,h)])
         m.tube(pts,[r*f for f in (1.04,1.02,.93,.99,.89,.97,.8,.46)],bone,skin,8,'Skin',guide=Y)
         if not held:m.ell(V(pts[-2])+X*s*5,(2,5.5,6.9),bone,'edb6a1',7,4,'Skin',rot=axisrot(Y,s*25))
     thumb=[(s*234,38,809),(s*224,49,797),(s*207,49,783),(s*194,44,770),(s*192,42,761),(s*190,42,755)]
+    if casual or (woman and s<0):
+        thumb=[(s*x,y,z) for x,y,z in [(234,38,809),(226,50,803),(214,53,804),(202,48,806),(190,42,808),(181,37,809),(177,34,808)]]
     if held:thumb=[(231,13,817),(222,6,808),(209,3,797),(197,6,786),(192,13,779),(190,16,774)]
-    m.tube(thumb,[(13,15),(15,14),(13,11),(11,10),(10,9),(5,5)],h,skin,9,'Skin',guide=Y)
+    tw=lambda p,*_:wmix(h,'Thumb'+side(s),smooth(232,208,abs(p.x)))
+    m.tube(thumb,[(13,15),(15,14),(13,11),(11,10),(10,9)]+([(8,8)] if len(thumb)==7 else [])+[(5,5)],tw if len(thumb)==7 else h,skin,9,'Skin',guide=Y)
     if woman and s<0:
         m.loft([(846,s*241,17,28,29),(850,s*241,17,28,29),(860,s*241,17,28,29)],14,'Forearm.L',BRASS,'Metal')
         m.box((-269,17,854),(6,21,26),'Forearm.L',BRASS,3,'Metal')

@@ -365,3 +365,8 @@ input[type=range]{width:clamp(100px,17vw,187px);height:37px;margin:0;accent-colo
  .bus-line header h3{font-size:17px}
  .bus-line header span{font-size:13px}
 }
+
+#menu .dawn-photo{background:linear-gradient(115deg,#051a25f3,#122536b8),url('/log/morning.webp') center/cover}
+#menu a{color:var(--mint);text-underline-offset:.22em}
+#menu .note{border-top:1px solid var(--stroke);padding-top:13px;font-size:14px;color:#ffce79}
+#menu .note p{margin-top:.5em;color:white}

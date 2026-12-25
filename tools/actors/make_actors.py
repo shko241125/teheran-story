@@ -16,24 +16,34 @@ from actor_motion import *
 import actor_portrait as portrait
 
 def new_cast(name,partial):
-    hero=name=='isol'
+    hero=name in ('isol','isol-day')
+    if name=='dawn-rider':
+        from roadster import create
+        return create(name)
     if name in ('minseo','taeseong'):
         from cast217 import create
         return create(name,partial)
     woman=name in ('isol','citizen_f')
     table=rest_skeleton(hero,hero)
+    if name=='isol-day':
+        from offshift import thumb_rig
+        thumb_rig(table,True)
     rig=build_rig(name,table)
     if hero:
         from isol_workwear import textile_texture,textile_uv
         mats={'Weave':material('Isol_Weave',.81,color_tex=textile_texture(),repeat=True),'Tech':material('Isol_Tech',.42),
               'Skin':material('Isol_Skin',.63),'Metal':material('Isol_Alloy',.3,.62),
-              'Hair':material('Isol_Hair',.47,color_tex=portrait.painted_fibres()),'Portrait':material('Isol_Portrait',.61,color_tex=portrait.painted_skin())}
+              'Hair':material('Isol_Hair',.47,color_tex=portrait.painted_fibres()),**portrait.portrait_materials("Isol")}
         hero_body=Mesh("Isol")
         meshes=[hero_body]
         portrait.head(hero_body)
         hero_body.track('portrait')
         portrait.hair(hero_body);hero_body.track('hair')
-        if not partial:
+        if not partial and name=='isol-day':
+            from offshift import dress_day, coffee
+            dress_day(hero_body)
+            meshes.extend([coffee(1),coffee(-1)])
+        elif not partial:
             from isol_workwear import dress_han
             pack=Mesh('Backpack')
             dress_han(hero_body,pack)
@@ -119,9 +129,10 @@ def inspect(name,dsc,rig,actions,objects,out,samples,width, imported=False):
             rig.data.pose_position='REST'
         if clip!='Base':rig.data.pose_position='POSE'
         for obj in objects:
+            if obj.name.startswith('Coffee'):obj.hide_render=clip not in ('Carry','Hold','Serve','Accept','Enjoy','Enjoying','Collect','Salute') or (obj.name=='CoffeeR' and (clip in ('Enjoy','Salute') or clip=='Serve' and float(frame)>=51)) or (clip=='Accept' and float(frame)<51)
             if obj.name.startswith('Backpack'):obj.hide_render=clip in ('Drive','Enter','Exit','Ride','Settle')
         zones={
-           'cane':(2.48,.51,.90,.818),'wrist':(.53,.34,.92,1),
+           'coffee':(.822,.37,1.13,1),'grip':(.55,.41,1.166,1),'cane':(2.48,.51,.90,.818),'wrist':(.53,.34,.92,1),
            'face':(.353,.008,1.588,1),'head':(.443,-.030,1.56,1.02),
            'bust':(.843,-.02,1.33,1.14),'kit':(.687,-.04,1.29,1.06),
            'boot':(.615,.055,.252,1.04),'hip':(.761,-.01,.819,1.1),
@@ -142,7 +153,7 @@ def inspect(name,dsc,rig,actions,objects,out,samples,width, imported=False):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('--actor',choices=['isol','citizen','citizen_f','courier','minseo','taeseong'],default='isol')
+    parser.add_argument('--actor',choices=['dawn-rider','isol','isol-day','citizen','citizen_f','courier','minseo','taeseong'],default='isol')
     parser.add_argument('--partial',action='store_true')
     parser.add_argument('--save',action='store_true')
     parser.add_argument('--export',action='store_true')
@@ -156,6 +167,12 @@ def main():
     out.mkdir(exist_ok=True,parents=True)
     names=TIMINGS if args.actor=='isol' else ('Idle','Walk','Ride')
     performance=pose
+    if args.actor=='dawn-rider':
+        from roadster import motions
+        names,performance=motions()
+    if args.actor=='isol-day':
+        from offshift import motions
+        names,performance=motions()
     if args.actor in ('minseo','taeseong'):
         from cast217 import motions
         names,performance=motions(args.actor)

@@ -5,6 +5,7 @@ import {CHAPTERS,chapters,chips,parks,run} from '../content'
 import {lookouts} from '../lens'
 import {names,routeNames,routeIndex} from '../reply'
 import {awards} from '../state'
+import {letters,listen,takes} from '../daybreak'
 import {radio,ending,epilogue} from '../radio'
 import {dist} from '../math'
 import {bound,perSide} from '../ride'
@@ -37,6 +38,15 @@ const help=[
  '삼성부터 역삼까지 다시 신호가 흐른다. 골목의 기록을 모으거나 다른 경로로 복구 작전에 도전해 보자.'
 ]
 export function summary(g:Game){
+ if(g.dawn.active)return `<div class="brief"><section class="episode dawn-photo">
+ ${heading('후일담   /   선릉역 → 역삼역','첫차의 두 잔','정전 다음 날 아침. 민서가 기다리는 역삼역으로 가며 서울이 깨어나는 소리를 담으세요.')}
+ ${dataRow([['여정',g.dawn.face],['녹음',g.dawn.count+' / 3'],['선명한 소리',g.dawn.sharp+' / 3']])}
+ <div class="actions">${action('resume',g.dawn.clock<1?'첫차 타기':'계속하기','play','primary')}${action('morning','처음부터','back')}${action('roam','낮으로 복귀','sun')}</div>
+ </section><section class="box explainer"><h3>창밖에서 찾은 12초</h3>
+ <p>기록 표시가 금빛 칸에 들어올 때 E 또는 녹음 버튼을 누르세요. 녹음은 4초간 이어집니다. 놓친 소리는 종점에서 태성의 예비 녹음으로 채울 수 있어요.</p>
+ <p>하차하면 보도의 안내선을 따라가세요. Q로 자동 보행을 켜고 E로 커피를 받을 수 있습니다. 두 잔을 든 채로 급하게 방향을 바꾸면 커피가 흔들려요.</p>
+ <p><a href="/">본편 열기</a> · <a href="/updates.html">제작 기록 보기</a></p></section></div>`
+
  const s=g.state,k=s.stage
  const route=`<div class="stages">${CHAPTERS.map((v,i)=>`<div class="${g.recovered>i?'done':g.recovered===i?'current':''}"><i>${g.recovered>i?svg('check',17):decimal(i+1)}</i>${v}</div>`).join('')}</div>`
  return `<div class="brief">
@@ -52,6 +62,7 @@ export function summary(g:Game){
  ${action('tab-map','지도에서 위치 보기','map','row-action')}
  ${action('tab-jobs','자유 주행과 현장 의뢰','flag','row-action')}
  ${action('tab-help','조작 방법','info','row-action')}
+ <p><a href="/updates.html" target="_blank" rel="noopener">첫차의 두 잔과 제작 기록 ↗</a></p>
  </section></div>
  ${s.received.length?'<section class="logbook"><h3>'+svg('radio',22)+'수신한 무전</h3><ol>'+s.received.slice().reverse().map(key=>{
   const [who,line]=radio[key]
@@ -80,6 +91,7 @@ export function jobs(g:Game){
  return `${heading('테헤란로 전 구간','자유 주행',g.story?'스토리 진행은 저장됩니다. 본부에서 이어갈 수 있어요.':g.challenge?'진행 중인 의뢰 · '+g.taskName:'지도에서 목적지를 찍거나 의뢰를 고르세요.')}
  <div class="job-grid">
  ${list('compass','도시 탐색','차에서 내려 골목까지 걸어 보세요. 파란 점으로 표시된 지원 차량에 올라탈 수도 있습니다.',action('roam',g.story?'주행 시작':g.challenge?'의뢰 종료':'계속 주행','play','primary'))}
+ ${s.stage===10||s.badges.includes('clear')?list('sun','첫차의 두 잔','정전 다음 날 아침, 선릉역에서 217번 첫차에 타세요. 세 소리를 녹음하고 커피 두 잔을 들고 민서를 찾아가세요.',action(g.dawn.active?'resume':'morning',g.dawn.active?'계속하기':'첫차 타기','play','primary')):''}
  ${list('bus','217번 버스','양쪽 16개 정류장에서 창밖의 테헤란로를 감상하세요. 원하는 정류장에 도착하기 전에 하차벨을 누르세요.<br>하차 기록&nbsp; '+s.stamps.length+' / 14',action('tab-line','정류장 선택','bus'))}
  ${list('camera','세 장의 서울','삼성·선릉·역삼역에서 내려 보도 단말을 찾고 옥상 카메라로 세 건물을 찍으세요.<br>촬영한 사진&nbsp; '+g.photoCount+' / 3',action(g.photoCount===3?'tab-badges':'survey',g.photoCount===3?'사진첩과 자유 촬영':'단말 찾기','camera'))}
  ${list('flag','동쪽 급송','예비 시계를 삼성역까지 운반하세요. 115초 이내 도착과 무충격 완주에 각각 배지가 있습니다.<br>최고 기록&nbsp; '+(s.challengeBest?s.challengeBest.toFixed(2)+'초':'—'),action('sprint','역삼에서 출발','arrow'))}
@@ -117,6 +129,7 @@ export function collection(g:Game){
  ${g.photoCount===3?'<section class="box album"><h3>옥상 자유 촬영</h3><p>복구팀의 카메라가 열렸습니다. 구도를 골라 셔터를 누르면 PNG 사진을 내려받습니다. 임무 사진은 그대로 남아요.</p><div class="actions">'+lookouts.map((view,i)=>action('vista-'+i,view.station+'역','compass')).join('')+'</div></section>':''}
  <div class="collection">${Object.entries(awards).map(([id,[name,desc]])=>`<div class="achievement box ${s.badges.includes(id)?'won':''}">${svg('badge',28)}<div><h4>${name}</h4><p>${desc}</p></div></div>`).join('')}</div>
  ${s.badges.includes('clear')?'<div class="actions">'+action('replay','엔딩 다시 보기','play')+'</div>':''}
+ ${s.postcards?.length?'<section class="box album">'+caption('역삼역  /  선명한 소리 최고 '+s.bestTakes+'개')+'<h3>민서의 소리 엽서　'+s.postcards.length+' / 6</h3>'+s.postcards.map(i=>'<div class="note"><b>'+letters[i][0]+'</b>　'+listen(i).map(n=>takes[n].name).join(' → ')+'<p>“'+letters[i][1]+'”</p></div>').join('')+'</section>':''}
  ${heading('무전 기록','기록 칩  '+s.collected.length+' / 7')}
  ${s.collected.length===7&&(s.received.includes('echo')||s.stage===10)?'<section class="box coda">'+caption('복원한 첫 무전  /  14시 16분 48초')+'<h3>두 잔의 커피</h3><p>'+epilogue+'</p></section>':'<p>일곱 개의 칩을 모으고 복구를 완료하면 정전 직전의 첫 무전이 복원됩니다.</p>'}
  <div class="records">${chips.map((c,i)=>`<article><small>${decimal(i+1)}</small><div><h4>${s.collected.includes(i)?c.name:'아직 찾지 못한 기록'}</h4>${s.collected.includes(i)?'<p>'+c.text+'</p>':''}</div></article>`).join('')}</div>`
@@ -197,7 +210,7 @@ export function finale(g:Game){
  ${win?dataRow([['복구 시간',seconds(s.elapsed)],['추격 경로',s.routeWin==='reply'?'명령 반송':s.routeWin==='corner'?'골목':'대로'],['동기화 보너스',s.perfect+' / 3'],['획득한 배지',s.badges.length+'개']]):
  `<div class="route-select">${action('avenue','대로 돌파','arrow','',s.choice==='avenue')}${action('side','골목 잠행','route','',s.choice==='side')}${action('reply','명령 반송','radio','',s.choice==='reply')}</div>
  <p>${s.choice==='reply'?'시속 60km로 유인하세요. 판독률 50%부터 명령을 복사하고 14초 안에 시속 30~78km로 중계기를 통과하세요.':s.choice==='side'?'선릉역을 지난 뒤 오른쪽 골목으로 진입하세요. 서로 다른 두 모퉁이에서 시야를 2초씩 끊으세요.':'대로에서 회수차와 '+(65-6*Math.min(3,s.attempts))+'m 이상 거리를 3초간 유지하세요.'}</p>`}
- <div class="actions">${win?action('after','자유 주행 계속','car','primary')+action('replay','엔딩 다시 보기','play')+action('story','다시 도전','back'):action('retry','다시 시도','back','primary')+action('roam','자유 주행','car')}</div>
+ <div class="actions">${win?action('morning','다음 날 첫차','sun','primary')+action('after','자유 주행 계속','car')+action('replay','엔딩 다시 보기','play')+action('story','다시 도전','back'):action('retry','다시 시도','back','primary')+action('roam','자유 주행','car')}</div>
  </div>`
 }
 
@@ -238,7 +251,7 @@ export function line(g:Game){
    }).join('')}</ol></section>`
  }
  return `${heading('하루 217  /  삼성 · 선릉 · 역삼','정류장 선택',ride.active?'다른 출발지를 누르면 지금 타고 있는 버스에서 내립니다.':'정류장 이름을 누르면 승강장에서 시작합니다. 양방향에서 각 두 곳에 내리면 배지를 받습니다.')}
- <div class="actions">${action('tab-jobs','자유 주행','left')}${ride.active?action('resume','계속 타기','play','primary')+action('reset','버스에서 내리기','door'):action('ride-'+nearest.id,'가까운 곳에서 탑승','bus','primary')}</div>
+ <div class="actions">${action('tab-jobs','자유 주행','left')}${ride.active?action('resume','계속 타기','play','primary')+(g.dawn.active?action('roam','낮으로 복귀','sun'):action('reset','버스에서 내리기','door')):action('ride-'+nearest.id,'가까운 곳에서 탑승','bus','primary')}</div>
  <div class="bus-grid">${list(0)}${list(1)}</div>
  <p>공개 정류장 자료를 활용해 만든 게임 속 노선입니다. 반대 방향으로 돌아가려면 다른 쪽 정류장을 선택하세요.</p>`
 }

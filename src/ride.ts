@@ -287,11 +287,13 @@ export class Ride{
  }
  step(g:Game,input:Frame,dt:number){
   this.elapsed+=dt;this.seconds+=dt
-  if(input.tap.has('route')&&this.canSkip)this.fast=!this.fast
-  if(this.phase==='wait'&&(input.tap.has('enter')||input.tap.has('use'))){
+  const day=g.dawn.line
+  if(day)g.dawn.busInput(g,input,dt)
+  else if(input.tap.has('route')&&this.canSkip)this.fast=!this.fast
+  if(!day&&this.phase==='wait'&&(input.tap.has('enter')||input.tap.has('use'))){
    g.endTrip(false);return
   }
-  if(this.seated){
+  if(this.seated&&!day){
    if(this.cabinReady&&input.tap.has('camera')){
     this.view=(this.view+1)%cabinViews.length
     this.pan=this.tilt=0
@@ -300,12 +302,13 @@ export class Ride{
    this.tilt=clamp(this.tilt+input.lookY*.003-input.throttle*dt*.77,-.88,.93)
    if(input.tap.has('use')||input.tap.has('enter'))this.requestStop(g)
   }
-  const count=this.multiplier
+  const count=day?g.dawn.laps(this):this.multiplier
+  const worldStep=day?dt*g.dawn.rate(this):dt
   // A faster clock keeps 60 Hz contact, braking and door timing. It
   // neither jumps the passenger bus ahead nor bypasses other vehicles.
   for(let k=0;k<count;k++){
-   g.traffic.advance(dt,g.voltage,undefined,false,undefined,0,g.parked)
-   g.people.step(dt,g.player)
+   g.traffic.advance(worldStep,g.voltage,undefined,false,undefined,0,g.parked)
+   g.people.step(worldStep,g.player)
    if(this.phase==='wait'){
     this.locate()
     const v=this.bus
@@ -319,7 +322,7 @@ export class Ride{
     continue
    }
    if(!this.seated)break
-   this.travelTime+=dt
+   this.travelTime+=worldStep
    const s=this.bus!.transit!
    const current=this.platform
    if(s.serving&&s.next===current.index+1){
@@ -330,7 +333,7 @@ export class Ride{
    if(this.halt&&this.request===this.here){
     this.startExit(g);break
    }
-   if(this.halt||count!==this.multiplier)break
+   if(day?count!==g.dawn.laps(this):this.halt||count!==this.multiplier)break
   }
   if(this.phase==='enter'){
    const s=this.bus!.transit!

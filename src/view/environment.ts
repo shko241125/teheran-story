@@ -14,7 +14,7 @@ import {skyline,infill,treetops} from './horizon'
 import {SUN_ONLY} from './occlusion'
 import {HorizonCulling} from './visibility'
 
-const sunVector=new T.Vector3(.5,1.675,1.).normalize()
+import {dawnSky,dawnSun,noonSun} from './sunrise'
 export class District {
  readonly lighting=new UrbanLight()
  readonly scene=new T.Scene()
@@ -74,6 +74,9 @@ export class District {
   this.architecture=new Architecture(this.city,this.layers,this.lit)
   await Promise.all(pending)
   this.fixtures=new Streetscape(this)
+  this.scene.traverse(o=>{
+   if(o instanceof T.Mesh&&o.material instanceof T.ShaderMaterial&&o.material.uniforms.dawnHaze)o.material.uniforms.dawnHaze=this.lighting.dawn
+  })
  }
  private async ranges(bytes:ArrayBuffer,venues:Venues,decks:ArrayBuffer){
   const field=await new T.TextureLoader().loadAsync('/city/skyfield.webp')
@@ -83,6 +86,7 @@ export class District {
  async atmosphere(){
   const sky=await texture('sky')
   const skyMat=new T.MeshBasicMaterial({map:sky,fog:false,toneMapped:false,side:T.BackSide,depthWrite:false,color:new T.Color(.91,1.09,1.29)})
+  dawnSky(skyMat,this.lighting)
   const sphere=new T.Mesh(new T.SphereGeometry(1100,52,28),skyMat)
   sphere.rotation.y=-1.57;sphere.renderOrder=-10
   this.sky.add(sphere)
@@ -90,6 +94,24 @@ export class District {
   env.mapping=T.EquirectangularReflectionMapping
   this.scene.environment=env
   this.scene.environmentIntensity=.75
+ }
+ setMorning(early:boolean){
+  if(early===!!this.lighting.dawn.value)return
+  this.lighting.timeOfDay(early)
+  if(early)void this.lighting.sunrise().catch(()=>{})
+  this.sun.color.set(early?0xffba77:0xffeed3)
+  this.sun.intensity=early?4.28:3.43
+  this.hemi.color.set(early?0xd1d9ff:0xd0e3ff)
+  this.hemi.groundColor.set(early?0xdaa28b:0xbdab92)
+  this.hemi.intensity=early?1.02:1.46
+  this.scene.environmentIntensity=early?.53:.75
+  this.renderer.toneMappingExposure=early?.967:1.02
+  if(this.scene.fog instanceof T.FogExp2){
+   this.scene.fog.color.set(early?0xf5c0aa:0xbcd4e6)
+   this.scene.fog.density=early?.001625:.00129
+  }
+  this.sun.shadow.normalBias=early?.033:.029
+  this.sun.shadow.bias=early?-.000115:-.00009
  }
  detail(quality:number){
   this.quality=clamp(quality,0,2)
@@ -109,7 +131,7 @@ export class District {
   const p=this.camera.getWorldDirection(new T.Vector3())
   const snap=(a:number)=>Math.round(a*2)/2
   t.set(snap(x+p.x*16),snap(this.city.height(x,z)),snap(z+p.z*16))
-  this.sun.position.copy(t).addScaledVector(sunVector,200)
+  this.sun.position.copy(t).addScaledVector(this.lighting.dawn.value?dawnSun:noonSun,200)
   rear?.()
   this.renderer.render(this.scene,this.camera)
  }

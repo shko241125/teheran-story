@@ -42,7 +42,7 @@ footer{border-top:1px solid var(--line);padding-top:28px}
 </style>
 </head>
 <body><main>
-<nav><a href="/"><img alt="" src="/relay.svg">테헤란로 블랙아웃</a><a href="#geo">지도 데이터 ↓</a></nav>
+<nav><a href="/"><img alt="" src="/relay.svg">테헤란로 블랙아웃</a><a href="/updates.html">제작 기록</a><a href="#geo">지도 데이터 ↓</a></nav>
 <header>
 <small>SEOUL　/　14:17</small>
 <h1>도시를 만든 자료들</h1>
@@ -58,7 +58,7 @@ footer{border-top:1px solid var(--line);padding-top:28px}
 <h3>가공 데이터 내려받기</h3>
 <p>OpenStreetMap을 바탕으로 가공한 데이터베이스는 <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License 1.0</a>으로 제공합니다. 아래에서 같은 버전의 기계 판독용 파일을 무료로 받을 수 있습니다. 별도 교통 자료의 출처와 조건은 02 항목에서 확인하세요.</p>
 <div class="downloads">
-<a href="/city/world.json" download>도시 데이터 ↓</a><a href="/city/ground.bin" download>지형 메시 ↓</a><a href="/city/light.webp" download>건물 음영 ↓</a><a href="/city/walk.bin" download>보행 경로망 ↓</a><a href="/city/horizon.bin" download>서울 원경 ↓</a><a href="/city/skyfield.webp" download>주변 토지와 수계 ↓</a><a href="/city/woodland.bin" download>원경 수목 ↓</a><a href="/city/decks.bin" download>원경 도로망 ↓</a><a href="/city/venues.json" download>잠실 경기장과 교량 ↓</a><a href="/city/FORMAT.txt" download>파일 명세 ↓</a>
+<a href="/city/world.json" download>도시 데이터 ↓</a><a href="/city/ground.bin" download>지형 메시 ↓</a><a href="/city/light.webp" download>건물 음영 ↓</a><a href="/city/dawn.webp" download>아침 음영 ↓</a><a href="/city/walk.bin" download>보행 경로망 ↓</a><a href="/city/horizon.bin" download>서울 원경 ↓</a><a href="/city/skyfield.webp" download>주변 토지와 수계 ↓</a><a href="/city/woodland.bin" download>원경 수목 ↓</a><a href="/city/decks.bin" download>원경 도로망 ↓</a><a href="/city/venues.json" download>잠실 경기장과 교량 ↓</a><a href="/city/FORMAT.txt" download>파일 명세 ↓</a>
 </div>
 <h3>건물 높이는 어떻게 정했나요?</h3>
 <p>주행 지역과 주변 완충 구역의 4,136동 중 이동 구역 안에 중심점이 들어오는 건물 1,617동의 분포입니다. 대장 높이는 주소와 면적을 대조한 후보 값으로, 개별 현장에서 실측한 결과와 차이가 있을 수 있습니다.</p>
@@ -107,6 +107,7 @@ footer{border-top:1px solid var(--line);padding-top:28px}
 <small>03　/　ART &amp; SOUND</small>
 <h2>자동차와 인물, 건축과 소리</h2>
 <p>온새 EV, 선율 GT, 이음 V와 저상버스 하루 217의 차체와 실내, 문과 바퀴, 한이솔, 녹음가 민서, 217번 기사 태성과 보행자의 몸체, 복장과 관절 애니메이션을 Blender에서 제작했습니다. 운전석에서는 양손과 운전대의 회전, 속도와 기어, 안내 지도와 뒤쪽 차로가 연동됩니다. 엔딩은 역삼역 지도의 횡단보도에서 실시간으로 그립니다. 민서의 보행과 승차에 맞춰 지팡이와 양발의 위치를 조정했습니다. 번호판, 무인 회수차 07과 마루 택시, 차량 이름, 가상 상점 간판, 역 앞의 미디어 그래픽, 복구 장비와 HUD도 게임용으로 디자인했습니다.</p>
+<p>후일담 <a href="/?episode=morning">첫차의 두 잔</a>은 이솔과 민서가 녹음기를 들고 다시 만나는 다음 날의 이야기입니다. 사복 이솔, 두 잔을 나눠 드는 동작과 손가락, 첫빛제과 셔터, 잔빛커피, 비둘기, 자전거와 배달원은 이 장면을 위해 제작했습니다. 한국 여름 아침의 태양 방향으로 조명과 건물 그림자를 다시 계산했습니다. 후일담 바로가기는 본편과 별개의 저장 공간을 사용합니다.</p>
 <p>하루 217은 서울시 버스정류소 위치정보와 게임 속 차량 흐름을 연결한 가상의 노선입니다. 차내 노선도, 하차 단말과 안내 표지, 사진전과 소리함 포스터를 자체 제작했습니다. 진행 상태와 정류장 기록은 이 브라우저에 저장됩니다.</p>
 <p>공개된 건축물 소개를 참고해 게임용 입면과 광장을 만들었습니다. 외벽 색, 창의 배열, 아트리움, 출입구 캐노피와 공공미술 등은 게임 속 해석입니다.</p>
 <ul>
@@ -126,7 +127,7 @@ footer{border-top:1px solid var(--line);padding-top:28px}
 <li><a href="https://polyhaven.com/a/tree_small_02">tree small 02</a></li>
 <li><a href="https://polyhaven.com/a/island_tree_02">island tree 02</a></li></ul>
 <h3>오디오</h3>
-<p>주행과 추격, 역삼역 엔딩 음악 3곡, 거리 환경음과 모터, 문, 경적, 타이어, 발걸음, 충격, 무전 버튼, 회수차 센서, 버스 출입문, 차내 주행음, 승하차 단말과 하차벨, 보행 신호음, 지팡이 끝이 닿는 소리, 버스의 출발과 전력 복구 효과는 Sound로 생성한 뒤 게임에 맞게 편집했습니다. 첫 입력 뒤에 재생되며 설정에서 음악과 전체 소리를 따로 끌 수 있습니다.</p>
+<p>주행과 추격, 역삼역 엔딩과 첫차를 위한 음악 4곡, 아침 거리와 날갯짓, 셔터, 자전거 종, 종이컵 소리, 거리 환경음과 모터, 문, 경적, 타이어, 발걸음, 충격, 무전 버튼, 회수차 센서, 버스 출입문, 차내 주행음, 승하차 단말과 하차벨, 보행 신호음, 지팡이 끝이 닿는 소리, 버스의 출발과 전력 복구 효과는 Sound로 생성한 뒤 게임에 맞게 편집했습니다. 첫 입력 뒤에 재생되며 설정에서 음악과 전체 소리를 따로 끌 수 있습니다.</p>
 </section>
 <section id="code">
 <small>04　/　TECHNOLOGY</small>
@@ -139,6 +140,6 @@ footer{border-top:1px solid var(--line);padding-top:28px}
 </ul>
 <p>지명과 실제 건축물은 장소를 표현하기 위해 사용했습니다. 이 게임에 등장하는 사건과 인물은 허구이며 자료 제공기관의 후원이나 공인을 뜻하지 않습니다.</p>
 </section>
-<footer><a href="/">게임으로 돌아가기</a><a href="#geo">지도 출처 ↑</a></footer>
+<footer><a href="/">게임으로 돌아가기</a><a href="/updates.html">제작 기록</a><a href="#geo">지도 출처 ↑</a></footer>
 </main></body>
 </html>

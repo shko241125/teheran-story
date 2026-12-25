@@ -3,6 +3,7 @@ import {GLTFLoader,type GLTF} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {CARS,colors,type Drive} from '../drive'
+import {autoFinish} from './autofinish'
 import type {City} from '../city'
 import {clamp,type Pose} from '../math'
 const columnAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
@@ -91,6 +92,7 @@ export class CarView {
     if(m.name.startsWith('Lamp'))this.lamps.push(m)
     if(m.name.startsWith('Paint')){
      if(paint!==undefined)m.color.setHex(paint)
+     autoFinish(m,kind)
      m.envMapIntensity=1.26;this.paintSlots.push({material:m,original:m.color.clone()})
     }
     if(m.name.startsWith('Window')){this.glass.push(m);m.envMapIntensity=1.1;m.opacity=.77}
@@ -154,7 +156,13 @@ export class ActorView {
   this.mixer=new T.AnimationMixer(this.skin)
   for(const clip of gltf.animations)this.actions.set(clip.name,this.mixer.clipAction(clip))
   mats(this.skin,(m,_)=>{m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false})
+  this.cups(false,false)
   this.play('Idle')
+ }
+ cups(left:boolean,right:boolean){
+  const a=this.skin.getObjectByName('CoffeeL'),b=this.skin.getObjectByName('CoffeeR')
+  if(a)a.visible=left
+  if(b)b.visible=right
  }
  play(name:string,rate=1,fade=.21){
   const action=this.actions.get(name)||this.actions.get('Idle')!

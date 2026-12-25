@@ -3,7 +3,7 @@
 © OpenStreetMap contributors · 서울특별시 · 서울교통공사 · 소상공인시장진흥공단
 해당 배포판의 /credits.html 문서에 원자료 링크, 가공 내역 및 별도 조건을 수록했습니다.
 
-world.json, ground.bin, light.webp, walk.bin, horizon.bin, woodland.bin, skyfield.webp, venues.json, decks.bin의 가공 데이터베이스
+world.json, ground.bin, light.webp, dawn.webp, walk.bin, horizon.bin, woodland.bin, skyfield.webp, venues.json, decks.bin의 가공 데이터베이스
 Open Data Commons Open Database License 1.0
 https://opendatacommons.org/licenses/odbl/1-0/
 https://www.openstreetmap.org/copyright
@@ -60,7 +60,9 @@ trees, places와 신호의 위치는 실제 이용 가능 여부나 도로 안�
 정점의 월드 좌표 (X,Y,Z) = (x0 + dx × 0.01, q × 0.002, z0 + dz × 0.01)
 재질 번호 0은 보도, 1은 간선도로, 2는 골목, 3은 녹지, 4는 연석입니다.
 
-4. light.webp
+4. light.webp 및 dawn.webp
+
+dawn.webp는 같은 좌표와 채널을 사용합니다. 오전 6시 17분 여름의 태양 고도 약 11.03도에 맞춰 건물 차폐를 동쪽에서 추적했습니다.
 
 4096×1280 RGB 무손실 매개변수 텍스처입니다. 감마를 적용하지 않습니다.
 좌상단 x=-1600, z=-550에서 폭 3520m, 깊이 1100m를 덮습니다.

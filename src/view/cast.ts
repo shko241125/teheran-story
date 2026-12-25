@@ -10,6 +10,8 @@ import {Ghost} from './ghost'
 import {carShade} from './occlusion'
 import {BusView} from './bus'
 import {CoachView,prepareInterior,interiorReady} from './passenger'
+import {FirstLight,prepareDay,sunriseReady} from './dawn'
+import {Locomotion} from './locomotion'
 import {DriverGrip} from './grip'
 import {Seatbelt} from './restraint'
 import {cockpitActive} from './pilot'
@@ -84,8 +86,11 @@ const groundRotation=(c:City,p:Pose)=>{
 }
 export class Cast {
  readonly ensemble=new T.Group()
- readonly person=new ActorView('isol')
+ private uniform=new ActorView('isol')
+ person=this.uniform
+ dawn?:FirstLight
  private grip=new DriverGrip(this.person)
+ private motion=new Locomotion()
  private belt=new Seatbelt()
  readonly cars=CARS.map((_,i)=>i===2?new Recovery(true):new CarView(i))
  private bulbs=this.cars.map(car=>new Bulbs(car))
@@ -107,6 +112,7 @@ export class Cast {
  private lastCar=-1
  private castsDriver=true
  private coach?:CoachView
+ private coaches:CoachView[]=[]
  constructor(private district:District,private game:Game){
   const scene=this.ensemble
   district.scene.add(scene)
@@ -126,6 +132,25 @@ export class Cast {
   for(let k=0;k<3;k++)for(let j=0;j<(k===2?3:7);j++)this.crowd[k].push(new CrowdSlot(k,scene))
   this.setPlayer(0)
  }
+ timeOfDay(){
+  const g=this.game
+  if(g.dawn.active&&!this.dawn){
+   if(sunriseReady()){
+    this.dawn=new FirstLight(g,this.district)
+    this.ensemble.add(this.dawn.group)
+   }else void prepareDay()
+  }
+  const next=g.dawn.active&&this.dawn?this.dawn.day:this.uniform
+  if(this.person===next)return
+  this.motion.release()
+  this.grip.restore()
+  this.person.root.visible=false
+  this.person=next;this.person.root.visible=true
+  this.grip=new DriverGrip(this.person)
+  this.seat=-9;this.lastCar=-1
+  this.castsDriver=g.walking
+  mats(this.person.skin,o=>o.castShadow=this.castsDriver)
+ }
  private setPlayer(dt:number){
   const g=this.game,k=g.state.kind,hero=this.cars[k],p=this.person
   if(this.lastCar!==k){
@@ -143,6 +168,9 @@ export class Cast {
    this.castsDriver=castDriver
    mats(p.skin,m=>m.castShadow=castDriver)
   }
+  const street=g.walking&&!g.move&&!g.fixing&&g.state.stage!==9&&!g.ride.active&&!g.dawn.active
+  if(street)this.motion.restore()
+  else this.motion.release()
   this.grip.restore()
   for(const window of hero.glass)window.opacity=cockpitActive(g)?.087:.77
   if(hero instanceof Recovery)hero.outfit(g)
@@ -166,7 +194,9 @@ export class Cast {
     p.root.position.set(g.person.x,g.city.surface(g.person.x,g.person.z)+.014,g.person.z)
     p.root.rotation.set(0,g.person.yaw,0)
    }
-   if(sit!==null){
+   if(g.dawn.active&&this.dawn?.pose(p,g.dawn)){
+    // Posed in the common frame with the cup or the recipient.
+   }else if(sit!==null){
     p.play('Settle',0,0)
     const action=p.actions.get('Settle')
     if(action)action.time=sit
@@ -176,6 +206,7 @@ export class Cast {
     const a=p.actions.get(name)
     if(a)a.time=clamp(g.move.elapsed-dt,0,1.198)
    }else if(g.fixing||g.state.stage===9)p.play('Repair')
+   else if(street)this.motion.prepare(p,g)
    else if(g.footSpeed>.27)p.play(g.footSpeed>3.14?'Run':'Walk',clamp(g.footSpeed/(g.footSpeed>3.14?4.8:1.44),.65,1.5))
    else p.play('Idle',1,wasSeated||r.phase==='wait'?.0:.19)
    p.shadow.visible=!r.riding
@@ -183,6 +214,7 @@ export class Cast {
    p.setDriver(hero);this.seat=k
   }
   p.mixer.update(dt)
+  if(street&&!g.state.settings.reduced)this.motion.apply(g.city)
   this.belt.buckle(hero.root,k,!g.walking&&!g.move)
   if(!g.walking&&!g.move)this.grip.pose(hero)
  }
@@ -232,13 +264,20 @@ export class Cast {
  }
  update(dt:number,rear?:T.Frustum){
   const g=this.game
+  this.dawn?.update(dt)
   this.setPlayer(dt);this.passenger(dt);this.parked();this.ghost.update(g)
   this.hunter.follow(g,dt)
   if(g.ride.active||g.nearPlatform)prepareInterior()
-  if(g.ride.active&&interiorReady()&&!this.coach){
-   this.coach=new CoachView()
-   this.ensemble.add(this.coach.root)
-   this.district.lighting.bind(this.coach.root)
+  const early=g.dawn.line&&!!this.dawn
+  if(g.ride.active&&interiorReady()&&this.coach?.offDuty!==early){
+   if(this.coach)this.coach.root.visible=false
+   this.coach=this.coaches.find(c=>c.offDuty===early)
+   if(!this.coach){
+    this.coach=new CoachView(early)
+    this.coaches.push(this.coach)
+    this.ensemble.add(this.coach.root)
+    this.district.lighting.bind(this.coach.root)
+   }
   }
   if(this.coach){
    this.coach.update(g,dt)
@@ -284,7 +323,8 @@ export class Cast {
   near.sort((a,b)=>dist(a,g.player)-dist(b,g.player))
   for(const v of near){
    const k=v.type,d=dist(g.player,v)
-   if(g.waiting&&dist(v,g.passenger)<1.64)continue
+   if((g.waiting||g.dawn.active)&&dist(v,g.passenger)<1.89)continue
+   if(g.dawn.active&&(Math.abs(v.x+1179)<2.47&&Math.abs(v.z+23.39)<1.67||Math.abs(v.x+610)<2.98&&Math.abs(v.z+24.57)<1.86))continue
    if(g.ride.active&&Math.min(dist(v,g.ride.platform),dist(v,g.ride.platform.exit))<1.23)continue
    if(d>98||n[k]>=this.crowd[k].length||this.district.quality===0&&n[k]>2)continue
    if(d>9&&(v.x-cam.position.x)*forward.x+(v.z-cam.position.z)*forward.z<0)continue

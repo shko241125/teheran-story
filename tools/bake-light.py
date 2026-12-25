@@ -6,7 +6,7 @@ volume in world space, B = ground elevation. Positive z points down the
 raster. No third-party photography or commercial map tiles are used.
 """
 from pathlib import Path
-import json,os,math,zlib
+import json,os,math,sys
 import numpy as np
 from scipy.ndimage import distance_transform_edt,map_coordinates,gaussian_filter
 from osgeo import gdal,ogr
@@ -46,10 +46,29 @@ ao=np.clip(sky*(1-.38*np.exp(-distance/2.2)-.103*np.exp(-distance/11.0)),.28,1)
 # per two rows. Shadow height permits actors to move in and out of shade.
 roof=np.where(h>1,terrain+h,-12.)
 horizon=roof.copy()
-for v in range(H-2,-1,-1):
- u=v%2
- n=W-u
- horizon[v,:n]=np.maximum(roof[v,:n],horizon[v+1,u:]-scale*1.675)
+dawn='--dawn' in sys.argv
+if dawn:
+ # Summer morning, 06:17 KST, 37.50 N 127.05 E. A declination of
+ # 23.45 degrees and a -94.02 degree hour angle give an elevation of
+ # 11.03 degrees, approximately parallel to the axis of the avenue.
+ # Rotate from east/north into the local survey frame, then trace the
+ # envelope back from the east, including the small northward drift.
+ lat,dec,angle=map(math.radians,[37.50,23.45,-94.02])
+ E=-math.cos(dec)*math.sin(angle)
+ N=math.cos(lat)*math.sin(dec)-math.sin(lat)*math.cos(dec)*math.cos(angle)
+ Y=math.sin(lat)*math.sin(dec)+math.cos(lat)*math.cos(dec)*math.cos(angle)
+ X=.93367*E+.35813*N
+ Z=.35813*E-.93367*N
+ print('Dawn XYZ',X,Y,Z)
+ for u in range(W-2,-1,-1):
+  slip=round((u+1)*Z/X)-round(u*Z/X)
+  a,b=max(0,-slip),H-max(0,slip)
+  horizon[a:b,u]=np.maximum(roof[a:b,u],horizon[a+slip:b+slip,u+1]-scale*(Y/X))
+else:
+ for v in range(H-2,-1,-1):
+  u=v%2
+  n=W-u
+  horizon[v,:n]=np.maximum(roof[v,:n],horizon[v+1,u:]-scale*1.675)
 # Avoid high-frequency steps when viewed at shallow grazing angles.
 shadow=(horizon>terrain)&(h==0)
 print('shadow area',np.round(shadow.sum()/np.sum(h==0),3),'ground range',round(float(terrain.min()),1),round(float(terrain.max()),1))
@@ -61,5 +80,5 @@ pixels=np.stack((ao*255,horizon+10,(terrain+10)*3.7),axis=2)
 packed=np.rint(np.clip(pixels,0,255)).astype(np.uint8)
 folder=Path(os.getenv('CITY_DATA','/workspace/data'))
 folder.mkdir(exist_ok=True,parents=True)
-(folder/'lightfield.rgb').write_bytes(packed.tobytes())
+(folder/('dawn.rgb' if dawn else 'lightfield.rgb')).write_bytes(packed.tobytes())
 print('Prepared RGB parameter grid',packed.shape)

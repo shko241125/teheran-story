@@ -18,6 +18,7 @@ const field=`
  varying vec3 fieldPoint;
  varying vec3 fieldNormal;
  uniform sampler2D cityField;
+ uniform float firstLight;
 `
 // The height texture and the building grid are fixed in metres. There is
 // no large sun map re-rendered as the camera moves along the avenue.
@@ -36,13 +37,32 @@ const apply=`
  reflectedLight.indirectSpecular*=mix(.62,1.,shade)*mix(.51,1.,ao);
 `
 export class UrbanLight{
- texture?:T.Texture
+ private normal?:T.Texture
+ private morning?:T.Texture
+ private preparing?:Promise<void>
+ readonly dawn={value:0}
+ private readonly field={value:null as T.Texture|null}
+ async sunrise(){
+  if(this.morning)return
+  if(!this.preparing){
+   this.preparing=new T.TextureLoader().loadAsync('/city/dawn.webp').then(map=>{
+    map.flipY=false;map.generateMipmaps=false;map.minFilter=T.LinearFilter
+    this.morning=map
+    if(this.dawn.value)this.field.value=map
+   }).finally(()=>this.preparing=undefined)
+  }
+  return this.preparing
+ }
+ timeOfDay(early:boolean){
+  this.dawn.value=+early
+  this.field.value=(early&&this.morning?this.morning:this.normal)||null
+ }
  panoramas:T.Texture[]=[]
  private seen=new WeakSet<T.Material>()
  async prepare(){
   const loader=new T.TextureLoader()
   const [data,...probes]=await Promise.all(['city/light','textures/probe-avenue','textures/probe-station','textures/probe-alley'].map(k=>loader.loadAsync('/'+k+'.webp')))
-  this.texture=data;this.panoramas=probes
+  this.normal=data;this.panoramas=probes;this.timeOfDay(!!this.dawn.value)
   for(const tex of probes){tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.RepeatWrapping}
   data.flipY=false;data.generateMipmaps=false;data.minFilter=T.LinearFilter
  }
@@ -55,7 +75,8 @@ export class UrbanLight{
    mat.customProgramCacheKey=()=>code
    mat.onBeforeCompile=(shader,r)=>{
     hook(shader,r)
-    shader.uniforms.cityField={value:this.texture}
+    shader.uniforms.cityField=this.field
+    shader.uniforms.firstLight=this.dawn
     shader.vertexShader=vertex+shader.vertexShader.replace('#include <project_vertex>',feed)
     shader.fragmentShader=field+shader.fragmentShader.replace('#include <lights_fragment_end>',apply)
     if(key||shader.fragmentShader.includes('windowMaterial(')){
@@ -94,6 +115,13 @@ const coat=`
  float tight=smoothstep(29.,74.,abs(fieldPoint.z));
  vec3 environment=mix(mix(texture2D(streetPanorama,pano).rgb,texture2D(junctionPanorama,pano).rgb,blend),texture2D(lanePanorama,pano).rgb,tight);
  environment=environment*vec3(1.1,1.18,1.36)*(.74+1.25*max(0.,up));
+ if(firstLight>.0){
+  float low=1.-smoothstep(.08,.74,abs(up));
+  vec3 gold=vec3(1.38,.774,.38);
+  float facing=max(0.,dot(normalize(R),vec3(.98154,.19123,-.00358)));
+  environment*=mix(vec3(.618,.737,.916),gold,.6*facing*low);
+  environment+=gold*(.85*pow(facing,89.)+2.4*pow(facing,888.));
+ }
  float glossPower=1.-clamp(dot(normal,viewDirCity),.0,1.);
  float fres=glossPower*glossPower;
  #ifdef URBAN_TRAFFIC

@@ -166,7 +166,7 @@ def clothes(mesh,woman,skin):
     mesh.track('accessories')
 
 
-def arms(mesh,s,woman,skin,courier=False):
+def arms(mesh,s,woman,skin,courier=False,rider=False):
     e=side(s)
     a='Arm'+e;b='Forearm'+e;h='Hand'+e
     w=lambda p,angle,k:series(p.z,[(819,h),(887,b),(1023,b),(1160,a),(1340,a),(1414,'Clavicle'+e)])
@@ -191,6 +191,7 @@ def arms(mesh,s,woman,skin,courier=False):
         bare.extend([(1090,220,-16,38,41),(1167,217,-14,47,53),(1210,210,-12,48,56)])
     mesh.loft([(z,x*s,y,rx*size,ry*size) for z,x,y,rx,ry in bare],8,w,
               lambda p,a,k:shade(skin,.93+.07*sin(a)*s-.16*gauss(p.z,cap,24)),caps=False)
+    if rider:return
     # Tapered finger block with a separate cuff and thumb.
     mesh.loft([(679,s*216,21,10,16),(701,s*226,24,14,34),(750,s*241,23,16,42),
                (800,s*240,24,21,43),(837,s*241,19,20,27)],7,h,

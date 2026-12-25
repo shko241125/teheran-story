@@ -219,6 +219,7 @@ export class Menu {
    case 'reset':case 'retry':g.reset();break
    case 'after':if(g.training)g.mode(false);else g.page='';break
    case 'drill':g.sideJob('drill',index);break
+   case 'morning':if(!g.dawn.start(g))return;break
    case 'ride':if(!g.takeBus(index))return;break
    case 'resume':break
    case 'roam':case 'clear':g.mode(false);break

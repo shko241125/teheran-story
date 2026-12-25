@@ -46,7 +46,10 @@ export class Controls{
    this.onInteraction()
    const key=this.layout(e.clientX,e.clientY)
    if(key==='stick'&&this.held('stick'))return
-   area.setPointerCapture?.(e.pointerId)
+   // The contact can already have ended when a queued down event is
+   // delivered after a slow frame. Preserve the tap in that case.
+   try{area.setPointerCapture?.(e.pointerId)}
+   catch(err){if((err as Error)?.name!=='NotFoundError')throw err}
    const hitPad=key==='stick'&&Math.hypot(e.clientX-this.stickCX,e.clientY-this.stickCY)<this.stickRadius*1.52
    // Press either visible arrow directly. Outside the pad, the thumb's
    // first contact becomes a temporary origin for a relative drag.

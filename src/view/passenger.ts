@@ -2,6 +2,7 @@ import * as T from 'three'
 import {clamp,lerp,smooth,type Pose} from '../math'
 import type {Game} from '../game'
 import {bound,type Ride} from '../ride'
+import {windowShot} from './dawn'
 import {BusView} from './bus'
 import {model,cache,mats,ActorView} from './assets'
 
@@ -90,7 +91,7 @@ export class CoachView extends BusView{
  private sign=passengerTexture()
  private approved=new T.Mesh(new T.BoxGeometry(.132,.018,.072),new T.MeshBasicMaterial({color:0x52ffac,toneMapped:false}))
  private stop=new T.Mesh(new T.BoxGeometry(.334,.032,.013),new T.MeshBasicMaterial({color:0xff3322,toneMapped:false}))
- constructor(){
+ constructor(readonly offDuty=false){
   super(cabin)
   mats(this.root,(o,m)=>{
    o.castShadow=!m.transparent
@@ -112,7 +113,7 @@ export class CoachView extends BusView{
    p.root.position.set(x,h-.932*scale,q-5.47)
    p.mixer.update(.642*this.passengers.length+.032)
    this.passengers.push(p)
-   mats(p.skin,m=>{m.frustumCulled=false;m.castShadow=id!=='isol'&&id!=='taeseong'})
+   mats(p.skin,m=>{m.frustumCulled=false;m.castShadow=!id.startsWith('isol')&&id!=='taeseong'})
    return p
   }
   add('taeseong',-.635,1.215,1.013)
@@ -120,7 +121,7 @@ export class CoachView extends BusView{
   add('citizen',.435,7.181,1.323)
   add('courier',-.435,9.35,1.306,false,.972)
   add('citizen_f',.903,10.186,1.287,false,.918)
-  this.isol=add('isol',.897,4.043,.879)
+  this.isol=add(offDuty?'isol-day':'isol',.897,4.043,.879)
  }
  update(g:Game,dt:number){
   const r=g.ride,b=r.bus
@@ -152,16 +153,20 @@ export function busLens(g:Game,cam:T.PerspectiveCamera){
   v.x+=origin.x;v.y+=ground;v.z+=origin.z
  }
  const seated=r.seated
+ if((g.dawn.locked||g.dawn.release&&r.view===0)&&seated){
+  eye.set(origin.x,ground,origin.z)
+  if(windowShot(g,cam,eye,basis))return
+ }
  const active=seated&&r.view<3&&inside
  const quiet=g.state.settings.reduced
  const actionShot=inside&&!seated
  const bySeat=actionShot&&(r.phase==='enter'&&r.elapsed>(quiet?1.42:2.63)||r.phase==='alight'&&r.elapsed<1.935)
- const insideDoor=actionShot&&(r.phase==='enter'&&r.elapsed>(quiet?1.42:.648)||r.phase==='alight')
+ const insideDoor=actionShot&&(r.phase==='enter'&&r.elapsed>(quiet?1.42:1.393)||r.phase==='alight')
  cam.near=(active||insideDoor)?.041:.104
  if(active){
   const sway=g.state.settings.reduced?0:clamp(b.speed/13,0,1)*Math.sin(g.time*3.12)
   const q=r.view
-  if(q===0)at(eye,.888,1.584+sway*.007,1.433)
+  if(q===0)at(eye,.912,1.805+sway*.007,1.433)
   if(q===1)at(eye,.044,1.781+sway*.009,-.526)
   if(q===2)at(eye,.326,1.855+sway*.008,3.531)
   const yaw=(q===0?-1.13:q===2?.123:0)+r.pan
@@ -189,7 +194,8 @@ export function busLens(g:Game,cam:T.PerspectiveCamera){
    at(aim,lerp(1.054,.098,smooth(1.07,1.792,r.elapsed)),1.675-.1*t,lerp(4.248,3.21,smooth(1.61,2.41,r.elapsed)))
   }else{
    at(eye,3.918,1.834,7.791)
-   at(aim,r.phase==='wait'?1.66:1.25,1.14,3.575)
+   if(r.phase==='wait')at(aim,tall?2.63:1.66,1.14,tall?4.06:3.575)
+   else at(aim,1.25,1.14,3.575)
   }
   cam.position.copy(eye);cam.lookAt(aim)
   cam.fov=insideDoor?tall?88:quiet?83:74:tall?80:seated?56:65

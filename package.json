@@ -1,12 +1,12 @@
 {
   "name": "teheran-ro-blackout",
   "private": true,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -p tsconfig.json && vite build",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test --test-concurrency=3 tests/*.test.ts",
     "sim:build": "bash tools/build-sim.sh",
     "test:story": "tsx tools/fleet.ts",
     "check:release": "node tools/check-release.mjs"

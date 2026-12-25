@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {inCabin,cockpitActive} from './pilot'
+import {greeting} from './dawn'
 import {busLens} from './passenger'
 import {Dashboard} from './dashboard'
 import type {Atlas} from '../ui/map'
@@ -61,7 +62,7 @@ class Goals {
  update(){
   const g=this.g,t=g.target
   this.records.forEach((obj,i)=>{
-   obj.visible=!g.state.collected.includes(i)&&dist(g.player,chips[i])<83
+   obj.visible=!g.dawn.active&&!g.state.collected.includes(i)&&dist(g.player,chips[i])<83
    if(obj.visible){
     obj.rotation.y=g.time*1.67+i
     obj.position.y=g.city.surface(obj.position.x,obj.position.z)+1.18+Math.sin(g.time*2.1+i)*.09
@@ -162,6 +163,11 @@ export class Director {
    this.last={x:p.x,z:p.z};this.previousCamera=8
    return
   }
+  if(g.dawn.handoff||g.dawn.phase==='collect'){
+   this.cast.person.root.visible=true
+   greeting(g,cam);this.previousCamera=9
+   this.last={x:p.x,z:p.z};return
+  }
   const current=g.listening&&castReady()?7:cockpitActive(g)?3:walk?4:g.behind?5:g.move?6:view
   if(this.previousCamera!==current)reset=true
   this.previousCamera=current
@@ -258,6 +264,8 @@ export class Director {
  }
  frame(dt:number,reset=false){
   const g=this.game
+  this.district.setMorning(g.dawn.active)
+  this.cast.timeOfDay()
   this.district.lit.value=g.voltage
   this.district.clock.value=g.state.settings.reduced?0:g.time
   this.camera(dt,reset||dist(this.last,g.player)>20)

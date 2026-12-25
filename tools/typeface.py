@@ -15,7 +15,7 @@ base=Path(__file__).resolve().parent.parent
 file=base/'node_modules/@fontsource-variable/pretendard/files/pretendard-latin-wght-normal.woff2'
 if sha256(file.read_bytes()).hexdigest()!='9599f12fd42fc0bce1cd50b47a0c022e108d7aa64dd0d1bb0ed44f3282d900b4':
     raise ValueError('Review the upstream font names and licence before updating the subset.')
-sources=[base/'index.html',base/'public/credits.html',base/'public/city/world.json',base/'public/city/cits.json']
+sources=[base/'index.html',base/'public/credits.html',base/'public/updates.html',base/'public/city/world.json',base/'public/city/cits.json']
 sources+=[f for f in (base/'src').rglob('*') if f.suffix in {'.ts','.css','.json','.html'}]
 chars=set(range(32,127))
 chars.update(ord(c) for c in '…“”‘’ ·–—▲▼←↖↑↗→↘↓↙×℃°©')

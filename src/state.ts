@@ -1,3 +1,4 @@
+import {readMorning,type MorningSave} from './daybreak'
 import {lensPose,type FramePose} from './lens'
 import {readPace,type PaceRecord} from './trial'
 import {restoreMessages,type Dispatch} from './radio'
@@ -10,7 +11,7 @@ export type {RouteChoice} from './reply'
 export type Settings={ghost:boolean;signals:boolean;crewVan:boolean;quality:number;sound:boolean;music:boolean;steer:number;assist:boolean;reduced:boolean;view:number;volume:number;paints:number[]}
 export type Progress={
  version:number;mode:GameMode;stage:number;choice:RouteChoice;kind:number;
- ticket?:Ticket;stamps:number[]
+ ticket?:Ticket;stamps:number[];dawn?:MorningSave;firstOrder?:number;bestTakes?:number;postcards?:number[]
  convoy?:ConvoySave;rejoin?:{index:number;lane:number};car?:Pose;walk?:Pose;spares?:(Pose&{kind:number})[];corner?:number
  photos:(FramePose|null)[];pace?:PaceRecord;activity?:'park'|'chips'|'sprint'|'drill'|'survey';bay?:number;destination?:Point
  received:Dispatch[];badges:string[];collected:number[];best:number;bestRun:number;challengeBest:number;
@@ -33,6 +34,9 @@ export const awards:Record<string,[string,string]>={
  corner:['골목 설계자','서로 다른 두 모퉁이에서 시야를 끊으세요.'],
  sample:['같은 주파수','역삼역 건널목에서 민서의 녹음을 받으세요.'],
  backup:['예비 전원','센터필드의 대체 전원을 켜세요.'],
+ morning:['첫차의 두 잔','다음 날 아침, 민서와 12초짜리 소리 엽서를 완성하세요.'],
+ clearTape:['잡음 없는 아침','첫차에서 세 소리를 모두 선명하게 녹음하세요.'],
+ barista:['한 방울도','커피 안정도를 94% 이상 유지하고 엽서를 완성하세요.'],
  clear:['다시 흐르는 도시','역삼역까지 모든 전력망을 복구하세요.'],
  perfect:['한 치의 오차도 없이','최종 위상 조정을 실수 없이 세 번 맞히세요.'],
  all:['숨은 주파수','거리의 기록 칩 7개를 모두 수집하세요.'],
@@ -90,6 +94,12 @@ export function copyState(input:unknown):Progress{
  p.corner=integer(s.corner,4)
  if(s.activity==='park'||s.activity==='sprint'||s.activity==='chips'||s.activity==='drill'||s.activity==='survey')p.activity=s.activity
  if((p.mode==='roam'||p.stage===10)&&!p.activity)p.ticket=readTicket(s.ticket)
+ if(p.mode==='roam'&&!p.activity&&(p.badges.includes('clear')||p.stage===10))p.dawn=readMorning(s.dawn,p.ticket)
+ if(p.badges.includes('morning')){
+  p.bestTakes=integer(s.bestTakes,3);p.firstOrder=integer(s.firstOrder,5)
+  p.postcards=list(s.postcards,5)
+  if(!p.postcards.includes(p.firstOrder))p.postcards.push(p.firstOrder)
+ }
  p.practice=parseRoute(s.practice)
  p.replyBest=finite(s.replyBest,0,1,1200)
  if(Array.isArray(s.practiceBest))p.practiceBest=[finite(s.practiceBest[0],0,1,1200),finite(s.practiceBest[1],0,1,1200)]
@@ -111,12 +121,15 @@ export function copyState(input:unknown):Progress{
  return p
 }
 export class Save {
+ constructor(readonly episode=false){}
+ private get local(){return this.episode?'first-morning':'local'}
+ private get key(){return this.episode?KEY+':first-morning':KEY}
  db:IDBDatabase|null=null
  available=true
  private serial=0
  async read():Promise<Progress>{
   let mirror: {rev:number;data:Progress}|undefined
-  try{mirror=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+  try{mirror=JSON.parse(localStorage.getItem(this.key)||'null')}catch{}
   try{
    const db=await new Promise<IDBDatabase>((resolve,reject)=>{
     const q=indexedDB.open('TeheranBlackout',1)
@@ -128,7 +141,7 @@ export class Save {
    db.onversionchange=()=>{db.close();this.db=null}
    this.db=db
    const backup=await new Promise<typeof mirror>((resolve,reject)=>{
-    const q=db.transaction('profile').objectStore('profile').get('local')
+    const q=db.transaction('profile').objectStore('profile').get(this.local)
     q.onsuccess=()=>resolve(q.result);q.onerror=reject
    })
    if(backup && backup.rev>(mirror?.rev||0))mirror=backup
@@ -142,11 +155,11 @@ export class Save {
   const record={rev:Math.max(Date.now(),this.serial+1),data:s}
   this.serial=record.rev
   let mirror=false
-  try{localStorage.setItem(KEY,JSON.stringify(record));mirror=true}catch{}
+  try{localStorage.setItem(this.key,JSON.stringify(record));mirror=true}catch{}
   try{
    if(this.db){
     const tx=this.db.transaction('profile','readwrite')
-    tx.objectStore('profile').put(record,'local')
+    tx.objectStore('profile').put(record,this.local)
     tx.onabort=()=>{if(!mirror)this.available=false}
    }else if(!mirror)this.available=false
   }catch{if(!mirror)this.available=false}

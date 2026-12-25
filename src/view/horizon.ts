@@ -6,6 +6,7 @@ import {polygonCenter,type City} from '../city'
 import type {HorizonCulling} from './visibility'
 import {len,type XZ} from '../math'
 import {financeOutline,financeTrim,tradeSteps,tradeTrim} from './landmarks'
+import {centerfield,isCenterfield} from './centerfield'
 
 // Keep the close-range camera's depth precision. Only the depth term
 // changes after 880 m. The view vector, angular size and parallax come
@@ -32,13 +33,20 @@ const air=`
  varying vec3 vWorld;
  varying vec3 vSlope;
  varying float vRange;
- const vec3 lightDir=vec3(.248,.831,.496);
+ uniform float dawnHaze;
+ #define lightDir mix(vec3(.248,.831,.496),vec3(.98154,.19123,-.00358),dawnHaze)
  vec3 haze(vec3 rgb,float mask){
   vec2 ray=(vWorld.xz-cameraPosition.xz)/max(1.,vRange);
   vec3 mist=vec3(.738,.844,.937)+vec3(.096,.075,.049)*dot(ray,vec2(.36,.71));
   float cloud=clamp(.103+.107*log2(1.+vRange*.00145),.15,.71);
   cloud+=.147*smoothstep(7100.,22600.,vRange);
   cloud-=.067*smoothstep(130.,376.,vWorld.y);
+  if(dawnHaze>.0){
+   float facing=smoothstep(-.64,.96,ray.x);
+   mist=mix(vec3(.552,.569,.695),vec3(1.,.709,.492),facing);
+   rgb*=mix(vec3(.659,.712,.854),vec3(1.16,.852,.69),facing*.68);
+   cloud+=.093+facing*.06;
+  }
   return mix(rgb,mist,clamp(cloud+mask,.093,.94));
  }
  float hash(vec2 p){
@@ -48,6 +56,7 @@ const air=`
 function renderable<G extends T.BufferGeometry>(g:G,vertex:string,fragment:string,order:number,name:string,vertexColors=false){
  const mat=new T.ShaderMaterial({
   vertexColors,vertexShader:view+vertex,fragmentShader:air+fragment,
+  uniforms:{dawnHaze:{value:0}},
   toneMapped:false,fog:false
  })
  const mesh=new T.Mesh(g,mat)
@@ -495,6 +504,10 @@ export function infill(city:City,focus:{value:T.Vector3}){
   const light=[0xaeb6b8,0x92a6ad,0x94a6aa,0xbab6ac,0xb2b3ab,0x9faeb7]
   const dark=[0x517688,0x6b8b98,0x688697,0x81a7ad,0x8d9a9f,0x757f84]
   const shade=(high?dark:light)[Math.abs(+b.id)%6]
+  if(isCenterfield(b)){
+   centerfield(d,b,y,undefined,options)
+   continue
+  }
   if(b.id==='74056379'||b.id==='117823787'){
    // Negative horizontal UVs flag the glazed faces. A negative vertical
    // interval marks the opaque trim and keeps the window pattern off it.

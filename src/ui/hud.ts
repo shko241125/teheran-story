@@ -8,6 +8,7 @@ import type {Director} from '../view/director'
 import type {TouchKey,Controls} from '../controls'
 import {busAhead,followingAlert,signalAhead,type FollowingAlert} from '../advice'
 import {parkingCamera} from './parking'
+import {recorder} from './recorder'
 import {fare} from './fare'
 import {Atlas} from './map'
 import {cockpitActive} from '../view/pilot'
@@ -130,7 +131,7 @@ export class HUD {
    const a=this.hits[i]
    if(Math.abs(x-a.x)<a.w*.5 && Math.abs(y-a.y)<a.h*.5)return a.key
   }
-  if(this.touch&&!this.g.ride.active&&x<this.w*.39&&y>this.h*.54)return 'stick'
+  if(this.touch&&!this.g.ride.active&&(!this.g.dawn.active||this.g.dawn.walking)&&x<this.w*.39&&y>this.h*.54)return 'stick'
   return 'orbit'
  }
  private button(x:number,y:number,r:number,icon:Icon,key:TouchKey,tint=milk,fill=glass){
@@ -686,6 +687,7 @@ export class HUD {
   }
   if(g.walking){
    this.button(r-33,b-60,32,'run','sprint',milk,filling)
+   if(g.dawn.active){this.button(r-96,b-51,22,'camera','camera');return}
    this.button(r-30,b-155,28,'hand','use',acid,filling)
    this.button(r-103,b-86,22,'car','enter',milk,filling)
   }else{
@@ -725,6 +727,16 @@ export class HUD {
   c.fillRect(0,h-k,w,k)
   c.fillStyle=linear(c,0,0,0,this.h*.21,'#07182b45','#07182b00')
   c.fillRect(0,0,w,h*.21)
+  if(g.dawn.active){
+   this.utility()
+   if(g.dawn.walking){
+    this.goalBox=this.top+(g.dawn.carrying?115:70);this.selectionRight=0
+    this.mini();this.marker()
+    if(this.touch)this.buttons()
+   }
+   recorder(c,g,{left:this.edge,right:this.end,top:this.top,base:this.base,small:m,portrait:this.portrait,touch:this.touch},this.area.bind(this))
+   return
+  }
   if(g.ride.active){
    this.utility()
    fare(c,g.ride,{left:this.edge,right:this.end,top:this.top,base:this.base,small:m,touch:this.touch},this.area.bind(this))

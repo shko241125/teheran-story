@@ -103,6 +103,12 @@ void windowMaterial(inout vec3 base, inout vec3 glow){
   float nearby=(1.-smoothstep(116.,408.,cityDistance));
   sky=mix(sky,citySky*vec3(1.06,1.12,1.19),nearby*.86);
  }
+ if(firstLight>.0){
+  float east=max(0.,dot(reflected,vec3(.98154,.19123,-.00358)));
+  float level=1.-smoothstep(.05,.73,abs(reflected.y));
+  sky*=mix(vec3(.608,.721,.892),vec3(1.36,.89,.58),east*level);
+  sky+=vec3(1.16,.57,.23)*pow(east,20.)*.324*level;
+ }
  vec3 wall=base;
  vec3 frame=wall*.54;
  vec3 glassTint=vec3(.40,.69,.78);
@@ -232,6 +238,11 @@ void windowMaterial(inout vec3 base, inout vec3 glow){
  face*=visible;
  vec3 glazing=paneColor*(.365+.148*fresnel);
  float glint=pow(max(0.,dot(reflected,normalize(vec3(.39,.82,.415)))),170.)*.6;
- glow+=(paneColor*.65+vec3(glint))*face;
+ vec3 shine=vec3(glint);
+ if(firstLight>.0){
+  float east=max(0.,dot(reflected,vec3(.98154,.19123,-.00358)));
+  shine=vec3(.996,.593,.183)*(.75*pow(east,156.)+1.07*pow(east,1481.));
+ }
+ glow+=(paneColor*.65+shine)*face;
  base=mix(surface*mix(.57,1.,occlusion),glazing,face);
 }

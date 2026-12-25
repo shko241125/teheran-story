@@ -2,7 +2,7 @@ import * as T from 'three'
 import {type Junction, stationNo} from '../city'
 import type {Game} from '../game'
 import {type XZ,clamp,len,rng,extent,dist} from '../math'
-import {frame,lambert,Layers,Draw,Pool,type P3} from './mesh'
+import {bar,frame,lambert,Layers,Draw,Pool,type P3,type V4} from './mesh'
 import {mediaSquare} from './square'
 import {roadWords,tactile} from './roadpaint'
 import {Signs} from './signs'
@@ -112,6 +112,7 @@ export class Street {
   }
  }
  private exits(){
+  const nose=[0xd2d5ce,0x959fa1,0x6f8188,0x536773,0x44555d,0x394e59,0x31404c,0x2d3a45]
   for(const [x,z,nx,nz,num,name,w,style] of this.city.data.stairs){
    const y=this.city.height(x,z)+.124
    const a=Math.atan2(nx,-nz)
@@ -119,7 +120,16 @@ export class Street {
    const d=this.solids.at(x,z),det=this.details.at(x,z),p=this.panels.at(x,z),g=this.glass.at(x,z)
    const length=7.4,cap=style!=='구형'
    f.box(d,0,.014,0,length,.08,w,0x253440)
-   for(let i=0;i<11;i++)f.box(det,-length*.48+i*.49,.06,0,.082,.026,w-.28,0x656d71)
+   // The stairwell ends below street level. Close the far parapet so
+   // the pavement beyond it doesn't read as a walk-through passage.
+   f.box(d,length*.5-.08,.43,0,.16,.97,w-.16,0xa6a9a7)
+   f.box(det,length*.5-.08,.916,0,.265,.087,w+.08,light)
+   f.box(det,length*.5-.181,.444,0,.063,.82,w-.28,0x2d3a40)
+   for(let i=0;i<15;i++){
+    const u=-3.61+7.05*(1-Math.pow(.851,i))
+    f.box(det,u,.06,0,.07-i*.003,.017,w-.28,nose[Math.min(i,nose.length-1)])
+    if(i<2)f.box(det,u+.065,.06,0,.04,.014,w-.28,0xe9ab31)
+   }
    for(const side of [-1,1]){
     const v=side*(w*.5-.056)
     f.box(d,0,.41,v,length,.91,.165,0xb8b6ae)
@@ -130,6 +140,25 @@ export class Street {
      if(cap&&i!==1)f.box(g,(i+.5)*length*.44,1.84,v,3.21,1.85,.07,0x7fadb2)
     }
     f.box(d,0,3.28,v,length+.52,.24,.21,dark)
+    // Stainless handrail with a short level grip, amber end band and
+    // two wall brackets. The sloping portion disappears into the stair.
+    const b=v-side*.182
+    const pipe=(u:number,h:number,end:number,top:number,r:number,col:number)=>
+      bar(det,f.pt(u,h,b),f.pt(end,top,b),r,col,8)
+    pipe(-3.98,.835,-3.98,.927,.026,metal)
+    pipe(-3.98,.925,-3.895,.985,.026,light)
+    pipe(-3.9,.984,-3.72,.984,.028,0xeebe42)
+    pipe(-3.72,.984,-3.52,.984,.026,light)
+    pipe(-3.53,.984,-1.65,.044,.026,light)
+    for(const u of [-3.55,-2.32]){
+     const h=.955-Math.max(0,u+3.53)*.5
+     bar(det,f.pt(u,h-.102,v),f.pt(u,h-.102,b),.018,metal)
+     pipe(u,h-.103,u,h,.018,metal)
+    }
+    if(cap){
+     f.box(det,0,1.42,v,6.46,.067,.078,0xc9dbd9)
+     f.box(det,0,1.36,v,6.46,.034,.079,0x1e876b)
+    }
    }
    if(cap){
     f.box(g,0,3.34,0,length+.46,.103,w+.2,0x7eacbc)
@@ -145,10 +174,22 @@ export class Street {
    const [tx,ty,tz]=f.pt(-length*.49,0,w*.53+.18)
    const marker=frame(tx,ty,tz,a)
    marker.box(d,0,2.31,0,.48,4.62,.38,0x182e38)
-   marker.box(d,0,4.78,0,.72,.75,.64,0xf6bd22)
+   marker.box(d,0,4.78,0,.72,.75,.64,0x183341)
    marker.box(det,0,3.95,0,.53,.21,.42,0x0b9953)
-   // Tactile paving and approach.
-   for(let j=0;j<7;j++)f.box(det,-length*.54-j*.39,.028,0,.374,.05,.53,0xdca633)
+   // Reuse the roundels in the 340 x 74 station sign atlas. The dotted
+   // warning strip and ribbed guide path are already laid by roadpaint.
+   const [u,,,top]=this.signs.uv(key)
+   const roundel=(cx:number):V4=>[u+(cx-32)/2048,top-67/2048,u+(cx+28)/2048,top-7/2048]
+   for(let j=0;j<4;j++){
+    const face=frame(tx,ty,tz,a+j*Math.PI/2)
+    face.face(p,0,4.78,j%2?.365:.325,.612,.612,white,roundel(304))
+   }
+   const post=frame(tx,ty,tz,a+Math.PI/2)
+   post.box(det,0,.119,0,.441,.291,.543,metal)
+   post.box(det,0,1.48,.246,.352,.916,.034,0x314950)
+   post.face(p,0,1.728,.267,.323,.323,white,roundel(38))
+   post.box(det,0,1.388,.268,.043,.214,.015,0xf0f3eb)
+   det.tri(post.pt(-.112,1.342,.278),post.pt(0,1.206,.278),post.pt(.112,1.342,.278),0xf0f3eb)
   }
  }
  private bus(){
