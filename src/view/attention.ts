@@ -41,6 +41,15 @@ export class Attention {
   this.horizontal.clear()
   this.vertical.clear()
  }
+ // The gaze anticipates steering, with an occasional short check toward
+ // the instrument cluster. Keep the head envelope below the roof lining.
+ drive(dt:number,pose:ExpressionParams,angle:number,clock:number,still:boolean){
+  if(still){this.clear();return}
+  const glance=Math.max(0,Math.sin(clock*.96)-.956)/.044
+  // Positive steering turns the front wheels toward local +X. Our
+  // face-on aim target uses the opposite horizontal convention.
+  this.aim(dt,pose,.074*Math.sin(clock*1.37)-.51*angle,.034*Math.cos(clock*2)-.39*glance)
+ }
  // Ease back into the current radio gesture without overriding its eyes.
  release(dt:number){
   const {horizontal:x,vertical:y}=this

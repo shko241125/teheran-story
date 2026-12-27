@@ -6,161 +6,137 @@ characters target that same frame during the hand-off, then exchange props.
 """
 from actor_geometry import *
 from actor_motion import pose, rot, side, SIDES, TIMINGS, H
-from isol_workwear import arm_w, torso_w, soft_panel, stripe, JACKET, SLEEVE, sleeve_pos, jacket_pos
-from isol_uniform import leg_pt, leg_w, pants, HIP
+from isol_workwear import arm_w, torso_w, soft_panel, SLEEVE, sleeve_pos
+from isol_uniform import leg_w, pants, LEG
 
-PARCHMENT='eadcc2'
 BONE='fcf2db'
-RIB='c3ae90'
-ESPRESSO='7e3823'
-DENIM='405776'
 INK='212f44'
 EMBER='db5832'
 HONEY='e49644'
 CLEAR='278f9c'
-METAL='ba8450'
 MILK='fff9eb'
 
-def cotton(m):
-    from cast217 import hand,shoes
-    def wt(p):return torso_w(p.z)
-    # Crew neck of a nautical stripe tee, peeking through two lapels.
-    m.loft([(1389,0,2,103,91),(1412,0,0,92,77),(1432,0,0,70,66),
-            (1440,0,-3,60,55),(1443,0,-3,58,54)],24,'Chest',INK)
-    m.loft([(1434,0,-3,70,65),(1438,0,-3,65,61),(1442,0,-3,60,57)],24,'Chest',MILK)
-    hem=[(972,174,115,-127),(977,177,116,-128),(994,170,111,-117)]
-    top=hem+[r for r in JACKET if r[0]>=1002]
-    def P(a,z,d=0):
-        p=jacket_pos(a,max(z,1001),0)
-        p.z=z
-        radius=d+9.5+3.7*cos(14*a+.002*z)*gauss(z,1095,98)+4*gauss(z,1258,150)
-        if z<1045:
-            q,h,b=curve(top,z)
-            p.x=q*sgnpow(sin(a),.97)
-            p.y=(h+b)*.5+((h-b)*.5)*sgnpow(cos(a),.84)
-        p.x+=radius*sin(a);p.y+=radius*cos(a)
-        return p
-    def vee(z):
-        return .018+.55*smooth(1155,1398,z)+.34*smooth(1340,1437,z)
-    levels=sorted(set([r[0] for r in top]+[1071,1099,1166,1343,1416]))
-    def cloth(u,z):
-        a=vee(z)+u*(tau-2*vee(z))
-        return shade(PARCHMENT,.91+.05*cos(4*a+.011*z)+.04*sin(a*19-.02*z)-
-                .18*gauss(z,999,10)+.096*cos(a*3)+.08*gauss(z,1360,63))
-    soft_panel(m,levels,lambda u,z:P(vee(z)+u*(tau-2*vee(z)),z,0),wt,cloth,44)
-    # Close skirt and back neckline. Prevent bright gaps in the seated pose.
-    for z,d,bottom in [(972,-32,True),(1437,-26,False)]:
-        rows=[[m.pt(P(vee(z)+u*(tau-2*vee(z)),z,t),wt(P(0,z)),shade(RIB,.68))
-             for u in [i/44 for i in range(45)]] for t in [d,0]]
-        m.grid(rows,False,flip=bottom)
-    for z0 in range(1150,1420,24):
-        for lo,hi,col in [(0,7,MILK),(7,24,INK)]:
-            z=[z0+lo,z0+hi]
-            if z[1]>1423: z[1]=1423
-            soft_panel(m,z,lambda u,h:P((u*2-1)*(vee(h)+.06),h,-10),
-                       wt,col,14)
+PINK='f7bfd1'
+PIPE='ffe3ea'
+DUST='cb849e'
+KNIT='f8f5f2'
+GRAPHITE='373841'
+
+
+def active_jacket(m):
+    # High waistband, ribbed undershirt, curved princess seams and a
+    # standing collar. Dimensions stay in the existing hand-off frame.
+    def weight(p):return torso_w(p.z)
+    shape=[(971,168,106,-119),(999,159,107,-113),(1030,151,101,-110),(1057,135,96,-96),
+           (1080,130,91,-95),(1090,132,92,-95),(1097,136,94,-96),
+           (1114,135,89,-95),(1133,131,88,-93),(1159,135,93,-96),
+           (1190,143,103,-99),(1216,150,116,-101),(1242,156,131,-107),
+           (1263,160,139,-108),(1284,162,128,-111),(1304,163,117,-109),
+           (1326,162,110,-102),(1355,171,101,-95),(1378,176,88,-91),
+           (1394,173,83,-86),(1406,158,74,-78),(1421,122,62,-69),
+           (1434,78,57,-60),(1439,65,57,-60),(1443,63,58,-59),
+           (1456,63,58,-59),(1461,65,58,-61)]
+    def point(a,z,d=0):
+        rx,fr,bk=curve(shape,z)
+        q=cos(a)
+        creases=(1.83*sin(z*.148+4*sin(a))*gauss(z,1130,35)+.84*cos(8*a-.025*z))
+        d+=creases*smooth(1087,1118,z)*smooth(1398,1323,z)
+        d-=5*gauss(sin(a),0,.123)*gauss(z,1260,46)*max(q,0)
+        return V(((rx+d)*sin(a),(fr+bk)*.5+((fr-bk)*.5+d)*sgnpow(q,.91),z))
+    levels=[v[0] for v in shape if v[0]>=999]
+    def opening(z):return .018+.48*smooth(1263,1415,z)+.15*smooth(1380,1461,z)
+    def fabric(u,z):
+        a=opening(z)+u*(tau-2*opening(z))
+        return shade(PINK,.96+.048*cos(5*a)+.016*sin(23*a-.04*z)-.09*gauss(z,1100,5))
+    # Curved neckline peeks out above the edge where the zip divides.
+    soft_panel(m,levels[3:22],lambda u,z:point((u-.5)*1.76,z,-3),weight,
+               lambda u,z:shade(KNIT,.91+.055*cos(136*u)+.037*cos(21*u)),36)
+    for lo,hi,col in [(971,1078,GRAPHITE),(1078,1081,'484953'),(1081,1090,GRAPHITE)]:
+        soft_panel(m,[lo,(lo+hi)*.5,hi],lambda u,z:point(tau*u,z,2.5),weight,col,36)
+    m.loft([(1409,0,0,86,63),(1425,0,0,70,59),(1433,0,-1,61,56),(1436,0,-1,60,55)],
+           28,'Chest',KNIT)
+    soft_panel(m,levels[3:],lambda u,z:point(opening(z)+u*(tau-2*opening(z)),z,2),weight,fabric,44)
+    for lo,hi,c in [(1081,1097,DUST),(1086,1098,PINK),(1097,1100,PIPE),(1456,1461,PIPE)]:
+        soft_panel(m,[lo,hi],lambda u,z:point(opening(z)+u*(tau-2*opening(z)),z,3),weight,c,44)
     for s in SIDES:
-        # Thick turned-back woven placket with a fine inset line.
-        for start,stop,d,c in [(-.07,.143,5,PARCHMENT),(.103,.116,7,RIB),(-.08,-.039,5,BONE)]:
-            soft_panel(m,levels,lambda u,z:P(s*(vee(z)+lerp(start,stop,u)),z,d-s*1.55),
-                wt,c,3,flip=s<0)
-        soft_panel(m,levels,lambda u,z:P(s*(vee(z)-.077),z,6-s*1.55-23*u),
-                   wt,shade(RIB,.84),1,flip=s<0)
-        # Double-welt pockets following the side seam.
-        def welt(u,z,d):
-            return P(s*(.47+.0053*(z-1051)+u),z,d)
-        for a,b,d,c in [(-.061,.116,6,RIB),(-.03,.08,8,BONE),(.062,.092,10,INK)]:
-            soft_panel(m,[1051,1063,1074,1090,1102,1117,1125,1136],lambda u,z:welt(a+u*(b-a),z,d),wt,c,3,flip=s<0)
-        # Back yoke, and a pleat catching the light down the centre seam.
-        for a,b,c in [(1315,1321,RIB),(1321,1326,BONE)]:
-            soft_panel(m,[a,b],lambda u,z:P(pi+s*u*1.325,z+8*cos(u*pi),5),wt,c,16,flip=s<0)
-        soft_panel(m,[1002,1010,1037,1071,1083,1111,1132,1160,1182,1213,1240,1265,1287,1300,1317],
-                   lambda u,z:P(pi+s*(.005+u*.08),z,7*(1-u)+1),wt,shade(PARCHMENT,.91),3,flip=s<0)
-        # Brass eyelets and folded collar.
-        for z,x,r,col in [(1410,.41,8,HONEY),(1410,.41,3,ESPRESSO)]:
-            m.ell(P(s*(vee(z)+x),z,8 if r==8 else 11),(r,r*.65,r),'Chest',col,9,5,'Metal')
-        rows=[]
-        for z,left,right,offset in [(1303,.41,.433,15),(1336,.421,.813,18),(1375,.55,.98,24),
-                                    (1405,.647,1.164,18),(1429,.784,1.369,18),(1442,.89,1.71,22)]:
-            row=[]
-            for u in [0,.18,.76,.91,.94,1]:
-                p=P(s*lerp(left,right,u),min(1435,z),offset-7*u)
-                p.z=z-11*u*gauss(z,1330,23)
-                row.append(m.pt(p,wt(p),RIB if u==.94 else BONE))
-            rows.append(row)
-        m.grid(rows,False,flip=s<0)
-        for i in [0,-1]:
-            m.tube([m.verts[r[i]] for r in rows],1.8,'Chest',RIB,5)
-    for z in [996,1054,1112,1170,1228]:
-        p=P(-vee(z),z,10)
-        for d,r,c in [(0,9.2,ESPRESSO),(1.9,6.8,METAL)]:
-            m.ell(p+Y*d,(r,2.9,r),wt(p),c,12,5,'Tech')
-        for x in [-2.5,2.5]:m.ell(p+Y*5+X*x,(1.25,1,1.25),wt(p),INK,5,3,'Tech')
-    # Embroidered rising sun and two geese on the left breast.
-    p=P(-.655,1307,8);q=axisrot(Z,27)
-    m.ell(p,(27,4,27),'Chest',INK,16,6,rot=q)
-    m.ell(p+q@V((4,3,5)),(12,3,12),'Chest',EMBER,15,6,rot=q)
-    for x,y,l,c in [(-5,-3,14,BONE),(11,-11,8,HONEY)]:
-        m.tube([p+q@V((x+l*u,7,y+l*h)) for u,h in [(-1,.25),(-.36,.13),(0,-.17),(.38,.12),(1,.37)]],
-            2.1,'Chest',c,6)
-    m.track('shoulder yoke, placket and pockets')
+        for offset,width,rise,col in [(0,.064,3.8,DUST),(.015,.034,4.5,PIPE)]:
+            soft_panel(m,levels[3:],lambda u,z:point(s*(opening(z)+offset+width*u),z,rise),weight,col,2,flip=s<0)
+        def seam(u,z):
+            a=.62+.177*gauss(z,1258,62)+.46*smooth(1310,1420,z)+.024*u
+            return point(s*a,z,3.5)
+        soft_panel(m,levels[4:20],seam,weight,PIPE,1,flip=s<0)
+    for z in range(1105,1262,7):
+        p=point(0,z,4.7)
+        m.box(p,(6,1.8,2.3),weight(p),'e6c3cc',0,'Tech')
+    p=point(0,1267,8)
+    m.box(p,(11,7,15),'Chest','d7b1c1',2,'Metal')
+    m.tube([p+V((0,4,1)),p+V((0,7,-9)),p+V((4,8,-28))],[2.4,2.6,3.2],'Chest',PIPE,6)
+    m.track('seamed half-zip and ribbed top')
 
 
-def arms(m,s):
+def active_sleeve(m,s):
     from cast217 import hand
     hand(m,s,False,True)
-    def w(p):return arm_w(p.z,s)
+    def wt(p):return arm_w(p.z,s)
     def P(a,z,d=0):
-        return sleeve_pos(s,z,a,d+6*gauss(z,995,117)+3*gauss(z,1240,146))
-    zs=[z[0] for z in SLEEVE]
-    rows=[]
-    for z in zs:
+        p=sleeve_pos(s,z,a,d-11.4*smooth(1430,1374,z))
+        p.x-=s*13*smooth(980,1270,z)
+        p.z-=(18+9*s*sin(a))*smooth(1332,1433,z)
+        return p
+    levels=[row[0] for row in SLEEVE]
+    rows=soft_panel(m,levels,lambda u,z:P(tau*u,z),wt,
+               lambda u,z:shade(PINK,.946+.051*sin(6*pi*u)+.045*sin(z*.09+u*4)),18)
+    m.poly(rows[-1][:-1],flip=True)
+    for a,c in [(1.78,PIPE),(1.815,DUST)]:
+        soft_panel(m,levels[4:-1],lambda u,z:P(s*(a+.029*u+.16*sin(z*.01)),z,1.5),wt,c,1,flip=s<0)
+    # The cutout leaves the rigged thumb free for the cup.
+    rings=[]
+    for z in (788,796,810,824,841,852,886,893):
+        tab=smooth(853,789,z)
         row=[]
-        for i in range(20):
-            a=tau*i/20
-            p=P(a,z)
-            col=RIB if z<=883 else PARCHMENT
-            c=shade(col,.917+.108*s*sin(a)+.057*cos(a)+.054*sin(z*.10+cos(a*3))-.076*gauss(z,891,9))
-            row.append(m.pt(p,w(p),c))
-        rows.append(row)
-    m.grid(rows,caps=True)
-    for lo,hi,col,d in [(844,849,INK,2.4),(850,857,BONE,2.5),(858,864,EMBER,2.7),(866,878,INK,2.5)]:
-        soft_panel(m,[lo,hi],lambda u,z:P(u*tau,z,d),w,col,20)
-    for a,c in [(2.45,RIB),(2.498,BONE)]:
-        soft_panel(m,zs[4:],lambda u,z:P(s*(a+u*.047),z,2.7),w,c,1,flip=s<0)
-    for z in (1334,1342):
-        soft_panel(m,[z,z+3],lambda u,h:P(u*tau,h+8*sin(u*tau),2.4),w,RIB,22)
+        for j in range(20):
+            a=j*tau/20
+            p=V((s*(241+(31-8*tab)*sin(a)),17+(33+8*tab)*cos(a),z))
+            c=PIPE if z in (788,886) else shade(PINK,.945+.046*cos(8*a))
+            row.append(m.pt(p,wt(p),c))
+        rings.append(row)
+    m.grid(rings,flip=s<0,select=lambda k,i:not(1<=k<=3 and i in (16,17,18,19)))
 
-def denim(m,s):
+
+def active_leg(m,s):
     from cast217 import shoes
-    pants(m,s,DENIM,False)
-    def lw(p):return leg_w(s,p.z,p.x)
-    for lo,hi,c,d in [(144,172,'7089a0',3.1),(166,172,'a4a998',4.1),(172,178,'1c2e41',3.7)]:
-        soft_panel(m,[lo,(lo+hi)*.5,hi],lambda u,z:leg_pt(s,tau*u,z,d),lw,c,24,flip=s<0)
-    for z in range(226,808,23):
-        soft_panel(m,[z,z+10],lambda u,h:leg_pt(s,1.371+.023*u,h,4.2),lw,'cbb58c',1,flip=s<0)
-    def pocket(x,z,k):
-        w,f,b=curve(HIP,z)
-        a=.248+.839*x
-        return V((s*(w+k)*sin(a),(b+f)*.5-((f-b)*.5+k)*cos(a)**.823,z))
-    for a,b,col in [(852,931,DENIM),(920,924,'b99c76')]:
-        soft_panel(m,[a,b],lambda u,z:pocket(u,z+26*abs(u-.55)*smooth(891,852,z),6.4 if a==852 else 9),lw,col,10,flip=s>0)
-    for u in [.04,.94]:
-        m.ell(pocket(u,924,9),(3.9,3.9,3.9),'Hips',METAL,7,4,'Metal')
-    i0=len(m.verts)
+    start=len(m.verts)
+    pants(m,s,GRAPHITE,False)
+    for i in range(start,len(m.verts)):
+        p=m.verts[i]
+        x,y,_,_=curve(LEG,p.z)
+        fit=(.18*gauss(p.z,208,79)+.092*gauss(p.z,523,161))*smooth(827,734,p.z)
+        p.x=lerp(p.x,s*x,fit)
+        p.y=lerp(p.y,y,fit)
+        p.x*=1-.064*gauss(p.z,897,86)
+    # A low-profile waistband overlaps the entire hip loop even in a stride.
+    start=len(m.verts)
     shoes(m,s,True)
-    for p in m.verts[i0:]:p.z-=4*smooth(35,9,p.z)
-    foot='Foot'+side(s)
-    for z,c in [(39,HONEY),(44,INK)]:
-        m.tube([(s*x,y,z) for x,y in [(101,-81),(132,-77),(141,-64),(146,-32),(150,1),(155,35)]],2.1,foot,c,5,guide=Z)
-    m.tube([(s*103,-76,88),(s*104,-75,117),(s*103,-63,134),(s*103,-55,126)],(8,3),foot,EMBER,6)
-    m.track('leg, trainers and rolled hem')
+    for i in range(start,len(m.verts)):
+        p=m.verts[i]
+        p.z-=4*smooth(35,9,p.z)
+        v=sum(m.vertex_colors[i])/3
+        m.vertex_colors[i]=shade('f9fbff',.42+.57*v)
+    def sock(u,z):
+        a=tau*u
+        r=1.12*cos(a*24)+.064*(z-130)
+        return V((s*(100+(43+r)*sin(a)),-14+(49+r)*cos(a),z))
+    for start,end,col in [(109,220,'f7f6f1'),(220,226,'ced4df'),(226,236,KNIT)]:
+        soft_panel(m,[start,end],sock,lambda p:leg_w(s,p.z),col,48,flip=s<0)
+    m.track('ankle leggings, socks and trainers')
+
 
 def dress_day(m):
-    cotton(m)
+    active_jacket(m)
     for s in SIDES:
-        arms(m,s)
-        denim(m,s)
+        active_sleeve(m,s)
+        active_leg(m,s)
+
 
 # The lid, centreline and sleeve all share a single origin. The recipient
 # grasps 69 mm higher on the same cup, away from Isol's fingers.

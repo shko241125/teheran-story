@@ -105,6 +105,8 @@ export function conversation(g:Game,p:ActorView,dt:number,guest:boolean,driver=f
   const x=pad>=0?(pad-1)*.86:deciding?0:.18
   const y=pad>=0?-.83:deciding?-.53:.03
   attention.aim(dt,pose,x,y)
+ }else if(attention&&!g.walking&&!g.move&&!d.active){
+  attention.drive(dt,pose,clamp(-(g.car.snap[25]+g.car.snap[26])*.83,-1,1),clock,q)
  }else attention?.clear()
  control.update(dt,pose,clock)
 }

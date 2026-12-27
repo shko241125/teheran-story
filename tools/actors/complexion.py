@@ -29,12 +29,16 @@ def finish(c,x,z,rng,sep):
     group=cloud(h,w,6,rng)
     pits=cloud(h,w,1.8,rng)
     warm=cloud(h,w,46,rng)
-    layer(cheek*.31,[216,123,121])
-    layer(ga(xx,39,16)*ga(z,1573+.23*(xx-36),6)*.15,[236,155,146])
+    # A softer pigment gradient, tinted under the skin rather than a hard
+    # circle of blush. Leave a cleaner bridge and central forehead.
+    layer(ga(z,1618,23)*ga(xx,14,24)*.16,[236,192,168])
+    layer(ga(xx,6,10)*ga(z,1569,14)*.12,[227,174,151])
+    layer(cheek*.30,[222,137,136])
+    layer(ga(xx,39,16)*ga(z,1573+.23*(xx-36),6)*.22,[239,156,149])
     # Tapered upper lash shadow and soft rose transition over the socket.
     wing=1591.22+.44*(xx-45)
     layer(ga(xx,44,5.3)*ga(z,wing,1.21)*.5,[98,56,54])
-    layer(ga(xx,46,2.93)*ga(z,wing,.49)*.85,[51,31,33])
+    layer(ga(xx,46,2.93)*ga(z,wing,.48)*.44,[51,31,33])
     layer(ga(xx,38,12)*ga(z,1597,3.2)*.21,[151,79,74])
     layer(ga(xx,10,7)*ga(z,1540,4)*.28,[180,125,110])
     layer(ga(xx,33,14)*ga(z,1581+.012*(xx-34)**2,2.8)*.33,[151,92,88])
@@ -72,9 +76,9 @@ def finish(c,x,z,rng,sep):
     width=np.minimum(u-d,l+d)+group*.13
     lip=np.clip((width+1.4)/2.45,0,1)*np.clip((23-xx)/2,0,1)
     hue=np.clip(.51-d*.18,0,1)
-    rgb=[158,60,72]+hue[...,None]*[56,36,35]
+    rgb=[166,77,83]+hue[...,None]*[47,38,33]
     layer(.85*lip,rgb)
-    layer(lip*ga(d,0,3.63)*.27,[167,44,64])
+    layer(lip*ga(d,0,3.63)*.19,[167,44,64])
     layer(ga(d,u+.74,.49)*taper*.34,[250,184,157])
     veins=x+.39*np.sin(x*1.9)+.088*group+.028*x*d+.26*np.sin(.47*d+x)
     ridges=(.5+.5*np.cos(veins*4.16))**5
@@ -86,7 +90,7 @@ def finish(c,x,z,rng,sep):
     c+=mask[...,None]*((1.61*group+1.8*pits)[...,None]*[1.,1.,.99]
        +((flush+warm*.45)*(.56+.68*cheek))[...,None]*[.73,-3.3,-2.77])
     c-=np.maximum(0,-pits-1.1)[...,None]*mask[...,None]*[5.4,5.84,5.8]
-    c[:]*=[.969,.977,.987]
+    c[:]=c*[.978,.985,1.007]+[1.,3.,4.]
 
 def eye_colour(ex,ez):
     # A shared iris chart with a scalloped collarette, radial stroma fibres

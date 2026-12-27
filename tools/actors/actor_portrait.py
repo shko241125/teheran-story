@@ -5,7 +5,7 @@ the original surfaces. No third-party images or meshes are loaded at build time.
 from actor_geometry import *
 import actor_expression as expression
 import numpy as np
-from math import asin
+from math import asin, sqrt
 import struct,zlib
 
 SKIN='d89f84'
@@ -142,7 +142,7 @@ def painted_skin(passerby=None,role=None):
             v=rng.uniform(1553,1578)-.005*(abs(u)-28)**2
             window=(abs(x-u)<3)&(abs(z-v)<3)
             freckles[window]+=ga(x[window],u,rng.uniform(.16,.65))*ga(z[window],v,rng.uniform(.18,.58))*rng.uniform(.04,.24)
-        brush(freckles,[134,63,46])
+        brush(freckles*.55,[134,63,46])
         # The vermilion follows the sculpt, including the peaks of the
         # cupid's bow and small vertical furrows on the lower lip.
         sep=mouth_seam(x,np.cos)
@@ -192,14 +192,14 @@ def painted_skin(passerby=None,role=None):
             brush(ga(t,3,13)*ga(z,1594+.18*t,4)*.21,[78,48,47])
             brush(ga(t,-.8,12)*ga(z,1580+.015*t*t,2.4)*.16,[129,72,63])
             brush(ga(t,4,14)*ga(z,1601+.14*t,2.8)*.24,[119,65,51])
-            brush(ga(z,brow,spread+.50)*density*.57,[39,28,31])
+            brush(ga(z,brow,spread+.50)*density*.4,[39,28,31])
             brush(g(0,1517,11,2.71)*.25,[139,76,62])
             brush(g(-34.4,1555,.74,.68)*.69,[84,49,46])
             # Small healed mark at the outside of her right brow.
             trace=ga(x,46.1-.41*(z-1600),.43)*ga(z,1600,4.1)
             brush(trace*.63,[251,189,156])
             brush(np.roll(trace,3,axis=1)*.25,[129,62,50])
-            brush(freckles*.72,[109,63,48])
+            brush(freckles*.27,[109,63,48])
             c*=np.array([.977,.953,.924])
             import complexion
             complexion.finish(c,x,z,rng,sep)
@@ -313,7 +313,7 @@ def isol_head(mesh,on_shift):
         SKULL=ISOL_SKULL
         head(mesh,field=on_shift,expressive=True)
         mesh.track('portrait')
-        hair(mesh)
+        hair(mesh,on_shift)
         mesh.track('hair')
     finally:
         SKULL=previous
@@ -352,7 +352,9 @@ def sculpt(x,z):
         y-=.92*g(0,1506,16,7)
         y+=.87*g(0,1519,10,3.2)
         y+=1.25*g(0,1578,5.6,13)-1.11*g(0,1557,6,5)
-        y+=.67*g(10,1525,7,2.6)
+        y+=.42*g(10,1525,7,2.6)
+        y-=1.74*g(0,1556,9,9)+.82*g(12,1555,4.44,4.7)
+        y+=.8*g(20,1592,15,8)-.47*g(41,1600,16,9)
         y+=.32*gauss(x,-34,9)*gauss(z,1575,9)
         # Spread the orbital floor over the cheek without a sharp ledge.
         y+=1.56*g(31,1587,15,7.2)-.78*g(32,1581,12,2.96)
@@ -369,7 +371,7 @@ def sculpt(x,z):
         y+=.39*gauss(x,-4.2,3.9)*gauss(dz,-3.8,2.9)
         y+=.56*gauss(x,30,13)*gauss(z,1552,19)
         # Malar volume above the buccal hollow and a softer chin plane.
-        y+=1.58*g(39,1569,14,12)-1.2*g(46,1538,11,16)-.65*g(0,1508,13,9)
+        y+=1.12*g(39,1569,14,12)-1.49*g(46,1538,11,16)-.65*g(0,1508,13,9)
         y+=.68*g(8,1531,7,4)-.74*g(0,1557,8,6)
         y+=.9*g(22,1538,6.5,8.6)-.61*g(18.7-.4*(z-1549),1543,2,7.5)
     return y
@@ -478,6 +480,9 @@ def head(mesh,field=True,round_lid=False,expressive=False):
             if SKULL is ISOL_SKULL and z<1548:
                 x,y,bone,tone=throat(a,z,zz)
                 col=shade(col,tone)
+            if SKULL is ISOL_SKULL and z<1573:
+                # Preserve oral anchors while rounding the mandibular angle.
+                x*=1-.047*gauss(z,1526,17)*smooth(23,52,abs(x))*smooth(1573,1551,z)
             # The posterior of the head must not project the mouth onto
             # the nape. Move to the neutral strip as the ear turns away.
             v=zz
@@ -549,14 +554,14 @@ def eye(mesh,s,round_lid,expressive):
         if SKULL is ISOL_SKULL:x+=s*.45
         weight=max(.008,1-t*t)**((.58 if round_lid else .68)+.11*t)
         zero=1589.61+t*(.78 if round_lid else 1.46)-.37*t*t-.38*gauss(t,-.86,.16)
-        if SKULL is ISOL_SKULL:zero+=.58*t+.13*s+.17*t*t
+        if SKULL is ISOL_SKULL:zero+=.28*t+.14*s+.13*t*t
         bottom=zero-(3.82+.37*t)*weight+.16*gauss(t,-.64,.27)
         if SKULL is ISOL_SKULL:
             # Swept outer canthus, softer inner third, slightly asymmetric aperture.
             bottom+=.39*gauss(t,.24,.47)+.35*gauss(t,-.82,.19)
         top=bottom+8.88*weight
         if SKULL is ISOL_SKULL:
-            top-=weight*(.51+.14*s+.57*t+.24*gauss(t,-.84,.19))
+            top-=weight*(.28+.18*s+.24*t+.24*gauss(t,-.84,.19))
         # Shadow under the upper lid and warmth at the inner corner are
         # view-independent. The iris UV remains in world-facing orientation.
         row=[]
@@ -648,7 +653,7 @@ def eye(mesh,s,round_lid,expressive):
     mesh.grid(rows,cyclic=False,flip=s>0,mat='Cornea')
     mesh.grid(under,cyclic=False,flip=s>0,mat='Portrait')
     mesh.grid(upper,cyclic=False,flip=s>0,mat='Portrait')
-    mesh.tube(upper_line,[.1+(.43 if SKULL is ISOL_SKULL else .54)*sin(pi*i/steps)**.66+.16*i/steps for i in range(steps+1)],
+    mesh.tube(upper_line,[.1+(.28 if SKULL is ISOL_SKULL else .54)*sin(pi*i/steps)**.66+.16*i/steps for i in range(steps+1)],
               lambda p,a,j:flexes[j],'382327',5,'Skin',guide=Y)
     def wetline(p,a,j):
         # The upward-facing rim takes reflected light. The lower half of
@@ -695,7 +700,7 @@ def eye(mesh,s,round_lid,expressive):
             row.append((s*x,face(x,z)+.28+.36*sin(pi*phase),z))
         if SKULL is ISOL_SKULL and s==1 and 45.2<row[1][0]<46.9:continue
         bone=expression.brow(row[1][0],row[1][2]) if expressive else HN
-        fibre(mesh,row,bone,shade('46302c',rng.uniform(.71,1.45)),Z,.14 if SKULL is ISOL_SKULL else .165,.17 if SKULL is ISOL_SKULL else .236,s<0)
+        fibre(mesh,row,bone,shade('624735' if SKULL is ISOL_SKULL else '46302c',rng.uniform(.8,1.31)),Z,.14 if SKULL is ISOL_SKULL else .165,.17 if SKULL is ISOL_SKULL else .236,s<0)
 
 def fibre(mesh,path,bone,colour,axis,width,end_width,flip):
     # Five vertices per curved fibre. Keep the width of a cluster at the
@@ -735,7 +740,7 @@ def hair_point(a,z,offset=0):
 
 
 def painted_fibres(isol=False):
-    """A flow-aligned texture reused by both the swept crown and the ponytail."""
+    """A flow-aligned texture reused by both the swept crown and the drape."""
     n,m=(2048,192) if isol else (1024,128)
     u,v=np.meshgrid((np.arange(n)+.5)/n,(np.arange(m)+.5)/m)
     stream=(u+.0052*np.sin(tau*(3*u-.43*v))+.00164*np.sin(tau*(12*u+.58*v))
@@ -867,10 +872,11 @@ def isol_ear(mesh,side,stud):
         mesh.ell(point(77,4.5,-22.7),(2.42,2.55,2.8),HN,'d9b380',10,5,'Metal')
 
 
-def hair(mesh):
+def hair(mesh,on_shift):
+    first=len(mesh.verts)
     # The sweep is a single continuous cap. The lower ring folds under so that
     # the scalp does not float above the forehead or expose a gap above the ear.
-    count=84
+    count=72
     rows=[]
     for j,t in enumerate([0,.005,.017,.049,.095,.146,.202,.258,.314,.37,
                           .426,.482,.538,.594,.65,.708,.77,.84,.92,1]):
@@ -904,8 +910,8 @@ def hair(mesh):
     # Fine, staggered roots break up the edge of the cap. The last
     # sample tucks below the crown, the first below the hairline.
     rng=np.random.default_rng(542)
-    for j in range(126):
-        a=lerp(-1.31,1.34,(j+rng.uniform(-.44,.44))/125)
+    for j in range(92):
+        a=lerp(-1.31,1.34,(j+rng.uniform(-.44,.44))/91)
         side=1 if a>-.16 else -1
         shift=side*rng.uniform(.014,.121)
         rows=[]
@@ -924,8 +930,8 @@ def hair(mesh):
             rows.append(row)
         mesh.grid(rows,False,mat='Hair')
     # Staggered baby hairs at the nape and loose strands over the dome.
-    for j in range(42):
-        start=tau*(j/42-.5)+.062*sin(j*5.4)
+    for j in range(34):
+        start=tau*(j/34-.5)+.062*sin(j*5.4)
         peak=1.53+2.62*cos(1.43*j)**4
         rows=[]
         for k in range(10):
@@ -994,56 +1000,128 @@ def hair(mesh):
                               for step in (-1,1)])
         mesh.grid(rows,False,mat='Hair',flip=True)
         for strip in edges:mesh.grid(strip,False,mat='Hair',flip=True)
-    # A padded orange band with a silver keeper.
-    mesh.ell((0,-97,1635),(35,26,33),HN,'221d23',12,6,'Hair')
-    mesh.tube([(0,-104,1635),(0,-117,1636),(0,-128,1636)],[(29,29),(30.5,30.5),(28,28)],HN,'e87337',12,'Weave')
-    mesh.tube([(0,-114,1636),(0,-118,1636)],31,HN,'c6d1cd',12,'Metal')
-    ponytail(mesh)
+    loose_hair(mesh,on_shift)
+    # Ash-brown base with beige highlights, cooler roots and fine sunlit ends.
+    for i in range(first,len(mesh.verts)):
+        p=mesh.verts[i]
+        c=mesh.vertex_colors[i]
+        depth=clamp(.84*c[0]/.22+.08,.53,1.26)
+        base=tint('806852','af9176',smooth(1640,1430,p.z))
+        mesh.vertex_colors[i]=shade(base,depth)
 
-def ponytail(mesh):
-    # Cross-sections follow the centreline and share the same painted fibres.
-    guide=[(0,-116,1636,23,22),(-2,-143,1638,34,30),(-7,-165,1624,38,28),
-           (-9,-176,1591,38,27),(-7,-174,1556,34,23),(-2,-165,1521,29,18),
-           (5,-163,1490,21,14),(10,-171,1462,11,7),(11,-181,1454,1.,.9)]
-    path=[(i,*v) for i,v in enumerate(guide)]
-    def tw(p):
-        top=wmix(HN,'Tail',smooth(-84,-121,p.y))
-        return wmix(top,'TailTip',smooth(1573,1510,p.z))
-    def sample(a,u,d=0):
-        i=clamp(u)*8
-        x,y,z,rx,ry=curve(path,i)
-        tangent=V(curve(path,i+.03)[:3])-V(curve(path,i-.03)[:3])
-        tx,ty,_=basis(tangent)
-        a+=.33*sin(u*5.4)+.12*sin(u*3.2)*cos(2*a+u)
-        r=(1+.035*sin(6*a+u)+.024*cos(9*a-1.28*u))
-        return V((x,y,z))+tx*((rx*r+d)*sin(a))+ty*((ry*r+d)*cos(a))
+
+def loose_hair(mesh,on_shift):
+    """Overlapping tapered locks, in millimetres. The root falls under the
+    crown. Each outer lock has its own continuous longitudinal coordinates."""
+    # A cross section is a shallow arc that opens out over the shoulders.
+    # The working coat includes a backpack, the day jacket does not.
+    layers=[(0,1695,36,48,36),(1,1652,74,94,81),(2,1618,82,105,92),
+            (3,1580,84,112,95),(4,1542,86,113,88),(5,1500,87,117,82),
+            (6,1460,91,128,66),(7,1428,98,154,49),(8,1400,103,191,33),
+            (9,1360,107,217,33),(10,1311,113,237,32),(11,1260,116,247,27),
+            (12,1184,118,247,23)]
+    def point(u,t,d):
+        z,r,b,arc=curve(layers,t)
+        a=u*(1.46-.22*smooth(3.3,1,t)*smooth(.32,1,abs(u)))
+        a+=.021*sin(7*u+.58*t)+.027*cos(4*u-.43*t)
+        if not on_shift:
+            b-=curve([(0,0),(4,0),(5,6),(6,17),(7,42),(8,81),(9,95),(10,104),(11,112),(12,122)],t)[0]
+            arc*=1-.42*smooth(5,9,t)
+        # Root lines cross the scalp at different heights. The upper arc
+        # follows the skull before gravity takes over below the occiput.
+        z+=smooth(3,0,t)*(8.4*cos(u*3.7)+3.8*sin(11*u))
+        ripple=(1.08*cos(31*u+.62*t)+.48*sin(68*u-.5*t))
+        d*=.64+.36*smooth(2,5,t)
+        q=arc+ripple+d
+        return V(((r+ripple+d)*sin(a)+2.8*sin(.72*t),-b+arc-q*cos(a),z))
+    def wt(p):
+        # Keep the attachment fixed. Most of the length is held away from
+        # the shoulders by the torso, with a light authored follow-through.
+        w=wmix('Head','Tail',.31*smooth(1630,1500,p.z))
+        return wmix(w,'Chest',smooth(1550,1408,p.z)*.94)
+    def vertex(u,t,d,col):
+        p=point(u,t,d)
+        return mesh.pt(p,wt(p),col,(.5+.4*u,t/12))
+    # Inner sheet closes gaps even at maximum separation.
     rows=[]
-    for i in range(17):
-        u=i/16
+    for i in range(12):
         row=[]
-        for j in range(25):
-            a=j*tau/24
-            p=sample(a,u)
-            base=shade('39292b',.91+.092*cos(3*a)+.057*sin(7*a+6*u))
-            row.append(mesh.pt(p,tw(p),base,(j/24,u)))
+        for j in range(23):
+            u=2*j/22-1
+            t=i/11*(10.06-1.56*u*u+.29*cos(8*j))
+            row.append(vertex(u,t,-2,shade('322426',.88+.14*cos(7*u))))
         rows.append(row)
     mesh.grid(rows,False,mat='Hair')
-    for j in range(11):
-        a=j*tau/11
-        strip=[]
-        for k in range(13):
-            u=k/12
-            arc=sin(pi*u)**.7
-            center=a+.21*sin(pi*u*1.6+j*.78)
-            width=.039+.134*arc
-            row=[]
-            for step in (-1,0,1):
-                aa=center+step*width
-                ofs=(1.58+1.14*cos(j*4))*(.41+.59*arc)+4.94*smooth(.61,1,u)
-                if step:ofs-=1.88*arc+.7
-                p=sample(aa,u,ofs)
-                p+=V((6*sin(a+.17*j),9*cos(4*a+.3),-14*sin(a*4.6)))*smooth(.53,1,u)
-                row.append(mesh.pt(p,tw(p),shade('463333',.85+.16*cos(4*j)),(.14+.69*aa/tau,u)))
-            strip.append(row)
-        mesh.grid(strip,False,mat='Hair')
-
+    # Each three-vertex section is cambered, and narrows independently.
+    rng=np.random.default_rng(8095)
+    for j in range(25):
+        u=(j+.5)/12.5-1
+        end=11.29-1.42*u*u+rng.uniform(-.71,.69)
+        rows=[]
+        for i in range(13):
+            f=i/12;t=f*end
+            v=u+.025*sin(5*f+j*4)*smooth(0,.47,f)+.046*cos(j*3.6)*smooth(.61,1,f)
+            w=(.075+.005*sin(j*9))*(1-.991*smooth(.64,1,f))
+            d=1.6+1.67*cos(j*4.5)+2.2*sin(f*pi)
+            col=shade('392b2a',.99+.096*cos(j*1.76)+.045*f)
+            rows.append([vertex(v+w*k,t,d-3.28*k*k,shade(col,1-.13*k*k)) for k in (-1,0,1)])
+        mesh.grid(rows,False,mat='Hair')
+    # Sweep a fan over the junction between the combed crown and the
+    # vertical drape. The upper ends sit just inside the scalp, the free
+    # ends turn behind the ear and cross the long locks at a shallow angle.
+    sweep=[(0,35,16,1627,1687),(.18,10,-12,1614,1681),
+           (.38,-9,-39,1606,1666),(.57,-21,-52,1598,1640),
+           (.75,-29,-59,1574,1601),(1,-34,-61,1520,1542)]
+    for s in (-1,1):
+        for j in range(5):
+            rows=[]
+            for i in range(12):
+                f=i/11
+                row=[]
+                for k in (-1,0,1):
+                    layer=(j+.5+.74*k*(1-.95*smooth(.67,1,f)))/5
+                    a,b,c,d=curve(sweep,f)
+                    y=lerp(a,b,layer)+1.3*sin(f*6+j)*sin(f*pi)
+                    z=lerp(c,d,layer)-8*sin(j*3.8)*smooth(.68,1,f)
+                    # Match both the direction and the texture phase on
+                    # the cap before bending toward the nape. Interpolate
+                    # on the ellipsoid so chords cannot cut into the skull.
+                    phi=s*(1.303-.89*layer)
+                    u=.5+phi/tau if phi<0 else .5-phi/tau+.061*sin(phi)
+                    root=swept(phi,f*.79,lerp(-2.7,1.95,smooth(0,.18,f))-.52*k*k)
+                    blend=smooth(.148,.608,f)
+                    y,z=lerp(root.y,y,blend),lerp(root.z,z,blend)
+                    skull=82*sqrt(max(.02,1-((z-1608)/101)**2-((y+8)/93)**2))
+                    fall=88*sqrt(max(.02,1-((y+21)/102)**2))
+                    x=lerp(skull,fall,smooth(1664,1588,z)*blend)
+                    x+=3.42-1.09*k*k-9*smooth(.72,1,f)
+                    p=V((lerp(root.x,s*x,smooth(.15,.34,f)),y,z))
+                    row.append(mesh.pt(p,wt(p),shade('392b2a',.99+.066*sin(7*layer)),
+                                       (u,f*.79)))
+                rows.append(row)
+            mesh.grid(rows,False,mat='Hair')
+    # Temple strands tuck around the ear and trace the neck.
+    for s in (-1,1):
+        for j in range(4):
+            rows=[]
+            for i in range(12):
+                f=i/11
+                x=lerp(65,87,smooth(0,.4,f))-10*smooth(.51,1,f)+j*1.21
+                y=lerp(53,18,smooth(0,.52,f))-5*sin(8*f+j*.42)-j*2.36
+                z=1636-(134+j*9+(22 if s<0 else 0))*f
+                w=(1.72 if j==1 else .46)*(.018+1-smooth(.23,1,f))
+                p=V((s*x,y,z))
+                rows.append([mesh.pt(p+V((w*k,-s*w*k,0)),HN,'3e2924',
+                                    (.1+.043*j+.006*k,f)) for k in (1,-1)])
+            mesh.grid(rows,False,mat='Hair')
+    # Lone fibres with a free edge, independent of the fuller locks.
+    for j in range(29):
+        rows=[]
+        u=(j+.5)/14.5-1
+        end=11.39-1.54*u*u+rng.uniform(-.66,.47)
+        for i in range(11):
+            f=i/10
+            v=u+.038*sin(6*f+2.49*j)
+            w=.0011+.002*sin(f*pi)
+            rows.append([vertex(v+w*k,end*f,5.3+4.71*sin(f*pi)*cos(j*5),'42302c') for k in (-1,1)])
+        mesh.grid(rows,False,mat='Hair')

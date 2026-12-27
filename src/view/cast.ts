@@ -91,7 +91,7 @@ export class Cast {
  readonly ensemble=new T.Group()
  private uniform=new ActorView('isol')
  person=this.uniform
- private attention?:Attention
+ private attention=new Attention(this.uniform.skin)
  dawn?:FirstLight
  private grip=new DriverGrip(this.person)
  private motion=new Locomotion()
@@ -147,8 +147,8 @@ export class Cast {
   }
   const next=g.dawn.active&&this.dawn?this.dawn.day:this.uniform
   if(this.person===next)return
-  this.attention?.clear()
-  this.attention=next===this.uniform?undefined:new Attention(next.skin)
+  this.attention.clear()
+  this.attention=new Attention(next.skin)
   this.motion.release()
   this.grip.restore()
   this.person.root.visible=false
@@ -159,7 +159,7 @@ export class Cast {
   mats(this.person.skin,o=>o.castShadow=this.castsDriver)
  }
  private setPlayer(dt:number){
-  this.attention?.restore()
+  this.attention.restore()
   const g=this.game,k=g.state.kind,hero=this.cars[k],p=this.person
   if(this.lastCar!==k){
    this.cars.forEach((v,i)=>v.root.visible=i===k);this.lastCar=k
@@ -182,7 +182,7 @@ export class Cast {
   if(street||g.move)this.motion.restore()
   else this.motion.release()
   this.grip.restore()
-  for(const window of hero.glass)window.opacity=cockpitActive(g)?.087:.77
+  for(const window of hero.glass)window.opacity=cockpitActive(g)?.087:g.walking?.77:.43
   if(hero instanceof Recovery)hero.outfit(g)
   this.bulbs[k].tick(g)
   hero.color(g.state.settings.paints[k]);hero.drive(g.car,g.city,g.door,g.doorSide,
@@ -237,6 +237,7 @@ export class Cast {
   if(g.move&&!onFoot)this.boarding.apply(g,hero)
   this.belt.buckle(hero.root,k,!g.walking&&!g.move)
   if(!g.walking&&!g.move)this.grip.pose(hero)
+  if(p.root.visible)p.hair?.update(dt,!g.walking&&!g.move||g.ride.riding,g.state.settings.reduced)
  }
  private passenger(dt:number){
   const g=this.game,p=g.passenger

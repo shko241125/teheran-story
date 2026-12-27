@@ -14,6 +14,7 @@ import {Viewfinder} from './viewfinder'
 import {prepareInterior} from '../view/passenger'
 import {saveInvitation} from './invitation'
 import {takesIsol} from '../view/dispatch'
+import {cache,model} from '../view/assets'
 import {Studio} from '../view/studio'
 import {tabs,action,iconBtn,mapPanel,summary,jobs,line,garage,collection,settings,guide,finale,inspect,gallery,type Page} from './panels'
 
@@ -56,6 +57,11 @@ export class Menu {
     this.act('hold');return
    }
    if(this.open&&this.page==='inspect'&&!this.galleryOpen&&this.studio&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(this.stage===3&&e.code==='KeyT'){
+     e.preventDefault()
+     if(!e.repeat)this.act('outfit')
+     return
+    }
     const dir=['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].indexOf(e.code)
     if(this.studio.portrait&&(dir>=0&&e.shiftKey||e.code==='Home')){
      e.preventDefault()
@@ -312,6 +318,38 @@ export class Menu {
    view.spoiler();pilot()
    toggle('aero',view.wing,view.wing?'접기':'스포일러')
   }
+  if(op==='outfit'&&this.stage===3){
+   if(!cache.has('isol-day')){
+    const button=this.root.querySelector<HTMLButtonElement>('[data-act="outfit"]')!
+    if(button.disabled)return
+    button.disabled=true
+    toggle(op,false,'준비 중')
+    void model('isol-day').then(()=>{
+     if(!button.isConnected)return
+     button.disabled=false
+     this.inspectAction(op,0)
+    }).catch(()=>{
+     if(!button.isConnected)return
+     button.disabled=false
+     toggle(op,false,'다시 시도')
+    })
+    return
+   }
+   const {portrait,mood,spin,horizontal,elevation,zoom}=view
+   const pose=this.root.querySelector<HTMLElement>('[data-act^="pose-"].chosen')
+   const active=Number(pose?.dataset.act?.slice(5)??0)
+   const day=!view.offDuty
+   view.select(3,day)
+   if(portrait){
+    view.mood=mood
+    this.inspectAction('face',0)
+   }else this.inspectAction('pose',active)
+   Object.assign(view,{horizontal,elevation,zoom,spin})
+   this.root.querySelector('.studio-hd small')!.textContent=day?'아침 운동':'현장 복구팀'
+   toggle('spin',spin)
+   toggle('pose-3',active===3,day?'인사':'수리')
+   toggle(op,day,day?'현장복':'운동복')
+  }
   if(op==='wheel'){view.wheel();pilot()}
   if(op==='face'){
    view.face()
@@ -337,7 +375,7 @@ export class Menu {
   if(op==='spin'){view.spin=!view.spin;toggle(op,view.spin)}
   if(op==='pose'){
    if(view.portrait)this.inspectAction('face',0)
-   const list=['Idle','Walk','Run','Repair']
+   const list=['Idle','Walk','Run',view.offDuty?'Salute':'Repair']
    view.animate(list[index]);list.forEach((_,i)=>toggle('pose-'+i,index===i))
   }
   if(op==='standard'&&this.stage===2){

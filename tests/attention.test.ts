@@ -38,6 +38,24 @@ test('the eyes lead the neck, then settle at the same target across frame rates'
  assert.equal(pose.lookX,1)
 })
 
+test('driver turns toward the steering direction and releases the neck in reduced motion',async()=>{
+ const {scene,animations}=await readRig('isol',undefined,false)
+ const mixer=new T.AnimationMixer(scene)
+ mixer.clipAction(animations.find(c=>c.name==='Drive')!).play()
+ mixer.update(.2)
+ const gaze=new Attention(scene),pose:ExpressionParams={}
+ const head=scene.getObjectByName('Head')!,base=head.quaternion.clone()
+ const marker=scene.getObjectByName('FaceGaze')!,position=new T.Vector3()
+ const center=marker.getWorldPosition(position).x
+ for(const dir of [1,-1]){
+  for(let i=0;i<30;i++)gaze.drive(1/60,pose,dir*.916,i/60,false)
+  assert.ok((marker.getWorldPosition(position).x-center)*dir>.004)
+  assert.ok(pose.lookX!*dir>.12)
+  gaze.drive(1/60,{},dir,0,true)
+  assert.ok(head.quaternion.equals(base))
+ }
+})
+
 for(const id of ['isol','isol-day'])test(id+' has a joined deformable throat through the full gaze range',async()=>{
  const {scene}=await readRig(id)
  const gaze=new Attention(scene),expression=createExpression(scene)

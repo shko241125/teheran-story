@@ -3,6 +3,7 @@ import {GLTFLoader,type GLTF} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {CARS,colors,type Drive} from '../drive'
+import {HairMotion} from './hair'
 import {finishPortrait} from './complexion'
 import {autoFinish} from './autofinish'
 import {fitWheels} from './fastwheel'
@@ -167,6 +168,8 @@ export class ActorView {
  skin:T.Object3D
  mixer:T.AnimationMixer
  actions=new Map<string,T.AnimationAction>()
+ hair?:HairMotion
+ private windowLight?:{value:number}
  current=''
  shadow:T.Mesh
  constructor(id:string){
@@ -177,9 +180,19 @@ export class ActorView {
   this.shadow.position.y=.023;this.root.add(this.shadow)
   this.mixer=new T.AnimationMixer(this.skin)
   for(const clip of gltf.animations)this.actions.set(clip.name,this.mixer.clipAction(clip))
+  if(id==='isol'||id==='isol-day')this.windowLight={value:0}
   mats(this.skin,(m,mat)=>{
    m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false
-   if(id==='isol'||id==='isol-day')finishPortrait(mat)
+   if(this.windowLight){
+    if(mat.name==='Isol_Hair')this.hair=new HairMotion(m,this.skin.getObjectByName('Head')!,this.root,id==='isol')
+    if(['Isol_Portrait','Isol_Skin','Isol_Cornea','Isol_Hair'].includes(mat.name)){
+     // The driver, pedestrian and showroom may share the same cached GLB.
+     // Keep window lighting local while sharing the underlying textures.
+     const personal=mat.clone()
+     m.material=personal
+     finishPortrait(personal,this.windowLight)
+    }
+   }
   })
   this.cups(false,false)
   this.play('Idle')
@@ -203,6 +216,7 @@ export class ActorView {
   if(fade>0&&prev)action.fadeIn(fade)
   action.play()
   this.current=name
+  if(this.windowLight)this.windowLight.value=name==='Drive'?1:name==='Ride'?.45:0
   this.shadow.visible=!['Drive','Ride','Settle'].includes(name)
   const bag=this.skin.getObjectByName('Backpack')
   if(bag)bag.visible=!['Drive','Ride','Settle'].includes(name)

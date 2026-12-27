@@ -44,7 +44,7 @@ export function studioProjection(camera:T.PerspectiveCamera,aspect:number,state:
   // The showroom walls are only eight metres from the turntable. For
   // tall screens keep the lens *inside* and widen its vertical angle.
   // Use a longer lens for the last part of a portrait zoom. Moving
-  // the camera any closer distorts the nose and loses the ponytail.
+  // the camera any closer distorts the nose and crops the hair.
   const r=clamp(wanted,driver?.59:0,7.33)
   const framing=360/PI*Math.atan(Math.tan(39*PI/360)*wanted/r)
   camera.fov=state.cabin?clamp((68+wide)/state.zoom,33,116):framing
@@ -76,6 +76,8 @@ export class Studio {
   this.fixation=Math.hypot(x,y)<.16?undefined:[clamp(x,-1,1),clamp(y,-1,1)]
  }
  private readonly belt=new Seatbelt()
+ private readonly uniform=this.actor
+ private day?:ActorView
  private readonly grip=new DriverGrip(this.actor)
  private readonly wheelAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
  seated=false
@@ -137,12 +139,20 @@ export class Studio {
   for(const car of this.cars){scene.add(car.root);car.shadow.position.y=.018}
   this.actor.root.position.y=.012;scene.add(this.actor.root)
  }
- select(index:number){
+ get offDuty(){return this.actor!==this.uniform}
+ select(index:number,offDuty=false){
   this.fixation=this.tap=undefined
   this.attention.clear()
   this.gesture.restore()
   this.grip.restore()
   this.seated=false;this.steering=0;this.belt.visible=false
+  const next=index===3&&offDuty?(this.day??=new ActorView('isol-day')):this.uniform
+  if(next!==this.actor){
+   this.actor.root.removeFromParent()
+   this.actor=next
+   this.gesture=new RadioGesture(next)
+   this.attention=new Attention(next.skin)
+  }
   this.scene.add(this.actor.root)
   this.actor.root.position.set(0,.012,0);this.actor.root.rotation.set(0,0,0)
   this.portrait=this.rim=false;this.mood=0
@@ -235,6 +245,7 @@ export class Studio {
  passenger(){
   const car=this.cars[this.subject]
   if(!car)return
+  this.attention.clear()
   this.grip.restore()
   this.seated=!this.seated;this.steering=0;this.spin=false
   this.actor.root.visible=this.seated
@@ -255,6 +266,14 @@ export class Studio {
   this.horizontal=this.cabin?this.seated?1.355:-.31:this.seated?-1.167:-2.43
   this.elevation=this.cabin?this.seated?.218:.39:this.seated?.155:.27
   if(!this.cabin&&this.seated)this.zoom=1.198
+ }
+ driverPortrait(){
+  if(!this.seated||!this.cabin)return
+  // Frame the driver between the steering controls and the zoom buttons.
+  const narrow=clamp((1.24-innerWidth/innerHeight)/.79,0,1)
+  this.horizontal=1.692-.012*narrow
+  this.elevation=.115+.056*narrow
+  this.zoom=1.82-.06*narrow
  }
  interior(){
   this.cabin=!this.cabin
@@ -288,11 +307,15 @@ export class Studio {
    rig(this.actor).update(dt,pose,this.clock)
   }else{
    if(this.seated){
+    this.attention.restore()
     this.grip.restore()
     this.actor.mixer.update(dt)
     const smooth=this.game.state.settings.reduced?1:ease(8.8,dt)
     this.turn(car,lerp(car.angle/.916,this.steering,smooth))
     this.grip.pose(car)
+    const pose={smile:.082,speech:0,brow:.06,squint:.08}
+    this.attention.drive(dt,pose,car.angle,this.clock,this.game.state.settings.reduced)
+    rig(this.actor).update(dt,pose,this.clock)
    }
    if(car instanceof Recovery)car.outfit(this.game,this.clock)
    if(i===1){
@@ -305,14 +328,17 @@ export class Studio {
    if(car.door)car.door.rotation.y=-1.082*this.open
    if(car.rightDoor)car.rightDoor.rotation.y=1.082*this.open
   }
+  if(driver||this.seated)this.actor.hair?.update(dt,this.seated,this.game.state.settings.reduced)
   // Reuse the turntable lights. A lower key in portrait mode reaches
   // the eyes and avoids a hot specular strip at the bridge of the nose.
-  if(this.portrait)this.keyLight.position.set(-4.8,4.15,-4.2)
+  const windowSeat=this.seated&&this.cabin
+  if(windowSeat)this.keyLight.position.set(4.18,2.51,-3.25)
+  else if(this.portrait)this.keyLight.position.set(-4.8,4.15,-4.2)
   else this.keyLight.position.set(-4.4,7,-1.2)
-  this.keyLight.intensity=this.portrait?1.92:2.59
+  this.keyLight.intensity=windowSeat?2.16:this.portrait?1.96:2.59
   this.edgeLight.intensity=this.portrait?1.89:2.9
-  this.fillLight.intensity=this.portrait?.89:1.16
-  scene.environmentIntensity=this.portrait?.275:.69
+  this.fillLight.intensity=windowSeat?1.47:this.portrait?.97:1.16
+  scene.environmentIntensity=windowSeat?.42:this.portrait?.30:.69
   if(scene.fog instanceof T.FogExp2)scene.fog.density=this.portrait?.159:.044
   this.view.renderer.render(scene,camera)
  }

@@ -106,11 +106,12 @@ const skin=`
  float temple=smoothstep(-56.+22.*throat,-17.+30.*throat,restMM.z);
  vec2 chart=vec2(mix(x,sign(x)*(86.+restMM.z*.81),temple),mix(y,restMM.y-1528.,throat));
  float closeDetail=1.-smoothstep(.68,2.72,length(fwidth(chart)));
+ float dryZone=max(nose,1.-smoothstep(0.,24.,81.-y));
  vec2 q=chart/16.;
  vec4 micro=texture2D(uRelief,q)*2.-1.;
  vec4 ridges=texture2D(uRelief,mat2(.77,.64,-.64,.77)*q*.356)*2.-1.;
  vec2 wrinkle=texture2D(uRelief,vec2(q.x+.31*q.y*radius,q.y*.24)).xy*2.-1.;
- vec2 slope=micro.xy*(.137+.096*malar+.124*nose)+ridges.xy*.045;
+ vec2 slope=micro.xy*(.098+.078*malar-.037*dryZone)+ridges.xy*.029;
  slope=mix(slope,vec2(wrinkle.x*.23,wrinkle.y*.044),lipBand)*onFace*closeDetail;
  // Cotangent directions from the deformed face, safe at grazing angles.
  vec3 dpdx=dFdx(-vViewPosition), dpdy=dFdy(-vViewPosition);
@@ -118,8 +119,8 @@ const skin=`
  vec3 b=cross(dpdy,normal),a=cross(normal,dpdx);
  vec3 sx=b*du.x+a*dv.x, sy=b*du.y+a*dv.y;
  normal=normalize(normal+(sx*slope.x+sy*slope.y)*inversesqrt(max(1e-20,max(dot(sx,sx),dot(sy,sy)))));
- diffuseColor.rgb*=1.+onFace*(.19*min(0.,micro.z)+.024*ridges.z);
- vec3 templeHue=vec3(.62,.299,.205)*(.98+.088*micro.z+.066*ridges.z);
+ diffuseColor.rgb*=1.+onFace*(.121*min(0.,micro.z)+.021*ridges.z);
+ vec3 templeHue=vec3(.636,.326,.249)*(.98+.088*micro.z+.066*ridges.z);
  diffuseColor.rgb=mix(diffuseColor.rgb,templeHue,throat*.88);
  diffuseColor.rgb=mix(diffuseColor.rgb,templeHue,temple*.91);
  float rootShadow=smoothstep(1581.,1613.,restMM.y)*temple;
@@ -127,7 +128,7 @@ const skin=`
  float earContact=length((restMM.yz-vec2(1569.,-3.))/vec2(32.,16.));
  diffuseColor.rgb*=(1.-.33*rootShadow)*(1.-.29*nape)
                    *(1.-.49*(1.-smoothstep(.52,1.49,earContact))*temple);
- roughnessFactor=clamp(.56-.061*nose-.041*tzone-.18*lipBand+.066*micro.w-.084*micro.z,.29,.7);
+ roughnessFactor=clamp(.579+.04*dryZone-.012*tzone-.165*lipBand+.055*micro.w-.061*micro.z,.34,.72);
 `
 
 // The moving chart is the iris plane. Estimate a spherical highlight from
@@ -142,7 +143,12 @@ const wet=`
  vec2 back=irisMM+.84*center;
  float bounce=exp(-dot(back,back*vec2(7.9,28.)));
  float fresnel=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);
- float blinkAA=1.-smoothstep(.21,1.24,length(fwidth(irisMM)));
+ float footprint=length(fwidth(irisMM));
+ float blinkAA=1.-smoothstep(.72,3.24,footprint);
+ // Broad window glint under the upper lid survives a smaller projection.
+ float windowGlint=exp(-dot(offset,offset*vec2(.91,3.8)));
+ outgoingLight+=vec3(.23,.25,.285)*windowGlint*blinkAA*(.9+uCabin);
+ outgoingLight+=diffuseColor.rgb*(.079+uCabin*.14);
  outgoingLight+=vec3(1.38,1.51,1.6)*(glint+.17*bounce)*blinkAA;
  outgoingLight+=vec3(.016,.022,.028)*fresnel;
 `
@@ -150,7 +156,14 @@ const scatter=`
  // Suppress broad white GGX
  // along the closed lip margin while retaining moist highlights below.
  float closure=lipBand*(1.-smoothstep(.13,1.2,abs(h)));
- outgoingLight-=totalSpecular*(.22+.59*closure);
+ outgoingLight-=totalSpecular*(.245+.58*closure+.099*dryZone);
+ // Skylight returned from the windows, reduced in direct sunshine and
+ // below the jaw. Use anatomical masks, never the screen position.
+ float skylight=.42+.58*saturate(dot(normal,normalize(vec3(.28,.54,.8))));
+ float visibility=1.-smoothstep(.028,.52,totalDiffuse.g);
+ float bounce=skylight*(.074+.246*uCabin)*(.36+.64*visibility);
+ outgoingLight+=diffuseColor.rgb*bounce*vec3(.989,1.013,1.06)*(1.-.48*nape);
+ outgoingLight+=diffuseColor.rgb*vec3(.044,.019,.014)*malar*visibility;
 
 `
 
@@ -166,11 +179,12 @@ const cavity=`
  vec2 sideUV=mix(restMM.xy,restMM.zy,pinna)/16.;
  vec4 detail=texture2D(uRelief,sideUV)*2.-1.;
  outgoingLight*=1.+(.21*detail.z+.041*detail.w)*pinna;
- outgoingLight*=mix(vec3(1.),vec3(.78,.595,.56),pinna);
+ outgoingLight*=mix(vec3(1.),vec3(.81,.656,.62),pinna);
+ outgoingLight+=diffuseColor.rgb*(.026+.172*uCabin)*pinna;
 
 `
 const applied=new WeakSet<T.MeshStandardMaterial>()
-export function finishPortrait(mat:T.MeshStandardMaterial){
+export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0}){
  const wetEye=mat.name==='Isol_Cornea'
  const hair=mat.name==='Isol_Hair'
  const shared=mat.name==='Isol_Skin'
@@ -181,10 +195,12 @@ export function finishPortrait(mat:T.MeshStandardMaterial){
  mat.customProgramCacheKey=()=>key
  mat.onBeforeCompile=(shader,renderer)=>{
   hook(shader,renderer)
+  shader.uniforms.uCabin=windowLight
+  shader.fragmentShader='uniform float uCabin;\n'+shader.fragmentShader
   if(hair){
    mat.map!.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4)
    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',fibres)
-     .replace('#include <opaque_fragment>','outgoingLight-=.32*totalSpecular;\n#include <opaque_fragment>')
+     .replace('#include <opaque_fragment>','outgoingLight-=.51*totalSpecular; outgoingLight+=uCabin*diffuseColor.rgb*.135;\n#include <opaque_fragment>')
    return
   }
   if(!wetEye){

@@ -4,9 +4,15 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.15.0　이솔의 아침
+
+[운동복과 현장복](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=rose) · [선율 GT 조수석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=driver) · [얼굴과 머리카락 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [제작과 검증](docs/PORTRAIT.md)
+
+차고에서 한이솔을 선택하고 운동복 버튼이나 T로 옷을 바꾼다. 걷기나 달리기를 선택하고 뒤로 돌려 보면 머리끝이 걸음과 고개 움직임을 조금 늦게 따라간다. Q로 동작을 바꾸고 C로 표정을 살핀다. 조수석에서는 좌우 조향 버튼과 방향키로 이솔의 시선과 손을 함께 확인할 수 있다. 이 두 보기 화면은 본편의 복장, 진행도와 차량 선택을 바꾸지 않는다.
+
 ## 1.14.0　소리를 따라가는 눈빛
 
-[신호 맞히기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [이솔의 시선 움직이기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [게임 화면과 인물 전후 비교 7장](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [조형과 렌더링 기록](docs/PORTRAIT.md)
+[신호 맞히기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [이솔의 시선 움직이기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [게임 화면과 인물 전후 비교 7장](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record14) · [조형과 렌더링 기록](docs/PORTRAIT.md)
 
 민서가 들려주는 날갯짓, 셔터, 자전거 벨을 듣고 순서대로 누른다. 이솔은 플레이어가 누른 버튼을 쳐다보고 대답할 때 다시 민서를 본다. 표정 보기에서 화면을 누르거나 Shift와 방향키를 함께 누르면 시선을 옮긴다. 가운데를 누르거나 Home으로 교신에 돌아온다. 드래그는 회전, 휠과 두 손가락은 확대와 축소에 쓴다.
 

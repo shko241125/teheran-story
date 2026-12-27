@@ -1,6 +1,38 @@
-# 한이솔의 얼굴과 몸짓 · 1.14.0
+# 한이솔의 얼굴과 몸짓 · 1.15.0
 
-[게임 화면과 표정 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [시선 움직이기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal)
+[게임 화면 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [운동복과 현장복](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=rose) · [선율 GT 조수석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=driver) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal)
+
+## 창가와 거리의 표정
+
+한이솔의 턱과 볼의 윤곽을 좁히고 눈썹, 눈매와 입술의 대비를 낮췄다. 이마와 콧등은 번들거림을 줄이고 볼에는 옅은 홍조를 남겼다. 차 안에서는 창에서 돌아오는 빛을 얼굴과 귀, 머리카락에 더한다. 밝기는 얼굴 방향과 턱 아래의 가림 정도에 따라 달라진다. 실제 피부의 두께와 차창의 투과율을 측정한 값은 아니다. 같은 모델을 프레임 안에서 여러 번 사용해도 운전석의 조명 값은 다른 인물에게 전달되지 않는다.
+
+운전대를 돌리면 이솔의 눈이 먼저 움직이고 목과 머리가 뒤따른다. 직진 중에는 가끔 계기판을 내려다본다. 설정의 움직임 줄이기는 고개를 따라 돌리는 동작과 머리카락의 추가 흔들림을 멈춘다.
+
+## 두 복장과 머리카락
+
+글로 전달받은 외모와 의상 묘사를 바탕으로 긴 베이지 애시 브라운 머리, 반쯤 연 분홍색 집업과 흰색 상의, 차콜색 레깅스, 흰 양말과 운동화를 직접 만들었다. 아침 외전은 운동복을 사용하며, 본편과 운전석에서는 이솔의 현장복과 통신 장비를 유지했다. 차고에서 T로 복장을 바꿔도 보던 각도와 동작이 유지된다. 수리 동작에 해당하는 운동복 동작은 인사다.
+
+- **형상**　안쪽 면이 가닥 사이의 틈을 덮는다. 그 위에 끝으로 갈수록 가늘어지는 긴 머리채 25개와 가는 가닥 29개를 겹쳤다. 귀 주변 머리와 이마 잔털은 별도로 만들었다. 표면의 세밀한 결은 2,048 × 192 이미지와 방향에 따른 반사광으로 표현했다.
+- **움직임**　모델의 삼각형 연결 관계로 가닥을 나눈다. 머리 관절에 붙은 기준점의 가속과 속도에서 힘을 구해 각 가닥의 감쇠 스프링을 최대 1/120초 간격으로 계산한다. 뿌리는 고정하고 끝에 가까워질수록 휘어지는 양을 늘린다. 아주 가는 결까지 모두 시뮬레이션하지는 않는다.
+- **탑승**　차 안에서는 차량에 대한 머리의 상대 운동만 사용한다. 가방이 사라지는 자세에서는 등 쪽으로 모으고 시트 방향으로의 움직임을 줄인다. 머리카락끼리 또는 옷과의 모든 충돌을 계산하지 않으므로 극단적인 자세에서 일부 가닥이 겹칠 수 있다. 일시 정지와 긴 프레임, 순간 이동에서는 이전 관성을 버린다.
+- **렌더링**　[Three.js BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html)와 [BufferAttribute](https://threejs.org/docs/pages/BufferAttribute.html)를 사용했다. 원본 모델은 유지하고 인물별로 분리한 위치와 법선을 갱신한다. 화면과 그림자에 같은 변형을 사용한다.
+
+## 검증
+
+`npm test`의 `tests/hair.test.ts`는 같은 동작을 30, 60, 120 Hz로 계산한 뒤 흔들림과 수렴을 비교한다. 배포용 GLB에서 걷기와 달리기, 방향 전환, 뿌리 고정, 탑승 중 차체 이동과 정지를 확인한다. `tests/attention.test.ts`는 운전 자세의 눈 관절이 앞바퀴와 같은 방향으로 움직이는지 검사한다.
+
+두 모델에서 각각 111개의 가이드가 생성됐다. 60 Hz로 각 90프레임을 재생했을 때, 추가 변형으로 생긴 정점의 최대 이동량은 걷기 8.4 mm, 달리기 21.2 mm, 좌우로 고개 돌리기 8.1 mm였다. 캐릭터의 이동 거리와 기존 골격 애니메이션은 이 수치에서 제외했다. 같은 프레임에서 가장 높은 정수리 정점은 움직이지 않았다. 설정과 재현 방법은 `HAIR_STATS=1 node --import tsx tests/hair.test.ts`로 확인할 수 있다.
+
+이전 버전과 비교해 두 모델의 애니메이션 키 샘플 41,257개와 바인드 행렬이 일치했고 그리기 호출 수는 같았다. 두 GLB의 합계는 16,316바이트 줄었다.
+
+| 한이솔 | 삼각형 수 | 그리기 호출 | 관절 수 | 배포 크기 |
+|---|---:|---:|---:|---:|
+| 현장복 | 54,876 | 10 | 36 | 2,279,176 B |
+| 운동복 | 51,124 | 9 | 38 | 2,277,144 B |
+
+## 1.14.0　소리를 따라가는 눈빛
+
+[게임 화면과 표정 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record14) · [시선 움직이기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal)
 
 ## 두 장면에서 달라진 점
 

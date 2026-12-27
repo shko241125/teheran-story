@@ -4,6 +4,7 @@ import {City} from './city'
 import {compileDrive} from './drive'
 import {District} from './view/environment'
 import {Director} from './view/director'
+import {model} from './view/assets'
 import {loadFleet} from './view/cast'
 import {cast217} from './view/crossing'
 import {Game,DT} from './game'
@@ -43,7 +44,7 @@ async function start(){
  const episode=direct==='gt'?'gt':direct==='delivery'?'delivery':direct==='signal'?'signal':direct==='morning'
  const save=new Save(episode)
  const fonts=Promise.all([document.fonts?.load('800 18px THRKR'),document.fonts?.load('italic 800 55px Barlow')])
- const vehicles=loadFleet()
+ const vehicles=Promise.all([loadFleet(),direct==='rose'?model('isol-day'):undefined])
  const [data,traffic,ground,instance,state,walk,horizon,canopies,venues,decks]=await Promise.all([
   get('/city/world.json').then(r=>r.json()),get('/city/cits.json').then(r=>r.json()),
   get('/city/ground.bin').then(r=>r.arrayBuffer()),compileDrive(),save.read(),get('/city/walk.bin').then(r=>r.arrayBuffer()),
@@ -157,6 +158,14 @@ async function start(){
   menu.act('inspect-3')
   menu.act('face')
   menu.act('mood-2')
+ }else if(direct==='rose'&&!game.page){
+  menu.act('inspect-3')
+  menu.act('outfit')
+ }else if(direct==='driver'&&!game.page){
+  menu.act('inspect-1')
+  menu.act('seat')
+  menu.act('cabin')
+  menu.studio?.driverPortrait()
  }else if(direct==='ev'&&!game.page)menu.act('inspect-0')
  else if(episode==='gt')menu.act('inspect-1')
  else if(game.dawn.active&&!game.dawn.signal&&!game.dawn.delivery)menu.show('story')
