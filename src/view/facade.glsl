@@ -13,7 +13,94 @@ float randomCell(vec2 p){
 float maskRange(float lo,float hi,float value,float grad){
  return smoothstep(lo-grad,lo+grad,value)*(1.-smoothstep(hi-grad,hi+grad,value));
 }
-// A recessed room is evaluated only on the ground floor. q is measured
+// All depths use the same normalized room coordinates as the walls.
+// Clip each item against the previous hit. A passing viewer sees the
+// top and sides of a desk and the chair can occlude the back partition.
+void fixture(vec3 eye,vec3 invRay,vec3 centre,vec3 extent,vec3 paint,inout float nearest,inout vec3 color){
+ vec3 a=(centre-extent-eye)*invRay;
+ vec3 b=(centre+extent-eye)*invRay;
+ vec3 front=min(a,b),rear=max(a,b);
+ float enter=max(max(front.x,front.y),front.z);
+ float leave=min(min(rear.x,rear.y),rear.z);
+ if(enter<leave&&enter>0.&&enter<nearest){
+  nearest=enter;
+  float key=enter==front.y?(invRay.y<0.?1.27:.39):enter==front.x?.67:.95;
+  color=paint*key;
+ }
+}
+
+vec3 officeRoom(vec2 uv,vec3 ray,vec3 normalWall,float seed,float live,float detail){
+ // The glazing grid remains fixed while adjoining panes share one room.
+ float row=floor(uv.y);
+ float size=3.+floor(2.*randomCell(vec2(row,seed)));
+ vec2 bay=vec2(uv.x/size,uv.y);
+ float id=randomCell(floor(bay)+seed);
+ float deep=5.4+2.2*id;
+ vec3 origin=vec3(fract(bay),0.);
+ vec3 v=vec3(dot(ray,cross(vec3(0.,1.,0.),normalWall)),ray.y,max(.018,-dot(ray,normalWall)));
+ vec3 dir=v/vec3(size*1.93,3.46,deep);
+ vec3 invRay=mix(vec3(-1.),vec3(1.),step(vec3(0.),dir))/max(vec3(.00001),abs(dir));
+ vec3 hit=(step(vec3(0.),dir)-origin)*invRay;
+ float nearest=min(hit.x,min(hit.y,hit.z));
+ vec3 p=clamp(origin+dir*nearest,0.,1.);
+ float lampOn=live*step(.28,id);
+ vec3 lamps=mix(vec3(.89,.96,1.),vec3(1.,.8,.57),smoothstep(.32,.8,id));
+ vec3 oak=mix(vec3(.186,.091,.043),vec3(.42,.246,.119),id);
+ vec3 plaster=mix(vec3(.23,.265,.281),vec3(.42,.387,.34),id);
+ vec3 room;
+ if(nearest==hit.y){
+  vec2 tile=abs(fract(p.xz*vec2(8.,9.))-.5);
+  float seam=smoothstep(.462,.489,max(tile.x,tile.y));
+  if(dir.y>0.){
+   vec2 f=abs(fract(p.xz*vec2(3.,3.)+vec2(0.,.12))-.5);
+   float panel=(1.-smoothstep(.29,.33,f.x))*(1.-smoothstep(.067,.093,f.y));
+   room=plaster*(.53-.13*seam)+lamps*panel*(.115+1.65*lampOn);
+   room+=lamps*lampOn*.14*exp(-8.*dot(f,f));
+  }else{
+   float shade=smoothstep(.07,.43,length((p.xz-vec2(.44,.43))*vec2(1.,1.66)));
+   room=vec3(.107,.089,.077)*(.93+.24*id-.16*seam)*mix(.48,1.,shade);
+   room+=vec3(.101,.133,.148)*exp(-p.z*6.)*step(.08,fract(p.x*size));
+  }
+  room*=.59+.41*smoothstep(0.,.095,min(min(p.x,1.-p.x),1.-p.z));
+ }else{
+  float horizontal=nearest==hit.x?p.z:p.x;
+  float skirting=maskRange(.052,.957,p.y,.008);
+  float slat=step(.09,fract(horizontal*26.));
+  room=mix(oak*(.61+.19*slat),plaster,skirting);
+  if(nearest==hit.z){
+   float door=maskRange(.64,.847,p.x,.009)*step(p.y,.715);
+   room=mix(room,oak*(.55+.08*slat),door);
+   vec2 art=abs((p.xy-vec2(.332,.536))/vec2(.185,.152));
+   float frame=max(art.x,art.y);
+   if(frame<1.)room=frame>.92?vec3(.057):mix(vec3(.045,.125,.125),lamps*.52,step(.46+.036*sin(25.*p.x),p.y));
+  }else{
+   float stack=maskRange(.4,.86,horizontal,.012)*step(p.y,.69);
+   vec2 shelf=vec2(horizontal*38.,p.y*7.);
+   vec3 book=mix(vec3(.051,.073,.094),oak,randomCell(floor(shelf)));
+   room=mix(room,mix(oak,book,step(.085,fract(shelf.y))),stack);
+  }
+  room*=.43+.51*smoothstep(0.,.31,p.y);
+  room+=lamps*lampOn*.073*p.y;
+ }
+ if(detail>.05){
+  float x=.31+.23*id;
+  vec3 graphite=vec3(.022,.028,.034);
+  fixture(origin,invRay,vec3(x,.229,.39),vec3(.21,.013,.084),oak,nearest,room);
+  fixture(origin,invRay,vec3(x+.144,.111,.39),vec3(.043,.109,.074),plaster*.71,nearest,room);
+  fixture(origin,invRay,vec3(x,.286,.398),vec3(.011,.056,.013),graphite,nearest,room);
+  fixture(origin,invRay,vec3(x,.368,.407),vec3(.086,.064,.009),graphite,nearest,room);
+  fixture(origin,invRay,vec3(x,.368,.396),vec3(.079,.058,.002),vec3(.095,.158,.213)*(.22+lampOn),nearest,room);
+  fixture(origin,invRay,vec3(x-.065,.241,.249),vec3(.048,.107,.014),vec3(.041,.062,.081),nearest,room);
+  if(id>.61){
+   fixture(origin,invRay,vec3(.82,.122,.23),vec3(.084,.122,.068),oak*.85,nearest,room);
+   fixture(origin,invRay,vec3(.81,.352,.248),vec3(.061,.092,.053),vec3(.055,.128,.058),nearest,room);
+  }
+ }
+ float depth=clamp(nearest*dir.z,0.,1.);
+ return room*(.89-.47*depth+.24*lampOn)*(.84+.16*detail);
+}
+
+// The retail floor uses a larger bay. q is measured
 // in the local bay. Intersect a view ray with the back, side, ceiling and
 // floor planes instead of sliding a flat photograph over the shop windows.
 vec3 shopRoom(vec2 uv, vec3 viewRay,vec3 facade, float seed, float live){
@@ -54,13 +141,14 @@ vec3 shopRoom(vec2 uv, vec3 viewRay,vec3 facade, float seed, float live){
   if(!atBack||shop<.4)inside=stone*(.51+.38*step(.1,fract(across*8.)))+recessed*lamp*(.06+.19*live);
   inside+=vec3(.47,.32,.2)*maskRange(.13,.79,across,.009)*maskRange(.8,.88,p.y,.016)*live;
  }
- // The sill in front of a second plane provides nearby parallax.
- float counterT=.46/max(.001,dir.z);
- vec2 counter=origin.xy+counterT*dir.xy;
- if(counterT<t&&counter.y<.38&&counter.x>.17&&counter.x<.81){
-  inside=wood*(.5+.16*step(.2,fract(counter.x*27.)));
-  inside+=vec3(.18)*step(.352,counter.y);
- }
+ // A solid plinth, worktop, register and menu boards sit in front
+ // of the stocked wall. Their side faces are visible at an angle.
+ vec3 invRay=mix(vec3(-1.),vec3(1.),step(vec3(0.),dir))/max(vec3(.00001),abs(dir));
+ fixture(origin,invRay,vec3(.51,.142,.415),vec3(.293,.142,.093),wood*.69,t,inside);
+ fixture(origin,invRay,vec3(.51,.291,.415),vec3(.306,.012,.105),stone*1.36,t,inside);
+ fixture(origin,invRay,vec3(.68,.337,.394),vec3(.041,.038,.027),vec3(.031,.047,.052),t,inside);
+ fixture(origin,invRay,vec3(.307,.755,.602),vec3(.142,.101,.012),lamp*(.29+.58*live),t,inside);
+ fixture(origin,invRay,vec3(.622,.755,.602),vec3(.142,.101,.012),wood*(.44+.51*live),t,inside);
  return inside*(.28+.34*(1.-p.z)+live*.27);
 }
 vec3 neighbourhood(vec3 reflection, vec3 world, float floorVar,float r){
@@ -74,7 +162,7 @@ vec3 neighbourhood(vec3 reflection, vec3 world, float floorVar,float r){
  vec2 samplePos=vec2(atan(v.z,v.x)*.15915494+.5,asin(clamp(v.y,-1.,1.))*.31830989+.5);
  // Bound textures are captured from the game, never remote map imagery.
  vec3 skyline=mix(texture2D(junctionPanorama,samplePos).rgb,texture2D(streetPanorama,samplePos).rgb,smoothstep(45.,215.,junc));
- return mix(skyline,texture2D(lanePanorama,samplePos).rgb,sideStreet);
+ return localProbe(mix(skyline,texture2D(lanePanorama,samplePos).rgb,sideStreet),world,v);
 }
 void windowMaterial(inout vec3 base, inout vec3 glow){
  vec2 uv=windowGrid;
@@ -219,13 +307,23 @@ void windowMaterial(inout vec3 base, inout vec3 glow){
   vec3 hall=shopRoom(uv,ray,N,seed,live);
   room=mix(room,hall,1.-smoothstep(50.,103.,cityDistance));
  }
+ float nearRoom=1.-smoothstep(54.,137.,cityDistance);
+ if(!retail&&pane>.005&&nearRoom>.001&&fresnel<.81){
+  vec3 work=officeRoom(uv,ray,N,seed,live,1.-smoothstep(51.,98.,cityDistance));
+  float shadeDrop=(.04+.69*randomCell(vec2(cell.x,seed+cell.y)))*step(.648,r);
+  float fabric=smoothstep(1.-shadeDrop-dd.y,1.-shadeDrop+dd.y,p.y);
+  work=mix(work,vec3(.147,.152,.145)*(.64+.31*blind),fabric*.92);
+  room=mix(room,work,nearRoom);
+ }
  vec3 reflectedGlass=sky*glassTint*(.45+.32*floorVar+.21*r)+dark*.72;
  if(kind>7.5){
   reflectedGlass*=kind>8.5?vec3(1.15,1.19,1.21):vec3(.91,1.23,1.27);
   reflectedGlass+=vec3(.026,.072,.082)*(.5+.5*smoothstep(.13,.36,p.y));
   reflectedGlass*=1.-.46*maskRange(.0,.182,p.y,dd.y);
  }
- vec3 paneColor=mix(room,reflectedGlass,(retail?.41:.70)+(retail?.44:.27)*fresnel);
+ float coating=retail?.335:mix(.70,.412+.084*r,nearRoom);
+ float reflectance=mix(coating,.976,clamp(fresnel*1.16,0.,1.));
+ vec3 paneColor=mix(room,reflectedGlass,reflectance);
  float occlusion=mix(retail?.79:.62,1.,smoothstep(-.1,13.,high));
  paneColor*=occlusion;
  paneColor*=mix(1.,.63+.37*smoothstep(sill,sill+.12,p.y),visible);

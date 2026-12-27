@@ -4,6 +4,8 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {CARS,colors,type Drive} from '../drive'
 import {HairMotion} from './hair'
+import {finishHanEyes} from './han-eyes'
+import {BlinkLayer} from './locomotion'
 import {finishPortrait} from './complexion'
 import {autoFinish} from './autofinish'
 import {fitWheels} from './fastwheel'
@@ -169,6 +171,7 @@ export class ActorView {
  mixer:T.AnimationMixer
  actions=new Map<string,T.AnimationAction>()
  hair?:HairMotion
+ readonly drivingLids?:BlinkLayer
  private windowLight?:{value:number}
  current=''
  shadow:T.Mesh
@@ -181,9 +184,15 @@ export class ActorView {
   this.mixer=new T.AnimationMixer(this.skin)
   for(const clip of gltf.animations)this.actions.set(clip.name,this.mixer.clipAction(clip))
   if(id==='isol'||id==='isol-day')this.windowLight={value:0}
+  if(this.skin.getObjectByName('Han_Isol'))this.drivingLids=new BlinkLayer(this)
   mats(this.skin,(m,mat)=>{
    m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false
    if(this.windowLight){
+    if(mat.name==='Han_Eyes'&&m instanceof T.SkinnedMesh){
+     const eyes=mat.clone()
+     m.material=eyes
+     finishHanEyes(eyes,m)
+    }
     if(mat.name==='Isol_Hair'||mat.name==='Han_Locks'){
      const gathered=mat.name==='Han_Locks'
      this.hair=new HairMotion(m,this.skin.getObjectByName('Head')!,this.root,id==='isol'&&!gathered,gathered)

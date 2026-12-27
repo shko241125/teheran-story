@@ -49,3 +49,20 @@ export function reflectionProbe(qa,x,z,eye=1.34){
  }
  return {output,w,h}
 }
+
+/** Run in a disposable developer scene, before adding traffic or HUD.
+ * reflectionProbe moves the player. Keep the view square (384x384).
+ * 'write' consumes a raw RGBA frame and saves a 1536x768 WebP tile. */
+export async function captureWest(qa,write){
+ const {cast,goals}=qa.director
+ const ensemble=cast.ensemble.visible,markers=goals.group.visible
+ cast.ensemble.visible=goals.group.visible=false
+ try{
+  for(const [name,x,z] of [['seolleung',92,-4],['yeoksam',-1084,5],['center',-587,7]]){
+   await write('probe-'+name+'.webp',reflectionProbe(qa,x,z,3.25))
+  }
+ }finally{
+  cast.ensemble.visible=ensemble
+  goals.group.visible=markers
+ }
+}

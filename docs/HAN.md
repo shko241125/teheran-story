@@ -2,6 +2,8 @@
 
 [삼성역에서 도보로 시작](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-walk) · [GT 운전석에서 출발](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-drive) · [운전자의 옆얼굴](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-driver) · [교신 표정](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#han)
 
+> 이 문서는 1.17 제작 당시의 기록입니다. 지금 배포하는 모델의 눈과 손 구조 및 검증 수치는 [1.18 제작 기록](DAYLIGHT.md)에 있습니다.
+
 ## 어디서 볼 수 있나요
 
 본편, 자유 주행, 첫차 이야기, 버스와 엔딩에서 같은 전신 모델을 사용한다. 차고의 한이솔 화면에서 T나 모델 전환 버튼을 누르면 이전 아침 운동복 모델과 비교할 수 있다. 이전 버전 제작 기록의 `fit-walk`, `fit-driver`, `fit-face` 링크는 1.16 시험 모델을 유지한다.

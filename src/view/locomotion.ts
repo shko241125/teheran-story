@@ -101,6 +101,7 @@ export class StepCycle{
  * The uneven intervals depend only on scene time, so pausing or sampling
  * the same instant twice cannot schedule extra blinks. */
 export class BlinkLayer {
+ private applied=false
  private lid?:T.Object3D
  private saved=new T.Vector3()
  private open=new T.Vector3()
@@ -122,10 +123,14 @@ export class BlinkLayer {
   const t=time-first-beat*4-.79*Math.sin(phase)
   const close=smooth(-.063,0,t)
   const release=smooth(.04,.178+.026*Math.sin(phase*.71),t)
-  this.saved.copy(this.lid.position)
+  if(!this.applied)this.saved.copy(this.lid.position)
+  this.applied=true
   this.lid.position.lerpVectors(this.open,this.shut,close*(1-release))
  }
- restore(){this.lid?.position.copy(this.saved)}
+ restore(){
+  if(this.applied)this.lid?.position.copy(this.saved)
+  this.applied=false
+ }
 }
 
 /** Restores each edited local transform before the next mixer sample.

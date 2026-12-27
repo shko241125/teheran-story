@@ -12,6 +12,7 @@ import {parks} from '../content'
 import {Relay} from './relay'
 import {Repeaters} from './repeater'
 import {boundaries} from './limits'
+import {bollard,signalHood,streetLamp} from './street-props'
 import {WalkLights} from './walklights'
 const metal=0x839099,dark=0x2a3a42,light=0xc5cccd,white=0xffffff
 const streetNames=['테헤란로','영동대로','삼성로','선릉로','언주로','논현로','선릉로93길']
@@ -267,7 +268,7 @@ export class Street {
       const [a,b,c]=s.pt(u,0,.169)
       m.setPosition(a,b,c)
       matrices.push(m)
-      s.box(small,u,.175,.28,.4,.064,.291,0x152027)
+      signalHood(small,s,u)
      }
      this.lamps.push({x,z,j,main:major||!j.main&&!axis,matrices})
     }
@@ -305,9 +306,7 @@ export class Street {
      const d=this.far.at(x,z),n=this.details.at(x,z)
      d.pole(x,y-.56,z,10.94,.116,.071,0x61737a,7)
      d.pole(x,y-.19,z,1.29,.209,.164,0x424951,7)
-     f.box(d,1.4,10.25,0,3.08,.118,.127,0x738184)
-     f.box(d,2.88,10.211,0,1.49,.2,.45,0x6d7c81)
-     f.box(n,2.88,10.11,0,1.4,.04,.39,0xe4f1e9)
+     streetLamp(d,n,f)
      f.box(n,-.65,6.8,0,1.43,.11,.136,metal)
      f.box(n,-1.22,6.72,0,.65,.19,.32,metal)
      f.box(n,-1.22,6.61,0,.58,.05,.28,white)
@@ -332,11 +331,7 @@ export class Street {
     const z=c.center(x)+17.17*sign
     if(c.onRoad(x,z,.3)||c.blocked(x,z,.43))continue
     const y=c.height(x,z)+.11,d=this.details.at(x,z)
-    if(this.rd()>.31){
-     d.pole(x,y-.13,z,.93,.09,.081,0x444c4f)
-     d.pole(x,y+.57,z,.12,.091,.091,0xc0ae5e)
-     d.pole(x,y+.77,z,.04,.09,.059,0x969b9c)
-    }
+    if(this.rd()>.31)bollard(d,x,y,z)
    }
   }
   for(const t of parks){

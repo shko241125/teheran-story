@@ -48,7 +48,11 @@ export class Attention {
   const glance=Math.max(0,Math.sin(clock*.96)-.956)/.044
   // Positive steering turns the front wheels toward local +X. Our
   // face-on aim target uses the opposite horizontal convention.
-  this.aim(dt,pose,.074*Math.sin(clock*1.37)-.51*angle,.034*Math.cos(clock*2)-.39*glance)
+  // Brief shifts between fixations precede the slower head response.
+  const fixation=Math.floor(clock*1.18+.29*Math.sin(clock*1.43))
+  const eyes=.069*Math.sin(fixation*5.48)
+  this.aim(dt,pose,eyes+.052*Math.sin(clock*1.37)-.51*angle,
+   .026*Math.cos(clock*2)+.031*Math.sin(fixation*2.31)-.48*glance)
  }
  // Ease back into the current radio gesture without overriding its eyes.
  release(dt:number){

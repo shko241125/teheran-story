@@ -145,6 +145,7 @@ export class Studio {
   this.attention.clear()
   this.gesture.restore()
   this.grip.restore()
+  this.actor.drivingLids?.restore()
   this.seated=false;this.steering=0;this.belt.visible=false
   const next=index===3&&offDuty?(this.day??=new ActorView('isol-day')):this.uniform
   if(next!==this.actor){
@@ -245,6 +246,7 @@ export class Studio {
  passenger(){
   const car=this.cars[this.subject]
   if(!car)return
+  this.actor.drivingLids?.restore()
   this.attention.clear()
   this.grip.restore()
   this.seated=!this.seated;this.steering=0;this.spin=false
@@ -309,7 +311,9 @@ export class Studio {
    if(this.seated){
     this.attention.restore()
     this.grip.restore()
+    this.actor.drivingLids?.restore()
     this.actor.mixer.update(dt)
+    if(!this.game.state.settings.reduced)this.actor.drivingLids?.apply(this.clock,2.13)
     const smooth=this.game.state.settings.reduced?1:ease(8.8,dt)
     this.turn(car,lerp(car.angle/.916,this.steering,smooth))
     this.grip.pose(car)

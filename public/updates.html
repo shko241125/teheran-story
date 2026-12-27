@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>이솔의 출근길 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="같은 거리, 같은 각도에서 얼굴과 전신을 비교하고, 운전석과 테헤란로에서 새 이솔을 만나 보세요.">
-<meta property="og:image" content="/log/han-banner.webp">
+<title>유리 너머의 오후 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="창문 뒤 사무실을 두 각도에서 비교하고 테헤란로를 걸으며 바뀐 빛과 한이솔의 눈빛, 손끝을 살펴보세요.">
+<meta property="og:image" content="/log/day-after-tower.webp">
 <link rel="icon" href="/relay.svg">
 <style>
 @font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
@@ -75,6 +75,9 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
  button svg{height:34px;margin:auto 12px;width:calc(100% - 24px)}button b{font-size:12px}
 }
 .flowpair{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:24px}
+#daylight details{margin:24px 0 38px;border-block:1px solid var(--line);padding:15px 0}
+#daylight summary{font-weight:690;color:var(--sky);cursor:pointer;width:fit-content}
+#daylight details>div{display:grid;grid-template-columns:1fr 1fr;max-width:630px;gap:clamp(12px,2vw,28px);margin:16px auto 0}
 .curves>img{object-position:68% center}
 .curves h1{font-size:clamp(45px,5.4vw,78px);line-height:1.04}
 @media(max-width:740px){
@@ -109,17 +112,89 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#han">제작 기록 ↓</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#daylight">제작 기록 ↓</a></nav>
 <main>
 <header class="curves story14">
-<img src="/log/han-banner.webp" alt="분홍색 재킷을 입은 한이솔의 게임 속 얼굴" fetchpriority="high" width="1152" height="648">
-<small>한이솔　 /　1.17.0</small>
-<h1>이솔의 출근길</h1>
-<p>삼성역에서 선율 GT가 기다립니다.<br>이솔과 함께 테헤란로를 걷고, 운전석에서 출발해 보세요.</p>
-<div class="cta"><a href="/?episode=han-walk">삼성역에서 걷기 ▶</a><a href="/?episode=han-drive">운전석에서 출발</a><a href="#han">전후 비교</a></div>
+<img src="/log/day-after-tower.webp" alt="나무 사이로 보이는 테헤란로의 상가와 사무실" fetchpriority="high" width="960" height="540">
+<small>테헤란로　 /　1.18.0</small>
+<h1>유리 너머의 오후</h1>
+<p>가로수 너머로 사무실 불이 켜집니다.<br>한 걸음 옮길 때마다 창틀 뒤 풍경이 달라집니다.</p>
+<div class="cta"><a href="/?episode=han-walk">삼성역에서 걷기 ▶</a><a href="/?episode=han-drive">운전석에서 출발</a><a href="#daylight">전후 비교</a></div>
 </header>
+<section id="daylight">
+<small>같은 장소　 /　두 가지 시점</small>
+<h2>창틀 뒤에 무엇이 보이나요?</h2>
+<p>경계선을 좌우로 밀어 보세요. 정면에서 창틀에 가려지던 책상 모서리와 선반이 오른쪽으로 몇 걸음 옮기면 드러납니다. 복구한 구역에선 실내 조명도 켜집니다.</p>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/day-after-office.webp" alt="유리 뒤의 조명과 모니터, 책장" width="960" height="540" loading="lazy">
+<img src="/log/day-before-office.webp" alt="이전 버전의 같은 창" width="960" height="540" loading="lazy">
+<span>1.17</span><span>1.18</span><i></i><input type="range" min="0" max="100" value="43" aria-label="정면에서 올려다본 사무실 전후 비교">
+</div>
+<figcaption>정면에서 올려다본 사무실</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/day-after-oblique.webp" alt="창 사이로 이어지는 바닥과 책상" width="960" height="540" loading="lazy">
+<img src="/log/day-before-oblique.webp" alt="이전 버전의 같은 창" width="960" height="540" loading="lazy">
+<span>1.17</span><span>1.18</span><i></i><input type="range" min="0" max="100" value="43" aria-label="오른쪽에서 비스듬히 본 같은 사무실 전후 비교">
+</div>
+<figcaption>오른쪽에서 비스듬히 본 같은 사무실</figcaption>
+</figure>
+</div>
+<h2>삼성역에서 출발</h2>
+<p>하늘의 구름은 천천히 흐르고 멀리 있는 빌딩은 옅은 안개에 잠깁니다. 선릉역과 센터필드, 역삼역을 지날 때 차체에 비치는 건물도 살펴보세요.</p>
+<div class="flowpair">
+<figure>
+<a href="/?episode=han-walk"><img src="/log/day-foot.webp" alt="삼성역에서 GT 옆을 걷는 이솔" width="1152" height="648" loading="lazy"></a>
+<figcaption><a href="/?episode=han-walk">걸어서 시작</a>　차에 다가가 탑승을 누르세요.</figcaption>
+</figure>
+<figure>
+<a href="/?episode=han-drive"><img src="/log/day-cockpit.webp" alt="GT의 운전석과 전면 유리 너머 테헤란로" width="1152" height="648" loading="lazy"></a>
+<figcaption><a href="/?episode=han-drive">운전해서 시작</a>　계기판 너머 도로를 바라보세요.</figcaption>
+</figure>
+</div>
+<details>
+<summary>모바일 세로 화면에서 조작하기</summary>
+<div>
+<figure>
+<a href="/?episode=han-walk"><img src="/log/day-mobile-foot.webp" alt="모바일 도보 화면에서 왼쪽 조이스틱과 오른쪽 탑승 버튼" width="390" height="844" loading="lazy"></a>
+<figcaption>왼쪽 원을 밀어 걷습니다. 차 옆에서 노란 탑승 버튼을 누르세요.</figcaption>
+</figure>
+<figure>
+<a href="/?episode=han-drive"><img src="/log/day-mobile-cockpit.webp" alt="휴대전화 세로 화면에서 두 손 사이로 보이는 속도계와 테헤란로" width="390" height="844" loading="lazy"></a>
+<figcaption>왼쪽 원을 위로 밀어 가속합니다. 오른쪽 카메라 버튼으로 시점을 바꿀 수 있어요.</figcaption>
+</figure>
+</div>
+</details>
+<h2>눈길과 손끝</h2>
+<p>이솔의 두 눈이 시선을 옮기면 눈꺼풀이 그 위에서 따로 움직입니다. 조수석에서 고개를 돌리는 순간과 운전대를 감싸 쥔 손도 가까이 담았습니다.</p>
+<div class="flowpair">
+<figure>
+<a href="/?episode=han-face"><img src="/log/day-study-open.webp" alt="눈을 뜬 이솔의 시선" width="1152" height="648" loading="lazy"></a>
+<figcaption><a href="/?episode=han-face">얼굴 가까이 보기</a>　눈동자와 눈꺼풀을 따로 만들었습니다.</figcaption>
+</figure>
+<figure>
+<img src="/log/day-study-close.webp" alt="같은 각도에서 본 눈 깜빡임" width="1152" height="648" loading="lazy">
+<figcaption>같은 각도에서 눈을 감는 순간입니다.</figcaption>
+</figure>
+</div>
+<div class="flowpair">
+<figure>
+<a href="/?episode=han-driver"><img src="/log/day-driver.webp" alt="조수석에서 본 운전자 한이솔" width="1152" height="648" loading="lazy"></a>
+<figcaption><a href="/?episode=han-driver">조수석에서 보기</a>　화면을 끌어 시점을 바꿀 수 있습니다.</figcaption>
+</figure>
+<figure>
+<img src="/log/day-grip.webp" alt="운전대 가장자리를 감싼 이솔의 손" width="1152" height="648" loading="lazy">
+<figcaption><a href="/log/day-fingers.webp">손가락 확대</a>　가죽 테두리를 감싸는 손끝을 반대편에서 볼 수 있습니다.</figcaption>
+</figure>
+</div>
+<p>위 장면은 게임 렌더러에서 촬영했습니다. 창문과 눈, 손은 확인하기 쉽게 카메라를 따로 배치했습니다. 그래픽을 낮음으로 설정하면 화면 후처리를 건너뜁니다.</p>
+<div class="cta"><a href="/?episode=han-walk">테헤란로 걷기 ▶</a><a href="/credits.html#daylight">제작과 출처</a><a href="#han">1.17 기록</a></div>
+</section>
 <section id="han">
-<small>한이솔　 /　새 전신 모델</small>
+<small>1.17.0　 /　이솔의 출근길</small>
 <h2>조수석에서 본 이솔</h2>
 <p>아래 사진의 경계선을 좌우로 밀어 같은 각도에서 두 얼굴을 비교하세요. 새 이솔은 고개를 돌리면 관자놀이의 잔머리와 묶은 머리 끝이 서로 다른 속도로 따라옵니다.</p>
 <div class="flowpair">

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {type Place,type PlaceKind} from '../city'
 import {TAU,rng} from '../math'
-import {Draw,type P3,lambert,Pool,bar} from './mesh'
+import {Draw,type P3,lambert,Pool,bar,rgb} from './mesh'
 import {contact} from './assets'
 import type {District} from './environment'
 import {directories} from './kiosks'
@@ -16,17 +16,30 @@ function round(d:Draw,x:number,y:number,z:number,w:number,h:number,t:number,colo
  }
 }
 function bench(d:Draw,q:Draw){
+ // Bent strip supports and top rails follow the seat and rake of the back.
  for(const s of [-1,1]){
-  d.box(s*.806,.176,0,.128,.466,.61,steel)
-  d.box(s*.806,.044,0,.158,.103,.7,steel)
-  d.box(s*.805,.48,-.28,.081,.735,.073,dark)
-  q.box(s*.815,.59,0,.052,.051,.582,silver)
-  q.box(s*.815,.484,.27,.05,.201,.048,silver)
+  const x=s*.803
+  const feet:P3[]=[[x,.018,.267],[x,.32,.206],[x,.373,.138],[x,.373,-.189],[x,.312,-.236],[x,.018,-.285]]
+  for(let i=1;i<feet.length;i++)bar(d,feet[i-1],feet[i],.058,steel)
+  for(const z of [-.285,.267]){
+   d.box(x,.022,z,.137,.09,.147,dark)
+   round(q,x+s*.051,.065,z,.013,.007,.013,silver,6)
+  }
+  bar(d,[x,.335,-.24],[x,.905,-.352],.048,dark)
+  const arm:P3[]=[[x,.476,.245],[x,.581,.238],[x,.631,.185],[x,.636,-.218],[x,.595,-.26]]
+  for(let j=1;j<arm.length;j++)bar(q,arm[j-1],arm[j],.028,silver,7)
  }
- for(let i=-2;i<=2;i++)d.box(0,.43,.128*i,2.22,.074,.113,i%2?0xb87b4d:timber)
+ for(let i=-2;i<=2;i++)d.box(0,.438+i*i*.003,.125*i,2.22,.067,.111,i%2?0xb57b54:timber)
  for(let i=0;i<3;i++){
-  d.box(0,.584+i*.132,-.245,2.22,.115,.067,i%2?0xc68556:timber)
-  for(const s of [-1,1])q.box(s*.8,.587+i*.132,-.21,.024,.025,.012,silver)
+  const h=.565+i*.132,v=-.218-i*.026
+  d.box(0,h,v,2.22,.112,.066,i%2?0xc68556:timber)
+  for(const s of [-1,1]){
+   const x=s*.803
+   for(let k=0;k<8;k++){
+    const edge=(j:number):P3=>[x+.012*Math.cos(j*TAU/8),h+.012*Math.sin(j*TAU/8),v+.035]
+    q.tri([x,h,v+.039],edge(k),edge(k+1),silver)
+   }
+  }
  }
 }
 function sprig(d:Draw,x:number,y:number,z:number,a:number,h:number,s:number,w:number,i:number,c:number){
@@ -39,37 +52,98 @@ function sprig(d:Draw,x:number,y:number,z:number,a:number,h:number,s:number,w:nu
  d.quad(p,at(.5,0),at(.5,1),t,c,[lo+.125,hi+.25,lo+.25,hi])
 }
 
+// One continuous stone shell, from the shadowed plinth over the coping
+// to the recessed soil. Keep the surveyed footprint at the widest ring.
+function planter(d:Draw,q:Draw,w:number,z:number,n:number){
+ const ring=(inset:number,h:number,r:number)=>{
+  const row:P3[]=[]
+  for(let i=0;i<4;i++){
+   const x=(i<2?1:-1)*(w*.5-inset-r),v=(i===0||i===3?1:-1)*(z*.5-inset-r)
+   for(let k=0;k<=2;k++){
+    const a=(2*i+k)*TAU/8
+    row.push([x+Math.sin(a)*r,h,v+Math.cos(a)*r])
+   }
+  }
+  return row
+ }
+ let previous=ring(.073,-.11,.083)
+ const step=(inset:number,h:number,r:number,c:number)=>{
+  const next=ring(inset,h,r)
+  for(let i=0;i<12;i++){
+   const j=(i+1)%12
+   d.quad(previous[i],previous[j],next[j],next[i],c)
+  }
+  previous=next
+ }
+ step(.073,.052,.083,0x3f484b)
+ step(.035,.064,.096,0x525d5f)
+ step(.035,.343,.096,0x8d918e)
+ step(.03,.39,.103,0x4d5556)
+ step(0,.399,.125,0x717674)
+ step(0,.463,.125,0xbebcb5)
+ step(.018,.481,.109,0xd0ccc1)
+ step(.113,.481,.069,0xbab7ae)
+ step(.13,.463,.055,0x87867d)
+ step(.13,.432,.055,0x524435)
+ // A central triangle fan avoids coincident surfaces under the leaves.
+ for(let k=0;k<12;k++)d.tri(previous[k],previous[(k+1)%12],[0,.432,0],0x403427)
+ for(let i=1;i<n;i++){
+  const x=(i/n-.5)*w
+  for(const s of [-1,1]){
+   const v=s*(z*.5-.034)
+   q.quad([x-.005,.064,v],[x+.005,.064,v],[x+.005,.343,v],[x-.005,.343,v],0x5a5e5c)
+   const a=s*(z*.5-.11),b=s*(z*.5-.023)
+   q.quad([x-.004,.482,a],[x+.004,.482,a],[x+.004,.482,b],[x-.004,.482,b],0x85847c)
+  }
+ }
+ // Small pieces of mulch and gravel at both edges. A fixed distribution
+ // avoids consuming random values used for the rest of the streetscape.
+ for(let i=0;i<n*7;i++){
+  const x=(i*.618034%1-.5)*(w-.51),v=(i%2?1:-1)*(z*.5-.185-.104*(i*.41421%1))
+  const c=[0x615042,0x2b241d,0x836e52,0x49372a][i%4]
+  const tip:P3=[x+.019,.45+.008*Math.cos(i),v]
+  const a:P3=[x-.031,.433,v-.021],b:P3=[x+.047,.433,v+.003],p:P3=[x-.01,.433,v+.029]
+  q.tri(a,p,tip,c);q.tri(p,b,tip,c);q.tri(b,a,tip,c)
+ }
+}
+
 function garden(d:Draw,q:Draw,foliage:Draw,w:number,z:number,r:()=>number){
- d.box(0,.15,0,w-.08,.55,z-.09,0x767d80)
- d.box(0,.36,0,w-.04,.096,z-.06,0x42494b)
- d.box(0,.434,0,w,.085,z,0xcac7bf)
- d.box(0,.474,0,w-.27,.061,z-.24,0x342b1f)
  const rows=z>1.51?3:1,n=Math.round(w/.68)
- for(let i=1;i<n;i++)q.box((i/n-.5)*w,.121,0,.012,.377,z-.067,steel)
+ planter(d,q,w,z,n)
  // The densely shaded core is useful at distance. A separate cutout
  // layer follows the outside shoots and flowers at street level.
- const m=6
+ const m=7
  for(let j=0;j<rows;j++)for(let i=0;i<n;i++){
   const x=(i+.5-n*.5)*(w-.34)/n,v=(j+.5-rows*.5)*(z-.5)/rows
   const h=.23+.15*r()+(rows>1&&j===1?.17:0)
   const a=r()*TAU,kick=.45+.11*r()
   const c=[0x284225,0x2b411c,0x38572b,0x475629][Math.floor(r()*4)]
   const p=(b:number,up:number,f:number):P3=>[x+Math.cos(b)*f,.485+up,v+Math.sin(b)*f]
+  // Weld the leaf mass to produce a soft crown and shade the base.
+  // Its lowest ring enters the soil, leaving no floating cutout cards.
+  const peak=d.p.length/3
+  d.vertex(p(0,h*1.13,0),rgb(c),0,0,[0,0,0,0])
   for(let k=0;k<m;k++){
-   const b=a+TAU*k/m,t=b+TAU/m
-   const b1=p(b,h*.62,kick*.81),b2=p(t,h*.62,kick*.81)
-   d.quad(p(b,-.015,.272),b1,b2,p(t,-.015,.272),0x25351f)
-   d.tri(b1,p(0,h,0),b2,c)
+   const b=a+TAU*k/m,t=Math.cos(b*3+i)
+   const l=peak+1+k*3,o=peak+1+(k+1)%m*3
+   d.vertex(p(b,-.066,.242),rgb(0x1e2a16),0,0,[0,0,0,0])
+   d.vertex(p(b,h*(.39+.09*t),kick*.697),rgb(0x304825),0,0,[0,0,0,0])
+   d.vertex(p(b,h*(.87-.1*t),kick*.46),rgb(c),0,0,[0,0,0,0])
+   d.index.push(l,l+1,o+1,l,o+1,o,l+1,l+2,o+2,l+1,o+2,o+1,l+2,peak,o+2)
   }
   for(let k=0;k<28;k++){
    const a=k*2.4+r()*.3,rad=Math.sqrt(r())
    const edge=rad>.58
    const xx=x+Math.sin(a)*rad*.25,zz=v+Math.cos(a)*rad*.25
    const col=[0xbcbc98,0xa6b8ac,0xb5c9b4,0x8fae91,0xcaccae][Math.floor(r()*5)]
-   const height=h*(edge?.97:1.23)+.14*r()
-   sprig(foliage,xx,.484+h*.36,zz,-a,height,rad*.41,.41+r()*.27,Math.floor(r()*16),col)
+   // A lower fringe breaks up the smooth proxy along the edge of the bed.
+   // Stagger the shoots around the full circle, retaining upright flowers.
+   const fringe=edge&&k%6!==0&&k%2===1
+   const height=h*(fringe?.48:edge?.97:1.23)+.14*r(),base=.447+h*(fringe?.04:.35)
+   const reach=rad*(fringe?.261:.373)
+   sprig(foliage,xx,base,zz,-a,height,reach,.41+r()*.27,Math.floor(r()*16),col)
    if(k%6===0&&r()>.52){
-    const px=xx+Math.sin(a)*rad*.24,pz=zz+Math.cos(a)*rad*.24,py=.573+h*.36+height*.925
+    const px=xx+Math.sin(a)*reach*.84,pz=zz+Math.cos(a)*reach*.84,py=base+height*.85+.039
     const hue=i%3===2?0xe3a394:0xeae7cb
     for(let f=0;f<4;f++){
      const angle=f*1.57,b=Math.cos(angle)*.038,e=Math.sin(angle)*.038
@@ -196,22 +270,43 @@ function kiosks(k:PlaceKind,d:Draw,q:Draw){
  }
 }
 function cafe(d:Draw,q:Draw){
- // Fabric canopy, exposed ribs, weighted umbrella stand and two seats.
+ // Tensioned panels sag between the ribs. The upper air vent, seams,
+ // stretchers and slotted table surface resolve within walking distance.
  const at=(s:number,h:number,r:number):P3=>[Math.cos(s)*r,h,Math.sin(s)*r]
  for(let i=0;i<10;i++){
-  const a=i*TAU/10,b=(i+1)*TAU/10
-  const color=i%2?0x275753:0x3f7167
-  d.tri(at(a,2.13,1.34),[0,2.63,0],at(b,2.13,1.34),color)
-  d.quad(at(a,2.03,1.34),at(a,2.13,1.34),at(b,2.13,1.34),at(b,2.03,1.34),color)
-  bar(q,at(a,2.115,1.34),[0,2.57,0],.018,silver)
+  const a=i*TAU/10,b=(i+1)*TAU/10,m=(a+b)/2
+  const color=i%2?0x2d5b58:0x447368
+  const peak:P3=[0,2.63,0]
+  const l=at(a,2.14,1.34),r=at(b,2.14,1.34),tip=at(m,2.068,1.242)
+  d.tri(l,peak,tip,color);d.tri(tip,peak,r,color)
+  d.quad(at(a,2.073,1.34),l,tip,at(m,1.964,1.242),color)
+  d.quad(at(m,1.964,1.242),tip,r,at(b,2.073,1.34),color)
+  q.tri(at(a,2.537,.372),[0,2.697,0],at(b,2.537,.372),0x346859)
+  bar(q,l,[0,2.605,0],.013,silver)
+  bar(q,at(a,2.38,.608),[0,2.026,0],.011,steel)
  }
- d.pole(0,-.05,0,2.75,.036,.02,metal)
- round(d,0,.724,0,.49,.071,.49,0xad7544,10)
- d.box(0,.044,0,.47,.11,.47,dark)
+ d.pole(0,-.05,0,2.74,.036,.02,metal)
+ round(d,0,-.04,0,.268,.113,.195,dark,10)
+ round(d,0,.733,0,.47,.066,.49,0xac764c,16)
+ round(q,0,.8,0,.073,.017,.057,steel)
+ round(q,0,2.664,0,.049,.067,.027,dark)
+ for(let i=-5;i<=4;i++){
+  const v=(i+.5)*.102,x=Math.sqrt(.483**2-v*v)
+  q.quad([-x,.801,v+.003],[x,.801,v+.003],[x,.801,v-.003],[-x,.801,v-.003],0x533c25)
+ }
  for(const s of [-1,1]){
-  d.box(s*.881,.462,0,.476,.086,.423,timber)
-  d.box(s*1.074,.705,0,.074,.48,.439,timber)
-  for(const t of [-1,1])q.box(s*.868,.2,t*.173,.398,.476,.043,steel)
+  // An open chair frame with splayed feet and a swept backrest.
+  for(const t of [-1,1]){
+   const leg=(x:number,y:number):P3=>[x*s,y,t*.174]
+   bar(d,leg(.675,-.033),leg(.711,.449),.025,steel)
+   bar(d,leg(1.104,-.033),leg(1.05,.449),.025,steel)
+   bar(d,leg(1.05,.449),leg(1.144,.924),.025,steel)
+   bar(q,leg(.711,.412),leg(1.058,.412),.029,steel)
+  }
+  for(let j=-1;j<=1;j++){
+   d.box(s*(.88+j*.147),.462,0,.134,.046,.423,j?0xb77a4d:timber)
+   d.box(s*(1.076+j*.022),.791+j*.103,0,.047,.09,.433,j?timber:0xb77a4d)
+  }
  }
 }
 
@@ -446,6 +541,15 @@ function groundContacts(view:District){
  }
  for(const p of city.places){
   if(p.kind==='tree'||p.kind==='rail')continue
+  // A broad pooled shadow alone leaves the contact under each support
+  // undefined. Use the existing atlas and batches for the four foot pads.
+  if(p.kind==='bench'||p.kind==='cafe'){
+   const cs=Math.cos(p.a),sn=Math.sin(p.a)
+   for(const x of [-1,1])for(const z of [-1,1]){
+    const u=x*(p.kind==='bench'?.803:.887),v=z*(p.kind==='bench'?.275:.174)
+    stamp(p.x+cs*u-sn*v,p.z+sn*u+cs*v,.607,.326,p.a)
+   }
+  }
   stamp(p.x,p.z,p.w*1.62+.54,p.d*1.64+.58,p.a)
  }
  for(const [x,z] of [...city.data.trees,...city.planted]){

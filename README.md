@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.18.0　유리 너머의 오후
+
+[창문 두 각도 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#daylight) · [도보](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-walk) · [운전석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-drive) · [운전자의 옆얼굴](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-driver) · [눈과 표정](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face)
+
+선릉역 주변 유리창에 비친 거리와 창틀 뒤 사무실이 시점에 따라 달라집니다. 골목엔 가로등과 벤치, 차 안에는 운전대를 감싼 이솔의 손가락을 새로 만들었습니다. [광원과 인물 제작 기록](docs/DAYLIGHT.md)에서 지원 기기와 검증 범위를 확인할 수 있습니다.
+
 ## 1.17.0　이솔의 출근길
 
 [삼성역에서 걷기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-walk) · [운전석에서 출발](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-drive) · [조수석에서 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-driver) · [표정 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#han)

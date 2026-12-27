@@ -179,6 +179,7 @@ export class Cast {
   }
   const street=g.walking&&!g.move&&!g.fixing&&g.state.stage!==9&&!g.ride.active&&!g.dawn.active
   let onFoot=street
+  p.drivingLids?.restore()
   this.boarding.restore()
   if(street||g.move)this.motion.restore()
   else this.motion.release()
@@ -237,7 +238,10 @@ export class Cast {
   if(onFoot&&!g.state.settings.reduced)this.motion.apply(g.city)
   if(g.move&&!onFoot)this.boarding.apply(g,hero)
   this.belt.buckle(hero.root,k,!g.walking&&!g.move)
-  if(!g.walking&&!g.move)this.grip.pose(hero)
+  if(!g.walking&&!g.move){
+   this.grip.pose(hero)
+   if(!g.state.settings.reduced)p.drivingLids?.apply(g.time,2.13)
+  }
   if(p.root.visible)p.hair?.update(dt,!g.walking&&!g.move||g.ride.riding,g.state.settings.reduced)
  }
  private passenger(dt:number){

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {Daylight} from './daylight'
 import {clamp} from '../math'
 import {texture,Layers} from './mesh'
 import type {City} from '../city'
@@ -16,6 +17,7 @@ import {HorizonCulling} from './visibility'
 
 import {dawnSky,dawnSun,noonSun} from './sunrise'
 export class District {
+ readonly daylight=new Daylight()
  readonly lighting=new UrbanLight()
  readonly scene=new T.Scene()
  readonly camera=new T.PerspectiveCamera(58,1,.19,1350)
@@ -75,7 +77,10 @@ export class District {
   await Promise.all(pending)
   this.fixtures=new Streetscape(this)
   this.scene.traverse(o=>{
-   if(o instanceof T.Mesh&&o.material instanceof T.ShaderMaterial&&o.material.uniforms.dawnHaze)o.material.uniforms.dawnHaze=this.lighting.dawn
+   if(o instanceof T.Mesh&&o.material instanceof T.ShaderMaterial&&o.material.uniforms.dawnHaze){
+    o.material.uniforms.dawnHaze=this.lighting.dawn
+    o.material.uniforms.linearPlate=this.daylight.linear
+   }
   })
  }
  private async ranges(bytes:ArrayBuffer,venues:Venues,decks:ArrayBuffer){
@@ -86,7 +91,8 @@ export class District {
  async atmosphere(){
   const sky=await texture('sky')
   const skyMat=new T.MeshBasicMaterial({map:sky,fog:false,toneMapped:false,side:T.BackSide,depthWrite:false,color:new T.Color(.91,1.09,1.29)})
-  dawnSky(skyMat,this.lighting)
+  sky.wrapS=T.RepeatWrapping
+  dawnSky(skyMat,this.lighting,this.clock)
   const sphere=new T.Mesh(new T.SphereGeometry(1100,52,28),skyMat)
   sphere.rotation.y=-1.57;sphere.renderOrder=-10
   this.sky.add(sphere)
@@ -120,7 +126,7 @@ export class District {
   this.sun.shadow.mapSize.setScalar([1024,1536,2048][this.quality])
   this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.resize()
  }
- draw(x:number,z:number,rear?:()=>void,portrait?:()=>void){
+ draw(x:number,z:number,rear?:()=>void,portrait?:()=>void,dt=0,protect=4){
   this.aerial.visible=this.camera.far>2000
   this.sky.position.copy(this.camera.position)
   this.localTiles.value.set(x,z,this.layers.scale)
@@ -133,7 +139,7 @@ export class District {
   t.set(snap(x+p.x*16),snap(this.city.height(x,z)),snap(z+p.z*16))
   this.sun.position.copy(t).addScaledVector(this.lighting.dawn.value?dawnSun:noonSun,200)
   rear?.()
-  if(portrait)portrait()
-  else this.renderer.render(this.scene,this.camera)
+  if(portrait){this.daylight.invalidate();portrait()}
+  else this.daylight.render(this.renderer,this.scene,this.camera,this.quality,dt,protect,this.lighting.dawn.value)
  }
 }

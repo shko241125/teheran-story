@@ -88,8 +88,8 @@ for(const name of files){
   }
   if(name==='models/isol-han.glb'){
    const parts=header.meshes.flatMap(mesh=>mesh.primitives)
-   for(const part of ['Han_Atlas','Han_Detail','Han_Locks'])assert.ok(header.materials.some(mat=>mat.name===part),part)
-   assert.equal(parts.length,3)
+   for(const part of ['Han_Atlas','Han_Detail','Han_Locks','Han_Eyes'])assert.ok(header.materials.some(mat=>mat.name===part),part)
+   assert.equal(parts.length,4)
    assert.ok(parts.reduce((sum,p)=>sum+header.accessors[p.indices].count,0)<55000*3)
    assert.equal(header.skins[0].joints.length,38)
    assert.equal(header.images.length,1)
@@ -101,13 +101,14 @@ for(const name of files){
   assert.ok(m.width>60&&m.height>60,name)
   if(name==='city/light.webp'||name==='city/dawn.webp'){assert.equal(m.width,4096);assert.equal(m.height,1280)}
   if(name==='city/skyfield.webp'){assert.equal(m.width,3072);assert.equal(m.height,2048)}
+  if(name==='textures/probe-west.webp'){assert.equal(m.width,1536);assert.equal(m.height,2304)}
   if(name.startsWith('textures/iron')){assert.equal(m.width,1024);assert.equal(m.height,1024)}
   img++
  }
 }
 const required=['models/isol-han.glb','models/isol-fit.glb','models/isol-day.glb','models/dawn.glb','models/dawn-rider.glb','city/dawn.webp','models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','updates.html','index.html','arrival.webp','arrival-vertical.webp']
 for(const asset of ['sidewalk','wings','cyclebell','storefront','morning','cup','cabin','busbell','passcard','city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch','cane','crosswalk','shuttle','reprise'])required.push('audio/'+asset+'.mp3')
-for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','stone-n','iron','iron-n','grass','bark0','bark1','spray','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station'])required.push('textures/'+asset+'.webp')
+for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','stone-n','iron','iron-n','grass','bark0','bark1','spray','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station','probe-west'])required.push('textures/'+asset+'.webp')
 for(const shot of ['front','side','back','roof','door','cab'])required.push('garage/crew-'+shot+'.webp')
 for(const id of ['hatch','van','sport']){
  for(const shot of ['front','side','door','cab','rim','hands'])required.push('garage/'+id+'-'+shot+'.webp')

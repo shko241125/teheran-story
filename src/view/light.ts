@@ -61,7 +61,7 @@ export class UrbanLight{
  private seen=new WeakSet<T.Material>()
  async prepare(){
   const loader=new T.TextureLoader()
-  const [data,...probes]=await Promise.all(['city/light','textures/probe-avenue','textures/probe-station','textures/probe-alley'].map(k=>loader.loadAsync('/'+k+'.webp')))
+  const [data,...probes]=await Promise.all(['city/light','textures/probe-avenue','textures/probe-station','textures/probe-alley','textures/probe-west'].map(k=>loader.loadAsync('/'+k+'.webp')))
   this.normal=data;this.panoramas=probes;this.timeOfDay(!!this.dawn.value)
   for(const tex of probes){tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.RepeatWrapping}
   data.flipY=false;data.generateMipmaps=false;data.minFilter=T.LinearFilter
@@ -82,6 +82,7 @@ export class UrbanLight{
     if(key||shader.fragmentShader.includes('windowMaterial(')){
      shader.uniforms.streetPanorama={value:this.panoramas[0]}
      shader.uniforms.junctionPanorama={value:this.panoramas[1]}
+     shader.uniforms.westPanorama={value:this.panoramas[3]}
      shader.uniforms.lanePanorama={value:this.panoramas[2]}
      shader.fragmentShader=probes+shader.fragmentShader
      if(key)shader.fragmentShader='#define '+key+'\n'+shader.fragmentShader.replace('#include <opaque_fragment>',coat)
@@ -91,13 +92,38 @@ export class UrbanLight{
  }
 }
 
-// A narrow clear-coat response, with parallax sampled from three original
+// A narrow clear-coat response, with parallax sampled from six original
 // district probes in world coordinates. The broad lobe still uses the
 // renderer's filtered sky illumination. No new cube capture per frame.
 const probes=`
  uniform sampler2D streetPanorama;
  uniform sampler2D junctionPanorama;
  uniform sampler2D lanePanorama;
+ uniform sampler2D westPanorama;
+ // Intersect the reflected ray with the local street canyon. Each
+ // capture has a surveyed road height. Ground-facing reflections travel
+ // a shorter distance than high windows. Blend out before each boundary.
+ vec3 localProbe(vec3 fallback,vec3 at,vec3 ray){
+  vec3 origin=vec3(92.,7.412,-4.);
+  float row=2.;
+  if(at.x< -247.){origin=vec3(-587.,25.576,7.);row=1.;}
+  if(at.x< -835.){origin=vec3(-1084.,31.871,5.);row=0.;}
+  vec3 offset=at-origin;
+  float zone=(1.-smoothstep(65.,246.,abs(offset.x)))
+            *(1.-smoothstep(34.,87.,abs(offset.z)))
+            *(1.-smoothstep(55.,124.,offset.y));
+  if(zone<.001)return fallback;
+  vec3 delta=clamp(offset,vec3(-91.,-3.08,-31.),vec3(91.,66.,31.));
+  vec3 lo=vec3(-141.,-3.25,-49.),hi=vec3(141.,112.,49.);
+  vec3 exitPlane=mix(lo,hi,step(vec3(0.),ray));
+  vec3 distances=abs(exitPlane-delta)/max(vec3(.00001),abs(ray));
+  float t=min(min(distances.x,distances.y),distances.z);
+  vec3 corrected=normalize(delta+ray*t);
+  vec3 d=normalize(mix(ray,corrected,.47*(1.-smoothstep(40.,105.,abs(offset.x)))));
+  vec2 st=vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);
+  st.y=(row+clamp(st.y,.014,.986))/3.;
+  return mix(fallback,texture2D(westPanorama,st).rgb,.85*zone);
+ }
 `
 const coat=`
  #ifdef URBAN_TRAFFIC
@@ -114,6 +140,7 @@ const coat=`
  float blend=1.-smoothstep(32.,154.,junction);
  float tight=smoothstep(29.,74.,abs(fieldPoint.z));
  vec3 environment=mix(mix(texture2D(streetPanorama,pano).rgb,texture2D(junctionPanorama,pano).rgb,blend),texture2D(lanePanorama,pano).rgb,tight);
+ environment=localProbe(environment,fieldPoint,normalize(R));
  environment=environment*vec3(1.1,1.18,1.36)*(.74+1.25*max(0.,up));
  if(firstLight>.0){
   float low=1.-smoothstep(.08,.74,abs(up));

@@ -34,6 +34,7 @@ const air=`
  varying vec3 vSlope;
  varying float vRange;
  uniform float dawnHaze;
+ uniform float linearPlate;
  #define lightDir mix(vec3(.248,.831,.496),vec3(.98154,.19123,-.00358),dawnHaze)
  vec3 haze(vec3 rgb,float mask){
   vec2 ray=(vWorld.xz-cameraPosition.xz)/max(1.,vRange);
@@ -47,7 +48,14 @@ const air=`
    rgb*=mix(vec3(.659,.712,.854),vec3(1.16,.852,.69),facing*.68);
    cloud+=.093+facing*.06;
   }
-  return mix(rgb,mist,clamp(cloud+mask,.093,.94));
+  vec3 plate=mix(rgb,mist,clamp(cloud+mask,.093,.94));
+  // These distant tiles were painted in display space. Convert back to
+  // scene light only for the HDR pass. Mirrors keep their direct path.
+  if(linearPlate>.5){
+   vec3 l=pow(max(plate,vec3(.0)),vec3(2.2));
+   return l/max(vec3(.21),1.44-l*1.19);
+  }
+  return plate;
  }
  float hash(vec2 p){
   vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -56,7 +64,7 @@ const air=`
 function renderable<G extends T.BufferGeometry>(g:G,vertex:string,fragment:string,order:number,name:string,vertexColors=false){
  const mat=new T.ShaderMaterial({
   vertexColors,vertexShader:view+vertex,fragmentShader:air+fragment,
-  uniforms:{dawnHaze:{value:0}},
+  uniforms:{dawnHaze:{value:0},linearPlate:{value:0}},
   toneMapped:false,fog:false
  })
  const mesh=new T.Mesh(g,mat)

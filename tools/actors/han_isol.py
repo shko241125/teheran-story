@@ -14,13 +14,15 @@ import bmesh
 import numpy as np
 from math import sin,cos
 from mathutils.bvhtree import BVHTree
+from han_eyes import socket,eyes
 from actor_geometry import Mesh,V,curve,smooth,gauss,wmix,series,material,clamp,tint
 from actor_glb import read_glb
 from actor_motion import rest_skeleton,build_rig,animate,TIMINGS,side
 from actor_expression import rig as facial_rig
 from isol_workwear import torso_w,arm_w
 from isol_uniform import leg_w
-from offshift import thumb_rig,daypose
+from offshift import thumb_rig
+import han_grip
 from fit_isol import author_view
 from make_actors import export
 
@@ -59,7 +61,7 @@ def surface(path,out):
         elif z<924 and abs(x)>390:priority.add([i],.48,'REPLACE')
         else:priority.add([i],1.,'REPLACE')
     dec=obj.modifiers.new('Cloth reduction','DECIMATE')
-    dec.ratio=.431
+    dec.ratio=.40
     dec.vertex_group=priority.name
     dec.vertex_group_factor=1
     bpy.context.view_layer.objects.active=obj
@@ -108,10 +110,8 @@ def face_weight(x,y,z,upper):
         t=smooth(6,17,ax)*smooth(62,43,ax)*smooth(1576,1582,z)*smooth(1607,1594,z)
         return wmix('Head','FaceBrow'+suffix,t)
     if z>1544:
-        radius=((ax-30.9)/8.4)**2+((z-1566)/5.6)**2
-        gaze=smooth(1.79,.24,radius)
         lid=gauss(ax,32,14)*smooth(1550,1558,z)*smooth(1565,1560,z)
-        return wmix(wmix('Head','FaceLids',lid),'FaceGaze',gaze)
+        return wmix('Head','FaceLids',lid)
     w='Head'
     if not upper:
         w=wmix(w,'FaceJaw',smooth(58,25,ax)*smooth(36,77,y))
@@ -122,8 +122,7 @@ def face_weight(x,y,z,upper):
     return wmix(w,'FaceSmile'+suffix,clamp(smile+cheek))
 
 def arm(x,y,z,s):
-    # Repose each sleeve in its own local frame. Rotate the palm back
-    # towards the grip and fold the knuckles using the articulated fingers.
+    # Repose each sleeve and centre its lower section on the new cuff.
     e=side(s)
     t=(x-157)*.546+(1339-z)*.838
     lateral=(x-157)*.838+(z-1339)*.546
@@ -131,12 +130,9 @@ def arm(x,y,z,s):
              (507,241,17,842,9),(593,241,23,752,4),(673,223,25,677,1)]
     cx,cy,h,d=curve(section,t)
     point=V((s*(cx+lateral*.92),cy+(y-d)*.96,h+lateral*.09))
-    if t<456:w=arm_w(point.z,s)
-    else:
-        w=series(t,[(464,'Forearm'+e),(530,'Hand'+e),(571,'Hand'+e),
-                    (604,'Digits'+e),(627,'Digits'+e),(653,'Tips'+e)])
-        thumb=smooth(520,558,t)*smooth(614,561,t)*smooth(21,42,y-d)
-        w=wmix(w,'Thumb'+e,thumb)
+    point.x+=s*7*smooth(345,478,t)
+    point.y+=21*smooth(345,478,t)
+    w=arm_w(point.z,s) if t<456 else series(t,[(464,'Forearm'+e),(530,'Hand'+e)])
     return point,w
 
 def fitted(p,upper):
@@ -194,6 +190,7 @@ def bind(mesh,bm):
     uv=bm.loops.layers.uv.active
     vertmap={};same={};row={}
     for face in bm.faces:
+        if han_grip.trim(face):continue
         ids=[]
         for loop in face.loops:
             v=loop.vert
@@ -204,6 +201,7 @@ def bind(mesh,bm):
             key=v.index,tex,upper
             if key not in vertmap:
                 p,w=fitted(v.co,upper)
+                socket(p)
                 if seam:
                     p.z+=(.02 if upper else -.02)*smooth(21.8,16,abs(x+2.4))
                 # Preserve the atlas. Tone down projection bleed near the
@@ -212,6 +210,13 @@ def bind(mesh,bm):
                 tone=tint('ffffff','c9b9b5',hair*.67)
                 temple=smooth(53,67,abs(x))*smooth(1570,1591,z)*smooth(1642,1621,z)*smooth(89,65,y)
                 tone=tint(tone,'b3a499',temple*.55)
+                # Remove the pale collar that was projected up the nape.
+                # The source hairline runs down and back above the ears.
+                nape=smooth(1427,1448,z)*smooth(1476,1455,z)*smooth(-22,-44,y)*smooth(-80,-53,y)
+                tone=tint(tone,'b59282',nape)
+                swept=smooth(1571,1587,z-.63*(y-35))*smooth(1646,1616,z)
+                swept*=smooth(46,62,abs(x))*smooth(16,31,y)*smooth(96,72,y)
+                tone=tint(tone,'978777',swept*.46)
                 idx=mesh.pt(p,w,tone,tex)
                 vertmap[key]=idx
                 same.setdefault((v.index,upper),[]).append(idx)
@@ -248,29 +253,6 @@ def bind(mesh,bm):
         mesh.ell((x,p.y-3.8,p.z-.43),(3.66,1.40,2.08),'Head','e8d8c9',10,5,'Detail')
     mesh.track('oral cavity')
 
-def eyelids(mesh,bm):
-    # Grow two articulated upper lids from the actual orbital contour.
-    # The narrow rim follows the existing eyelash on the supplied texture.
-    tree=BVHTree.FromBMesh(bm)
-    for s in (-1,1):
-        rows=[[] for _ in range(7)]
-        for i in range(33):
-            t=i/16-1
-            x=(-33.65 if s<0 else 29.44)+t*15.4
-            arc=clamp(1-t*t)
-            z=1563.83+6.24*arc**.73+s*t*1.2
-            w=clamp(arc**.79*1.05)
-            for r,(dz,depth,travel,color) in enumerate([
-                (-.90,.25,1,'7d5044'),(-.49,.46,1,'36201d'),(.16,.46,1,'573533'),
-                (.58,.39,.95,'b98477'),(1.14,.32,.72,'ce9986'),
-                (2.1,.08,.31,'c28f77'),(3.1,-.50,0,'976752')]):
-                loc=tree.ray_cast((x,200,z+dz),(0,-1,0))[0]
-                p=headpoint(*loc)
-                p.y+=depth-.72*(1-w)
-                rows[r].append(mesh.pt(p,wmix('Head','Blink',w*travel),color))
-        mesh.grid(rows,False,mat='Detail')
-    mesh.track('eyelids')
-
 def loose_hair(mesh,bm):
     # Trace the supplied hair volume from the occiput to the low tie and
     # out across the shoulders. The small free ends are separate strips
@@ -304,10 +286,25 @@ def loose_hair(mesh,bm):
                 y=74-50*smooth(-.1,.77,t)+j*1.16+2*sin(t*7+j)
                 v=tree.ray_cast((s*180,y,z),(-s,0,0))[0]
                 p=headpoint(*v)
-                p.x+=s*(smooth(0,.4,t)*(1.1+1.38*sin(5*t+j)+4*t**3)-.8)
-                c=tint('402723','936952',.36+.28*cos(j*2.38))
-                radius=(.17+.22*(j%3==1))*(1-.89*t**4)
+                p.x+=s*(smooth(0,.4,t)*(1.36+.74*sin(5*t+j)+2*t**3)-.51)
+                c=tint('5b3930','a17a65',.36+.24*cos(j*2.38))
+                radius=(.32+.19*(j%3==1))*(1-.88*t**3)
                 rows.append([mesh.pt(p+V((0,s*b*radius,0)),'Head',c,((b+1)*.5,t)) for b in (-1,1)])
+            mesh.grid(rows,False,mat='Locks')
+        # Overlap the temple UV seam with swept, fixed wisps. Their
+        # combed roots follow Head, separate from the mobile long locks.
+        for j in range(7):
+            rows=[]
+            for k in range(20):
+                t=k/19
+                y=80-60*t+2*sin(j+t*3)
+                z=1610-29*t-6*sin(t*2.6)+1.73*j
+                v=tree.ray_cast((s*180,y,z),(-s,0,0))[0]
+                p=headpoint(*v)
+                p.x+=s*(.2+.51*sin(t*3.14)+.33*cos(j+t*9))
+                c=tint('3d2822','835e49',.31+.24*cos(j*2.7)+.16*sin(t*5))
+                width=(.6+.66*(j%2))*sin(t*3.14+.001)**.65
+                rows.append([mesh.pt(p+V((0,0,s*b*width)),'Head',c,((b+1)*.5,t)) for b in (-1,1)])
             mesh.grid(rows,False,mat='Locks')
     mesh.track('loose hair')
 
@@ -323,18 +320,20 @@ def main():
     bm,image=surface(args.source,out)
     table=rest_skeleton(True,True)
     thumb_rig(table,True)
+    han_grip.finger_rig(table)
     rig=build_rig('isol-han',facial_rig(table))
     mesh=Mesh('Han_Isol')
     bind(mesh,bm)
-    eyelids(mesh,bm)
+    han_grip.hands(mesh,table)
+    eyes(mesh,bm)
     loose_hair(mesh,bm)
     bm.free()
     mats={'Atlas':material('Han_Atlas',.77,color_tex=image),
-          'Detail':material('Han_Detail',.62),'Locks':material('Han_Locks',.58)}
+          'Eyes':material('Han_Eyes',.49),'Detail':material('Han_Detail',.62),'Locks':material('Han_Locks',.58)}
     actor=mesh.realise(rig,mats)
     actor.data.validate(clean_customdata=False)
     actor.data.update()
-    animate(rig,table,TIMINGS,daypose)
+    animate(rig,table,TIMINGS,han_grip.performance)
     export('isol-han',out,credit='Han Isol / supplied TripoSG asset adapted for Teheran-ro Blackout')
     author_view()
     bpy.context.view_layer.objects.active=actor

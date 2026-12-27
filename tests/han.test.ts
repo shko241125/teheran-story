@@ -10,7 +10,7 @@ test('The supplied hair follows the head with pinned roots and independent ends'
  const {scene,animations}=await readRig('isol-han')
  const parts:T.SkinnedMesh[]=[]
  scene.traverse(o=>{if(o instanceof T.SkinnedMesh)parts.push(o)})
- assert.equal(parts.length,3)
+ assert.equal(parts.length,4)
  const locks=parts.find(m=>m.geometry.boundingBox!.min.y>1.2&&m.geometry.boundingBox!.max.y>1.64)!
  const head=scene.getObjectByName('Head')!
  const rest=locks.geometry.getAttribute('position')
@@ -66,4 +66,36 @@ test('Morning drinks follow the new hands through the handoff without moving the
    }
   }
  }
+})
+
+test('Both bare hands wrap the tilted steering rim without piercing its core',async()=>{
+ const {scene,animations}=await readRig('isol-han')
+ const mixer=new T.AnimationMixer(scene)
+ mixer.clipAction(animations.find(c=>c.name==='Drive')!).play()
+ mixer.setTime(.24)
+ scene.updateMatrixWorld(true)
+ // Match build_vehicles.py in seat-relative glTF metres.
+ const hub=new T.Vector3(0,.932+.340,-.515),v=new T.Vector3()
+ const contacts=new Map<string,number>()
+ let minimum=Infinity
+ scene.traverse(mesh=>{
+  if(!(mesh instanceof T.SkinnedMesh))return
+  const {skinIndex:joints,skinWeight:weights}=mesh.geometry.attributes
+  for(let i=0;i<weights.count;i++){
+   for(let j=0;j<4;j++){
+    if(weights.getComponent(i,j)<.5)continue
+    const name=mesh.skeleton.bones[joints.getComponent(i,j)].name
+    if(!/^(Hand|Digits|Tips|Thumb)[LR]$/.test(name))continue
+    mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld).sub(hub)
+    const depth=-v.y*Math.sin(Math.PI/9)-v.z*Math.cos(Math.PI/9)
+    const height=v.y*Math.cos(Math.PI/9)-v.z*Math.sin(Math.PI/9)
+    const gap=Math.hypot(Math.hypot(v.x,height)-.176,depth)-.0175
+    minimum=Math.min(minimum,gap)
+    if(Math.abs(gap)<.002)contacts.set(name,(contacts.get(name)||0)+1)
+   }
+  }
+ })
+ assert(minimum>-.001,'steering penetration '+minimum)
+ for(const side of ['L','R'])for(const bone of ['Hand','Digits','Tips','Thumb'])
+  assert((contacts.get(bone+side)||0)>15,bone+side+' has no grip')
 })

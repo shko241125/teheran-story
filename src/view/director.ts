@@ -275,12 +275,14 @@ export class Director {
   this.cast.timeOfDay()
   this.district.lit.value=g.voltage
   this.district.clock.value=g.state.settings.reduced?0:g.time
-  this.camera(dt,reset||dist(this.last,g.player)>20)
+  const cut=reset||dist(this.last,g.player)>20
+  this.camera(dt,cut)
   if(cockpitActive(g)&&!this.cockpit&&this.atlas)this.cockpit=new Dashboard(this.district,this.atlas)
   const rear=this.cockpit?.prepare(g,this.cast.cars[g.state.kind],reset)
   this.cast.update(dt,rear);this.goals.update();this.street.update()
   const portrait=g.state.settings.quality>0&&this.cast.dawn&&g.dawn.table&&g.dawn.phase!=='edit'&&!g.state.settings.reduced
-  this.district.draw(g.player.x,g.player.z,rear?this.cockpit?.render:undefined,portrait?this.closeup:undefined)
+  this.district.draw(g.player.x,g.player.z,rear?this.cockpit?.render:undefined,portrait?this.closeup:undefined,
+   cut||g.state.settings.reduced?0:dt,cockpitActive(g)?2.35:g.walking?3.55:8.5)
  }
  projection(point:Point,height:number){
   const y=this.game.city.surface(point.x,point.z)+height

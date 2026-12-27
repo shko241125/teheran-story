@@ -166,7 +166,7 @@ export function settings(g:Game){
  const slider=(id:string,aria:string,min:number,max:number,val:number)=>`<div class="range"><input aria-label="${aria}" id="${id}" type="range" min="${min}" max="${max}" value="${Math.round(val*100)}"><output for="${id}">${Math.round(val*100)}%</output></div>`
  return `${heading('기기별 저장','설정')}
  <section class="box switches">
- ${row('그래픽 품질','고급에서 외벽, 가로수와 그림자를 가장 멀리 표시합니다.',opt('quality',['절전','균형','고급'],s.quality))}
+ ${row('그래픽 품질','고급은 먼 건물과 가로수까지 선명하게 표시합니다. 절전에서는 화면 후처리를 끕니다.',opt('quality',['절전','균형','고급'],s.quality))}
  ${row('운전 카메라','주행 중 C 키로도 바꿀 수 있습니다.',opt('view',['추적','원거리','보닛','운전석'],s.view))}
  ${row('움직임 줄이기','화면 흔들림과 자동 회전을 줄이고 엔딩 자동 재생을 끕니다.',toggle('reduced',s.reduced))}
  ${row('최고 기록 표시','동쪽 급송에서 이전 최고 주행을 민트색 잔상으로 표시합니다.',toggle('ghost',s.ghost))}
