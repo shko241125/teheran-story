@@ -4,9 +4,15 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.16.0　새로 빚은 이솔
+
+[얼굴과 전신 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [운동복](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=rose) · [조수석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=driver) · [자료와 제작 방법](docs/FORM.md)
+
+공개 3D 자료에서 몸통과 다리, 턱의 단면을 새로 쟀다. 한이솔의 얼굴과 목을 하나의 곡면으로 만들고 같은 체형에 운동복과 현장복을 맞췄다. 앞머리는 고개를 돌리거나 달릴 때 뒷머리보다 작게 흔들린다. 두 복장의 턱선과 운동복의 어깨, 허리, 골반, 무릎 너비는 배포용 파일을 직접 잘라 검증한다.
+
 ## 1.15.0　이솔의 아침
 
-[운동복과 현장복](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=rose) · [선율 GT 조수석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=driver) · [얼굴과 머리카락 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [제작과 검증](docs/PORTRAIT.md)
+[운동복과 현장복](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=rose) · [선율 GT 조수석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=driver) · [얼굴과 머리카락 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record15) · [제작과 검증](docs/PORTRAIT.md)
 
 차고에서 한이솔을 선택하고 운동복 버튼이나 T로 옷을 바꾼다. 걷기나 달리기를 선택하고 뒤로 돌려 보면 머리끝이 걸음과 고개 움직임을 조금 늦게 따라간다. Q로 동작을 바꾸고 C로 표정을 살핀다. 조수석에서는 좌우 조향 버튼과 방향키로 이솔의 시선과 손을 함께 확인할 수 있다. 이 두 보기 화면은 본편의 복장, 진행도와 차량 선택을 바꾸지 않는다.
 

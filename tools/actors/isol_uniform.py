@@ -230,7 +230,8 @@ def boot(mesh,s):
             mesh.tube([a+Z*4,mid,b+Z*4],2.65,fw,'536576' if i<5 else ORANGE,5,'Weave',caps=False)
 
 def gear(mesh):
-    for s in SIDES:pants(mesh,s)
+    from han_form import legs
+    for s in SIDES:legs(mesh,s,CLOTH,True)
     mesh.track('cargo trousers')
     belt(mesh);mesh.track('belt and accessories')
     for s in SIDES:boot(mesh,s)

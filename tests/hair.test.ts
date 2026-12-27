@@ -48,7 +48,7 @@ for(const id of ['isol','isol-day'])test(id+' bends independently in motion and 
   mixer.stopAllAction()
   mixer.clipAction(animations.find(c=>c.name===(name==='Turn'?'Idle':name))!).play()
   hair.update(1/60,false,true)
-  let max=0
+  let max=0,fringe=0
   for(let i=0;i<90;i++){
    attention.restore()
    mixer.update(1/60)
@@ -58,9 +58,15 @@ for(const id of ['isol','isol-day'])test(id+' bends independently in motion and 
     const d=Math.hypot(moved.getX(j)-rest.getX(j),moved.getY(j)-rest.getY(j),moved.getZ(j)-rest.getZ(j))
     max=Math.max(max,d)
     if(rest.getY(j)>1.703)assert.equal(d,0)
+    // Only the short front tips above the eyebrows. Exclude the temples,
+    // cap and the much longer locks at the back of the head.
+    if(rest.getZ(j)<-.073&&rest.getY(j)<1.625&&rest.getY(j)>1.595&&Math.abs(rest.getX(j))<.04)
+     fringe=Math.max(fringe,d)
    }
   }
   measured[name]=Math.round(max*10000)/10
+  measured[name+'Front']=Math.round(fringe*100000)/100
+  assert.ok(fringe>.00002&&fringe<.004,name+' front '+fringe)
   assert.ok(max>.001&&max<.1,name+' '+max)
  }
  hair.update(1/60,true,true)

@@ -1,6 +1,8 @@
 # 한이솔의 얼굴과 몸짓 · 1.15.0
 
-[게임 화면 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [운동복과 현장복](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=rose) · [선율 GT 조수석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=driver) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal)
+이전 버전의 제작 기록이다. 새 얼굴과 전신은 [1.16.0 제작 기록](FORM.md)에 정리했다.
+
+[게임 화면 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record15) · [운동복과 현장복](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=rose) · [선율 GT 조수석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=driver) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal)
 
 ## 창가와 거리의 표정
 

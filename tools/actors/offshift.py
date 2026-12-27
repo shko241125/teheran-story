@@ -6,8 +6,9 @@ characters target that same frame during the hand-off, then exchange props.
 """
 from actor_geometry import *
 from actor_motion import pose, rot, side, SIDES, TIMINGS, H
-from isol_workwear import arm_w, torso_w, soft_panel, SLEEVE, sleeve_pos
-from isol_uniform import leg_w, pants, LEG
+from isol_workwear import arm_w, torso_w, soft_panel, SLEEVE
+from isol_uniform import leg_w
+from han_form import torso, arm, legs
 
 BONE='fcf2db'
 INK='212f44'
@@ -27,15 +28,8 @@ def active_jacket(m):
     # High waistband, ribbed undershirt, curved princess seams and a
     # standing collar. Dimensions stay in the existing hand-off frame.
     def weight(p):return torso_w(p.z)
-    shape=[(971,168,106,-119),(999,159,107,-113),(1030,151,101,-110),(1057,135,96,-96),
-           (1080,130,91,-95),(1090,132,92,-95),(1097,136,94,-96),
-           (1114,135,89,-95),(1133,131,88,-93),(1159,135,93,-96),
-           (1190,143,103,-99),(1216,150,116,-101),(1242,156,131,-107),
-           (1263,160,139,-108),(1284,162,128,-111),(1304,163,117,-109),
-           (1326,162,110,-102),(1355,171,101,-95),(1378,176,88,-91),
-           (1394,173,83,-86),(1406,158,74,-78),(1421,122,62,-69),
-           (1434,78,57,-60),(1439,65,57,-60),(1443,63,58,-59),
-           (1456,63,58,-59),(1461,65,58,-61)]
+    shape=[(z,*torso(z)) for z in (971,999,1030,1057,1080,1090,1097,1114,1133,1159,
+             1190,1216,1242,1263,1284,1304,1326,1355,1378,1394,1406,1421,1434,1439,1443,1456,1461)]
     def point(a,z,d=0):
         rx,fr,bk=curve(shape,z)
         q=cos(a)
@@ -53,7 +47,7 @@ def active_jacket(m):
                lambda u,z:shade(KNIT,.91+.055*cos(136*u)+.037*cos(21*u)),36)
     for lo,hi,col in [(971,1078,GRAPHITE),(1078,1081,'484953'),(1081,1090,GRAPHITE)]:
         soft_panel(m,[lo,(lo+hi)*.5,hi],lambda u,z:point(tau*u,z,2.5),weight,col,36)
-    m.loft([(1409,0,0,86,63),(1425,0,0,70,59),(1433,0,-1,61,56),(1436,0,-1,60,55)],
+    m.loft([(1409,0,-3,86,57),(1425,0,-4,57,51),(1433,0,-5,48,46),(1436,0,-5,47,46)],
            28,'Chest',KNIT)
     soft_panel(m,levels[3:],lambda u,z:point(opening(z)+u*(tau-2*opening(z)),z,2),weight,fabric,44)
     for lo,hi,c in [(1081,1097,DUST),(1086,1098,PINK),(1097,1100,PIPE),(1456,1461,PIPE)]:
@@ -79,11 +73,8 @@ def active_sleeve(m,s):
     hand(m,s,False,True)
     def wt(p):return arm_w(p.z,s)
     def P(a,z,d=0):
-        p=sleeve_pos(s,z,a,d-11.4*smooth(1430,1374,z))
-        p.x-=s*13*smooth(980,1270,z)
-        p.z-=(18+9*s*sin(a))*smooth(1332,1433,z)
-        return p
-    levels=[row[0] for row in SLEEVE]
+        return arm(s,z,a,d)
+    levels=SLEEVE
     rows=soft_panel(m,levels,lambda u,z:P(tau*u,z),wt,
                lambda u,z:shade(PINK,.946+.051*sin(6*pi*u)+.045*sin(z*.09+u*4)),18)
     m.poly(rows[-1][:-1],flip=True)
@@ -105,16 +96,7 @@ def active_sleeve(m,s):
 
 def active_leg(m,s):
     from cast217 import shoes
-    start=len(m.verts)
-    pants(m,s,GRAPHITE,False)
-    for i in range(start,len(m.verts)):
-        p=m.verts[i]
-        x,y,_,_=curve(LEG,p.z)
-        fit=(.18*gauss(p.z,208,79)+.092*gauss(p.z,523,161))*smooth(827,734,p.z)
-        p.x=lerp(p.x,s*x,fit)
-        p.y=lerp(p.y,y,fit)
-        p.x*=1-.064*gauss(p.z,897,86)
-    # A low-profile waistband overlaps the entire hip loop even in a stride.
+    legs(m,s,GRAPHITE,False)
     start=len(m.verts)
     shoes(m,s,True)
     for i in range(start,len(m.verts)):
@@ -125,7 +107,7 @@ def active_leg(m,s):
     def sock(u,z):
         a=tau*u
         r=1.12*cos(a*24)+.064*(z-130)
-        return V((s*(100+(43+r)*sin(a)),-14+(49+r)*cos(a),z))
+        return V((s*(100+(36+r)*sin(a)),-14+(42+r)*cos(a),z))
     for start,end,col in [(109,220,'f7f6f1'),(220,226,'ced4df'),(226,236,KNIT)]:
         soft_panel(m,[start,end],sock,lambda p:leg_w(s,p.z),col,48,flip=s<0)
     m.track('ankle leggings, socks and trainers')

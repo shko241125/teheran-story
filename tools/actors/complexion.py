@@ -65,7 +65,7 @@ def finish(c,x,z,rng,sep):
         alpha=ga(xx,37-3*i,8)*ga(z,crease,.13+.1*i)
         layer(alpha*.19,[122,67,61])
     line=18.4-(z-1549)*.44-.004*(z-1549)**2+warm*.5
-    layer(ga(z,1541,7.8)*ga(xx,line,.83)*.14,[132,63,57])
+    layer(ga(z,1541,7.8)*ga(xx,line,.83)*.07,[132,63,57])
     layer(ga(z,1541,7.8)*ga(xx,line+1.41,1.19)*.13,[246,193,165])
     layer(ga(z,1508,7)*ga(xx,0,17)*.15,[214,150,134])
     # Broken ridge lines between the wet and dry zones of the vermilion.
@@ -76,7 +76,7 @@ def finish(c,x,z,rng,sep):
     width=np.minimum(u-d,l+d)+group*.13
     lip=np.clip((width+1.4)/2.45,0,1)*np.clip((23-xx)/2,0,1)
     hue=np.clip(.51-d*.18,0,1)
-    rgb=[166,77,83]+hue[...,None]*[47,38,33]
+    rgb=[176,75,88]+hue[...,None]*[44,38,34]
     layer(.85*lip,rgb)
     layer(lip*ga(d,0,3.63)*.19,[167,44,64])
     layer(ga(d,u+.74,.49)*taper*.34,[250,184,157])
@@ -84,7 +84,7 @@ def finish(c,x,z,rng,sep):
     ridges=(.5+.5*np.cos(veins*4.16))**5
     layer(lip*ridges*.21,[104,39,43])
     layer(lip*(1-ridges)*ga(d,-4.7,1.24)*.24,[240,145,138])
-    layer(ga(d,-.13,.49+.33*ga(xx,7,3))*np.clip(23-xx,0,1)*.95,[75,30,32])
+    layer(ga(d,-.13,.49+.33*ga(xx,7,3))*np.clip(23-xx,0,1)*.95,[96,37,49])
     layer(ga(xx,21.6,1.26)*ga(d,0,1.47)*.73,[101,45,41])
     # Uncorrelated changes on three scales avoid a repetitive freckle grid.
     c+=mask[...,None]*((1.61*group+1.8*pits)[...,None]*[1.,1.,.99]
@@ -106,7 +106,7 @@ def eye_colour(ex,ez):
     iris+=ga(r,ring,.125)[...,None]*[18,11,6]
     iris+=(np.array([31,23,24])-iris)*np.clip((r-4.82)*1.71,0,1)[...,None]
     iris+=(np.array([15,11,16])-iris)*np.clip((2.49-r)*4,0,1)[...,None]
-    eye=np.full(iris.shape,[201.,184.,167.])
+    eye=np.full(iris.shape,[215.,202.,192.])
     edge=np.clip((abs(ex)-4)/9,0,1)
     eye-=edge[...,None]**1.2*[25,46,41]
     # Conjunctival vessels thin and disappear before the limbus.
@@ -117,3 +117,49 @@ def eye_colour(ex,ez):
     eye*=1-(ga(ez,4.67,1.82)*.36)[...,None]
     eye+=(ga(r,5.05,.21)*ga(ez,-3.95,1.38))[...,None]*[22,20,18]
     return eye
+
+def chart(seam,eye_scale,eye_center):
+    """Fresh dry rose albedo for the new head. Texture axes are the
+    physical X/Z tissue chart, with an isolated lower strip for corneas."""
+    rng=np.random.default_rng(31607)
+    w,h=1024,1536
+    x,z=np.meshgrid((np.arange(w)+.5)*200/w-100,(np.arange(h)+.5)*300/h+1415)
+    xx=np.abs(x)
+    c=np.full((h,w,3),[227.,174.,153.])
+    def paint(mask,color):
+        c[:]+=(np.array(color)-c)*np.clip(mask,0,1)[...,None]
+    def plane(a,b,rx,rz):
+        return ga(xx,a,rx)*ga(z,b,rz)
+    # The corners turn away gradually. Preserve reflected light under the eyes.
+    paint(plane(0,1572,38,63)*.68,[240,193,171])
+    paint(plane(63,1562,14,42)*.44,[187,122,103])
+    paint(plane(0,1491,29,6)*.42,[168,110,92])
+    paint(plane(30,1504,11,12)*.2,[181,124,106])
+    paint(plane(17,1533,10,11)*.12,[170,114,102])
+    paint(plane(6,1509,14,5.1)*.28,[248,201,178])
+    paint(plane(39,1566,14,14)*.33,[239,143,148])
+    paint(plane(4,1573,5.4,23)*.31,[253,205,178])
+    paint(plane(10,1574,4,14)*.23,[155,97,89])
+    paint(plane(6,1552,9,3)*.36,[172,99,83])
+    paint(plane(0,1559,6,4)*.17,[240,149,134])
+    paint(plane(32,1594,17,9)*.44,[169,96,96])
+    paint(plane(40,1597,9,4)*.3,[186,109,109])
+    paint(plane(51,1590,12,13)*.2,[131,86,83])
+    paint(plane(12,1645,50,8)*.51,[135,80,60])
+    paint(plane(48,1620,13,24)*.21,[159,107,89])
+    paint(plane(32,1581,11,2.6)*.28,[255,213,190])
+    # Low, gently rising brows. Individual fibres are separate geometry.
+    u=(xx-13)/39
+    line=1604.7+3.7*u-5.55*u**4+.32*np.sign(x)
+    fade=np.clip((1.04-u)*5,0,1)*np.clip((u+.05)*6,0,1)
+    spread=2.44-1.29*np.clip(u,0,1)
+    paint(ga(z,line,spread*1.36)*fade*.58,[83,49,43])
+    paint(ga(z,line,spread*.72)*fade*.57,[58,38,32])
+    # Cool shadow behind the separate lashes and a single off-centre freckle.
+    paint(ga(x,-40,.59)*ga(z,1561,.57)*.69,[102,52,44])
+    finish(c,x,z,rng,seam(x,np.cos))
+    paint(ga(xx,33,11)*ga(z,1581.8+.008*(xx-33)**2,1.25)*.28,[255,213,191])
+    paint(ga(z,seam(x,np.cos),2.95)*ga(xx,0,14)*.31,[196,63,89])
+    tile=z[:,0]<1467
+    c[tile]=eye_colour(x[tile]/eye_scale,(z[tile]-eye_center)/eye_scale)
+    return c

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>이솔의 아침과 선율 GT의 운전석 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="운전석의 눈빛과 달릴 때 움직이는 머리카락을 게임에서 확인해 보세요.">
-<meta property="og:image" content="/log/strand-banner.webp">
+<title>새로 빚은 한이솔 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="같은 거리, 같은 각도에서 얼굴과 전신을 비교하고, 운전석과 테헤란로에서 새 이솔을 만나 보세요.">
+<meta property="og:image" content="/log/form-banner.webp">
 <link rel="icon" href="/relay.svg">
 <style>
 @font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
@@ -62,7 +62,7 @@ figcaption{font-size:14px;color:var(--fade);margin-top:11px}
 :is(#light,.wipe) span:last-of-type{right:18px;color:var(--sun)}
 :is(#light,.wipe) i{position:absolute;left:var(--wipe);top:0;bottom:0;width:2px;background:white}
 :is(#light,.wipe) i:before{content:'↔';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#101e23;display:grid;place-items:center;background:white;border-radius:50%;height:42px;width:42px;font-size:24px;font-weight:840}
-input{position:absolute;inset:0;cursor:ew-resize;width:100%;height:100%;margin:0;opacity:0}
+input[type=range]{position:absolute;inset:0;cursor:ew-resize;width:100%;height:100%;margin:0;opacity:0}
 :is(#light,.wipe):focus-within{outline:3px solid var(--sky);outline-offset:4px}
 kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 @media(max-width:740px){
@@ -96,20 +96,100 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 .thumb14{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:510px;margin:auto}
 .controls14 figure{max-width:510px;margin:auto}
 @media(min-width:741px){.controls14{grid-template-columns:1fr 1.05fr}.story14{min-height:clamp(440px,47vw,650px)}}
+.compareMode{display:flex;position:sticky;top:8px;z-index:3;width:fit-content;max-width:100%;min-inline-size:0;gap:3px;border:1px solid #415861;padding:4px;margin:0 0 20px;border-radius:12px;background:#0b1c24f7}
+.compareMode legend,.compareMode input{position:absolute;opacity:0;width:1px;height:1px}
+.compareMode label{position:relative;display:flex;align-items:center;justify-content:center;min-height:42px;padding:4px clamp(8px,2vw,20px);border-radius:8px;font-size:clamp(13px,2vw,16px);font-weight:740;cursor:pointer}
+.compareMode label:has(:checked){background:var(--sky);color:#0d191f}
+.compareMode label:focus-within{outline:2px solid var(--sun);outline-offset:1px}
+#record:has([value=before]:checked) .wipe img+img{clip-path:none}
+#record:has([value=after]:checked) .wipe img+img,
+#record:has([value=before]:checked) .wipe span:last-of-type,
+#record:has([value=after]:checked) .wipe span:first-of-type,
+#record:has([value=split]:not(:checked)) .wipe :is(input,i){display:none}
 </style>
 </head>
 <body>
 <nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#record">제작 기록 ↓</a></nav>
 <main>
 <header class="curves story14">
-<img src="/log/strand-banner.webp" alt="아침 운동을 마친 이솔이 고개를 돌려 바라보는 모습" fetchpriority="high" width="1464" height="850">
-<small>한이솔　 /　1.15.0</small>
-<h1>이솔의 아침</h1>
-<p>달리다 멈추면 머리끝이 조금 늦게 내려앉아요.<br>차 안에서는 운전대를 돌릴 때 이솔이 어느 쪽을 먼저 보는지 살펴보세요.</p>
+<img src="/log/form-banner.webp" alt="옅은 분홍색 재킷을 입은 한이솔의 새 얼굴" fetchpriority="high" width="1464" height="850">
+<small>한이솔　 /　1.16.0</small>
+<h1>새로 빚은 이솔</h1>
+<p>아침 운동을 마치고 현장으로 향하는 이솔.<br>고개를 돌리면 옆머리가 뺨을 스치고, 앞머리가 가볍게 흔들립니다.</p>
 <div class="cta"><a href="/?episode=rose">운동복으로 달리기 ▶</a><a href="/?episode=driver">조수석에서 보기</a><a href="#record">전후 비교</a><a href="#mobile">모바일 조작</a></div>
 </header>
 <section id="record">
-<small>우리만의 신호　 /　실제 게임 화면</small>
+<small>한이솔　 /　얼굴과 전신</small>
+<h2>같은 각도에서 한눈에</h2>
+<p>카메라와 조명, 동작을 고정하고 두 버전을 촬영했습니다. 경계선을 밀어 보거나 아래에서 한 버전만 골라 보세요.</p>
+<fieldset class="compareMode">
+<legend>비교 방식</legend>
+<label><input type="radio" name="version" value="split" checked>밀어서 비교</label>
+<label><input type="radio" name="version" value="before">이전 1.15</label>
+<label><input type="radio" name="version" value="after">지금 1.16</label>
+</fieldset>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/form-new-face.webp" alt="정면 얼굴 변경 후" loading="lazy" width="900" height="900">
+<img src="/log/form-old-face.webp" alt="정면 얼굴 변경 전" loading="lazy" width="900" height="900">
+<span>1.15</span><span>1.16</span><i></i><input type="range" min="0" max="100" value="43" aria-label="정면 얼굴 전후 비교">
+</div>
+<figcaption>눈 밑에서 볼로 이어지는 곡면과 턱 끝을 다시 만들고, 가르마에서 눈썹까지 앞머리를 내렸습니다.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/form-new-body.webp" alt="운동복 정면과 측면 변경 후" loading="lazy" width="900" height="900">
+<img src="/log/form-old-body.webp" alt="운동복 정면과 측면 변경 전" loading="lazy" width="900" height="900">
+<span>1.15</span><span>1.16</span><i></i><input type="range" min="0" max="100" value="43" aria-label="운동복 정면과 측면 전후 비교">
+</div>
+<figcaption>어깨의 경사를 따라 재킷이 내려옵니다. 허리에서 골반을 지나 무릎으로 이어지는 옆선도 달라졌습니다.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/form-new-side.webp" alt="옆으로 돌린 얼굴 변경 후" loading="lazy" width="900" height="900">
+<img src="/log/form-old-side.webp" alt="옆으로 돌린 얼굴 변경 전" loading="lazy" width="900" height="900">
+<span>1.15</span><span>1.16</span><i></i><input type="range" min="0" max="100" value="43" aria-label="옆으로 돌린 얼굴 전후 비교">
+</div>
+<figcaption>고개를 돌렸을 때 드러나는 콧등, 입술과 턱 밑의 깊이를 살펴보세요.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/form-new-gear.webp" alt="현장복과 달리기 변경 후" loading="lazy" width="900" height="900">
+<img src="/log/form-old-gear.webp" alt="현장복과 달리기 변경 전" loading="lazy" width="900" height="900">
+<span>1.15</span><span>1.16</span><i></i><input type="range" min="0" max="100" value="43" aria-label="현장복과 달리기 전후 비교">
+</div>
+<figcaption>같은 체형에 두 벌을 맞췄습니다. 현장복에는 장비를 걸칠 여유를 두고 운동복은 몸에 맞게 재단했습니다.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/form-new-smile.webp" alt="무전하는 얼굴 변경 후" loading="lazy" width="900" height="900">
+<img src="/log/form-old-smile.webp" alt="무전하는 얼굴 변경 전" loading="lazy" width="900" height="900">
+<span>1.15</span><span>1.16</span><i></i><input type="range" min="0" max="100" value="43" aria-label="무전하는 얼굴 전후 비교">
+</div>
+<figcaption>입을 벌리고 웃는 순간입니다. 입꼬리와 볼이 함께 올라가는 모습을 확인하세요.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/form-new-driver.webp" alt="운전석 옆얼굴 변경 후" loading="lazy" width="900" height="900">
+<img src="/log/form-old-driver.webp" alt="운전석 옆얼굴 변경 전" loading="lazy" width="900" height="900">
+<span>1.15</span><span>1.16</span><i></i><input type="range" min="0" max="100" value="43" aria-label="운전석 옆얼굴 전후 비교">
+</div>
+<figcaption>조수석에서 본 턱선과 목입니다. 목둘레에 맞춰 무전기와 옷깃의 위치도 조정했습니다.</figcaption>
+</figure>
+</div>
+<figure>
+<div class="wipe">
+<img src="/log/form-new-left.webp" alt="거리에서 날갯짓을 듣는 이솔 변경 후" loading="lazy" width="1200" height="720">
+<img src="/log/strand-left.webp" alt="거리에서 날갯짓을 듣는 이솔 변경 전" loading="lazy" width="1200" height="720">
+<span>1.15</span><span>1.16</span><i></i><input type="range" min="0" max="100" value="43" aria-label="거리에서 날갯짓을 듣는 이솔 전후 비교">
+</div>
+<figcaption>우리만의 신호　 /　거리에서 첫 소리에 귀를 기울이는 순간입니다. 실제 게임의 대화 카메라로 촬영했습니다.</figcaption>
+</figure>
+<div class="cta"><a href="/?episode=signal">우리만의 신호 ▶</a><a href="/?episode=isol">표정 바꾸기</a><a href="/credits.html#face">자료 출처</a></div>
+</section>
+<section id="record15">
+<small>1.15.0　 /　우리만의 신호　 /　실제 게임 화면</small>
 <h2>아침 햇살 아래에서</h2>
 <p>경계선을 좌우로 밀어 같은 장면을 비교하세요. 이솔이 날갯짓 소리를 고른 순간입니다. 턱선을 가다듬고, 콧등과 이마의 광택을 낮추고, 볼에 은은한 혈색을 더했습니다.</p>
 <figure>

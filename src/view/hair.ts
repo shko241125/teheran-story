@@ -32,7 +32,10 @@ function locks(g:T.BufferGeometry){
   const length=top-bottom
   // Leave the scalp and combed roots rigid. Include the shorter locks
   // beside the eyes, with much less travel than those down the back.
-  if(length<.051||bottom>1.594||top<1.57||ids.length>600)continue
+  // Front ribbons span the forehead and sit ahead of the temples.
+  // Their combed section must stay pinned right up to the hairline.
+  const front=top>1.63&&bottom<1.626&&ids.every(i=>p.getZ(i)<-.01)
+  if(length<.051||(!front&&bottom>1.594)||top<1.57||ids.length>600)continue
   const anchor=new T.Vector3()
   let count=0
   for(const i of ids)if(top-p.getY(i)<length*.04){
@@ -41,15 +44,15 @@ function locks(g:T.BufferGeometry){
   anchor.multiplyScalar(1/count)
   const side=length<.28
   // Offset from the head joint to the section where each lock hangs free.
-  anchor.set(anchor.x,top-1.508,side?-.035:.105)
+  anchor.set(anchor.x,top-1.508,front?-.073:side?-.035:.105)
   const seed=Math.sin(anchor.x*318+bottom*102+length*700)
-  const spring=new Bend(side?29+4*seed:14+2.2*seed,side?.67:.54+.06*seed)
-  const fixed=Math.min(.038,.22*length)
+  const spring=new Bend(front?39+4*seed:side?29+4*seed:14+2.2*seed,side?.67:.54+.06*seed)
+  const fixed=front?Math.min(.68*length,Math.max(.025,top-1.638)):Math.min(.038,.22*length)
   const span=length-fixed
   const fraction=ids.map(i=>Math.max(0,(top-p.getY(i)-fixed)/span))
   const weights=fraction.map(t=>smooth(0,1,t))
   const slopes=fraction.map(t=>-6*t*(1-t)/span)
-  guides.push({ids,weights,slopes,anchor,spring,side,length})
+  guides.push({ids,weights,slopes,anchor,spring,side,front,length})
  }
  return guides
 }
@@ -61,6 +64,7 @@ interface Lock{
  anchor:T.Vector3
  spring:Bend
  side:boolean
+ front:boolean
  length:number
 }
 
@@ -143,16 +147,17 @@ export class HairMotion{
    this.orientation.setFromRotationMatrix(this.actor.matrixWorld).invert()
   }
   const rest=this.rest
-  for(const {ids,weights,slopes,anchor,spring,side,length} of this.guides){
+  for(const {ids,weights,slopes,anchor,spring,side,front,length} of this.guides){
    this.sample.copy(anchor).applyMatrix4(this.space)
    if(changed||this.frozen||quiet)spring.pin(this.sample)
    else spring.step(this.sample,dt)
    const d=this.local.copy(spring.bend).applyQuaternion(this.orientation)
    // A lateral swing raises the ends along a shallow arc. Limit travel
    // into the nape, behind the ears and into the back of the seat.
-   const amount=side?.39:seated?.36:1
-   const x=clamp(d.x*amount,side?-.005:-.068,side?.005:.068)
-   const z=side?clamp(d.z*.34,-.004,.004):clamp((d.z+Math.abs(d.y)*.58)*amount,-.007,seated?.012:.061)
+   const amount=front?.22:side?.39:seated?.36:1
+   const limit=front?.0025:side?.005:.068
+   const x=clamp(d.x*amount,-limit,limit)
+   const z=front?clamp(d.z*.16,-.002,.001):side?clamp(d.z*.34,-.004,.004):clamp((d.z+Math.abs(d.y)*.58)*amount,-.007,seated?.012:.061)
    const lift=(x*x+z*z)/(2*length)+clamp(d.y*amount*.17,-.002,.006)
    for(let j=0;j<ids.length;j++){
     const i=ids[j],weight=weights[j],y=rest.getY(i),depth=rest.getZ(i)

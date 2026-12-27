@@ -3,6 +3,7 @@ share one anatomical chart in millimetres. Only scalar measurements inform
 the original surfaces. No third-party images or meshes are loaded at build time.
 """
 from actor_geometry import *
+from han_portrait import FACE as ISOL_SKULL, face_mesh, front, fringe, mouth_seam
 import actor_expression as expression
 import numpy as np
 from math import asin, sqrt
@@ -28,10 +29,6 @@ def portrait_materials(prefix,role=None):
     cornea.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value=1.34
     cornea.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.28
     return {'Portrait':material(prefix+'_Portrait',.59,color_tex=image),'Cornea':cornea}
-
-def mouth_seam(x,cosine=cos):
-    # Slightly asymmetric commissures, with two dips beneath the philtrum.
-    return 1528+.49*cosine(.29*x)+1.04*(abs(x)/21)**3+.018*x
 
 
 def _png(rgb):
@@ -65,7 +62,9 @@ def _png(rgb):
 def painted_skin(passerby=None,role=None):
     rng=np.random.default_rng(752)
     h,w=(1024,512) if passerby is None else (512,256)
-    if not passerby and role is None:h,w=1536,1024
+    if not passerby and role is None:
+        import complexion
+        return chart_image(complexion.chart(mouth_seam,EYE_SCALE,EYE_CENTER))
     x,z=np.meshgrid((np.arange(w)+.5)/w*200-100,(np.arange(h)+.5)/h*300-60+1475)
     xx=np.abs(x)
     def ga(u,mu,sd):return np.exp(-.5*((u-mu)/sd)**2)
@@ -178,60 +177,32 @@ def painted_skin(passerby=None,role=None):
             noise+=(1-fy)*((1-fx)*field[iy,ix]+fx*field[iy,ix+1])+fy*((1-fx)*field[iy+1,ix]+fx*field[iy+1,ix+1])
         mask=np.clip((67-xx)/8,0,1)*np.clip((z-1486)/12,0,1)*np.clip((1648-z)/13,0,1)
         c+=(noise*mask)[...,None]*[.84,1.,1.18]
-        if role is None:
-            # Uneven warmth and cool shadow planes on Isol's face. Preserve
-            # lip and eye edges when accumulating detail across the cheeks.
-            plane=ga(xx,46,15)*ga(z,1552+.38*(xx-42),8.7)
-            under=ga(z,1490+.016*xx**2,6.7)*ga(xx,36,17)
-            brush(plane*.075+under*.14,[126,74,61])
-            brush(ga(xx,40,18)*ga(z,1556,18)*.26,[224,161,135])
-            brush(ga(xx,41,12)*ga(z,1572+.19*(xx-40),3.6)*.16,[255,210,166])
-            brush(ga(xx,58,8)*ga(z,1591,23)*.44,[132,77,62])
-            brush(ga(xx,12,4.5)*ga(z,1575,13)*.21,[121,74,54])
-            brush(ga(xx,1,4)*ga(z,1578,11)*.39,[254,211,172])
-            brush(ga(t,3,13)*ga(z,1594+.18*t,4)*.21,[78,48,47])
-            brush(ga(t,-.8,12)*ga(z,1580+.015*t*t,2.4)*.16,[129,72,63])
-            brush(ga(t,4,14)*ga(z,1601+.14*t,2.8)*.24,[119,65,51])
-            brush(ga(z,brow,spread+.50)*density*.4,[39,28,31])
-            brush(g(0,1517,11,2.71)*.25,[139,76,62])
-            brush(g(-34.4,1555,.74,.68)*.69,[84,49,46])
-            # Small healed mark at the outside of her right brow.
-            trace=ga(x,46.1-.41*(z-1600),.43)*ga(z,1600,4.1)
-            brush(trace*.63,[251,189,156])
-            brush(np.roll(trace,3,axis=1)*.25,[129,62,50])
-            brush(freckles*.27,[109,63,48])
-            c*=np.array([.977,.953,.924])
-            import complexion
-            complexion.finish(c,x,z,rng,sep)
         # One shared cornea tile, with the shading of the canthi and eyelid
         # shadows carried separately on the mesh. No mirrored catchlight.
         tile=(z[:,0]<1467)
         ex=x[tile]/EYE_SCALE
         ez=(z[tile]-EYE_CENTER)/EYE_SCALE
-        if role is None:
-            c[tile]=complexion.eye_colour(ex,ez)
-        else:
-            r=np.hypot(ex,ez-.49)
-            ang=np.arctan2(ez-.49,ex)
-            eye=np.empty((*r.shape,3));eye[:]=[236,229,221]
-            eye*=1-(np.clip(np.abs(ex)/15,0,1)**1.4*.11)[...,None]
-            fibres=(np.sin(ang*89+r*.98)+np.cos(ang*47-r*1.21)+np.sin(ang*133)+np.sin(ang*21-.92*r))*.14
-            amber=ga(r,4.3,1.2)*(1+fibres*.8)*(1.12-.39*np.sin(ang))
-            iris=np.array([43,25,25])+amber[...,None]*np.array(([61,32,12] if role!='minseo' else [53,38,18]))
-            ring=ga(r,3.42+.22*np.sin(ang*18),.18)
-            iris+=ring[...,None]*[17,9,3]
-            for alpha,colour in [(np.clip((r-5.16)*1.87,0,1),[33,23,26]),
-                                 (np.clip((3.22-r)*3.9,0,1),[18,13,21])]:
-                iris+=(colour-iris)*alpha[...,None]
-            # Lower reflection stays faint against the dark limbal ring.
-            water=ga(r,5.04,.33)*ga(ez,-3.35,1.23)*ga(ex,0,3.4)
-            iris+=water[...,None]*[21,21,23]
-            eye+=(iris-eye)*np.clip((6.38-r)*1.92,0,1)[...,None]
-            eye*=1-(ga(ez,4.57,1.75)*.32)[...,None]
-            for xc,yc,rx,ry,alpha in [(-1.78,2.27,.59,.64,1.56),(-.55,2.47,.25,.47,.74),(2.62,-1.85,.43,.33,.63)]:
-                weight=np.minimum(1,ga(ex,xc,rx)*ga(ez,yc,ry)*alpha)[...,None]
-                eye+=(np.array([255,252,252])-eye)*weight
-            c[tile]=eye
+        r=np.hypot(ex,ez-.49)
+        ang=np.arctan2(ez-.49,ex)
+        eye=np.empty((*r.shape,3));eye[:]=[236,229,221]
+        eye*=1-(np.clip(np.abs(ex)/15,0,1)**1.4*.11)[...,None]
+        fibres=(np.sin(ang*89+r*.98)+np.cos(ang*47-r*1.21)+np.sin(ang*133)+np.sin(ang*21-.92*r))*.14
+        amber=ga(r,4.3,1.2)*(1+fibres*.8)*(1.12-.39*np.sin(ang))
+        iris=np.array([43,25,25])+amber[...,None]*np.array(([61,32,12] if role!='minseo' else [53,38,18]))
+        ring=ga(r,3.42+.22*np.sin(ang*18),.18)
+        iris+=ring[...,None]*[17,9,3]
+        for alpha,colour in [(np.clip((r-5.16)*1.87,0,1),[33,23,26]),
+                             (np.clip((3.22-r)*3.9,0,1),[18,13,21])]:
+            iris+=(colour-iris)*alpha[...,None]
+        # Lower reflection stays faint against the dark limbal ring.
+        water=ga(r,5.04,.33)*ga(ez,-3.35,1.23)*ga(ex,0,3.4)
+        iris+=water[...,None]*[21,21,23]
+        eye+=(iris-eye)*np.clip((6.38-r)*1.92,0,1)[...,None]
+        eye*=1-(ga(ez,4.57,1.75)*.32)[...,None]
+        for xc,yc,rx,ry,alpha in [(-1.78,2.27,.59,.64,1.56),(-.55,2.47,.25,.47,.74),(2.62,-1.85,.43,.33,.63)]:
+            weight=np.minimum(1,ga(ex,xc,rx)*ga(ez,yc,ry)*alpha)[...,None]
+            eye+=(np.array([255,252,252])-eye)*weight
+        c[tile]=eye
     if passerby:
         # Smaller crowd models bake the eye, liner and brow into the face.
         # This keeps the typical head below 700 triangles including hair.
@@ -278,8 +249,11 @@ def painted_skin(passerby=None,role=None):
         brush(.64*sym(31,1572,17,11),[211,126,126])
         brush(.37*lip_mask,[182,41,65])
         brush(.43*sym(35,1607,35,11),[175,111,101])
+    return chart_image(c,role or passerby)
+
+def chart_image(c,passerby=None):
+    h,w=c.shape[:2]
     raw=_png(c.clip(0,255).astype('uint8'))
-    passerby=role or passerby
     img=bpy.data.images.new((passerby or "Isol")+" complexion",width=w,height=h,alpha=False)
     img.filepath_raw='//'+(passerby or 'isol')+'_complexion.png'
     img.pack(data=raw,data_len=len(raw));img.source='FILE'
@@ -295,25 +269,25 @@ SKULL=[
     (1583,72,72,-83),(1596,72,72,-87),(1611,72,74,-87),
     (1634,69,70,-84),(1654,62,61,-76),(1673,48,45,-61),
     (1689,29,22,-43),(1696,7,-1,-19)]
-# Independent contour for Isol. Front/side sections stay in the artist's
-# coordinate system. See measure_face.py for the jaw and canthus calculation.
-# Flatten the underside of the mental prominence, then round continuously
-# into the measured mandibular section. Keep the lip and orbital anchors.
-ISOL_SKULL=[
-    (1486,4.2,54,39),(1487.5,13.8,61,30),(1490.5,21.6,67.3,18),
-    (1496,30.8,71.6,4),(1504,39.8,73.2,-10),(1515,48.1,74.1,-24),
-    (1525,53.5,75.9,-36),(1535,58.7,76.9,-46),(1548,64.9,75.9,-63),
-    (1567,70.1,74,-77)]+[row for row in SKULL if row[0]>=1583]
-
 
 def isol_head(mesh,on_shift):
     global SKULL
     previous=SKULL
     try:
         SKULL=ISOL_SKULL
-        head(mesh,field=on_shift,expressive=True)
+        face_mesh(mesh,skin_uv,mouth_seam)
+        start=len(mesh.verts)
+        for s in (-1,1):
+            isol_ear(mesh,s,on_shift)
+        if on_shift:radio(mesh)
+        for p in mesh.verts[start:]:
+            p.x*=.915
+        for s in (-1,1):eye(mesh,s,False,True)
         mesh.track('portrait')
+        start=len(mesh.verts)
         hair(mesh,on_shift)
+        for p in mesh.verts[start:]:
+            p.x*=1-.069*smooth(1491,1578,p.z)
         mesh.track('hair')
     finally:
         SKULL=previous
@@ -344,39 +318,11 @@ def sculpt(x,z):
     y+=2.32*g(0,1506,15,7)
     # The lateral cushions merge into the mandibular angle under the ear.
     y+=1.4*g(36,1528,13,14)+1.1*g(25,1511,8,10)
-    if SKULL is ISOL_SKULL:
-        # Distribute the malar pad over the full cheek. Let it soften the
-        # nasolabial transition and the ridge just below the lower lid.
-        y+=2.24*g(44,1551,15,19)-.52*g(35,1575,17,8)
-        y+=1.82*g(24,1512,15,14)+.72*g(30,1604,16,8)
-        y-=.92*g(0,1506,16,7)
-        y+=.87*g(0,1519,10,3.2)
-        y+=1.25*g(0,1578,5.6,13)-1.11*g(0,1557,6,5)
-        y+=.42*g(10,1525,7,2.6)
-        y-=1.74*g(0,1556,9,9)+.82*g(12,1555,4.44,4.7)
-        y+=.8*g(20,1592,15,8)-.47*g(41,1600,16,9)
-        y+=.32*gauss(x,-34,9)*gauss(z,1575,9)
-        # Spread the orbital floor over the cheek without a sharp ledge.
-        y+=1.56*g(31,1587,15,7.2)-.78*g(32,1581,12,2.96)
-        y-=1.16*g(36,1569,17,10)
-        # A wider alar base, rounded rim, softly recessed nasolabial fold.
-        y+=3.05*g(14.54,1554.2,3.67,4.22)+1.72*g(15.71,1553,2.03,4.97)
-        y-=1.42*g(17.75,1553.1,1.17,4.08)+1.52*g(9.69,1551.3,1.94,.87)
-        y+=.98*g(10,1549.56,2.9,.76)-1.52*g(0,1557,5.85,6.4)
-        y+=.58*g(1.1,1548.9,2.74,2.31)+.82*g(6.12,1541,1.91,4.1)
-        # Fuller lower lip tapers at the commissures. Break symmetry in
-        # the philtrum, cushions and cheeks before applying expression bones.
-        y+=1.60*g(6.86,1522.25,7.16,2.8)+1.19*g(6,1532.54,6.82,2.46)
-        y-=.72*g(0,1518.6,12,1.87)
-        y+=.39*gauss(x,-4.2,3.9)*gauss(dz,-3.8,2.9)
-        y+=.56*gauss(x,30,13)*gauss(z,1552,19)
-        # Malar volume above the buccal hollow and a softer chin plane.
-        y+=1.12*g(39,1569,14,12)-1.49*g(46,1538,11,16)-.65*g(0,1508,13,9)
-        y+=.68*g(8,1531,7,4)-.74*g(0,1557,8,6)
-        y+=.9*g(22,1538,6.5,8.6)-.61*g(18.7-.4*(z-1549),1543,2,7.5)
     return y
 
 def face(x,z):
+    if SKULL is ISOL_SKULL:
+        return front(x,z)
     rx,fr,bk=curve(SKULL,z)
     cs=sqrt(max(0,1-(x/rx)**2))
     return (fr+bk)*.5+(fr-bk)*.5*cs**.72+sculpt(x,z)*smooth(0,.57,cs)
@@ -384,63 +330,10 @@ def face(x,z):
 def skin_uv(x,z):
     return (x/200+.5,(z-1475+60)/300)
 
-# One uninterrupted envelope from the clavicles to the ear. Each station
-# specifies half-width, side plane, rear and front (before soft tissue), then
-# depth and taper of the chin. The underside is sampled at sub-2 mm intervals.
-THROAT=[
-    (1377,83,-6,-70,58,0,2),(1416,66,-6,-64,52,0,2),
-    (1435,53,-6,-54,42,0,2),(1446,49,-6,-52,40,0,2),
-    (1454,46,-6,-50.7,38.7,0,2),(1460,44,-6,-49,37,0,2),
-    (1466,42.8,-6,-48,36,0,2),(1472,41.8,-6,-47.6,35.6,0,2),
-    (1477,41.4,-6.2,-47.7,36.2,1,3),(1480,41.3,-6.3,-47.9,37.8,2,4),
-    (1482,41.35,-6.4,-48,40.1,4,5),(1484,41.45,-6.4,-48.2,44.7,8.3,6),
-    (1486,41.8,-6.4,-48.4,54,17,6.7),(1487.5,42,-6.2,-48.55,61,23,6.3),
-    (1490.5,42.6,-5.6,-48.7,67.3,26,5.5),(1496,43.8,-3.1,-48.9,71.6,22,4.2),
-    (1504,46,1.6,-49.2,73.2,15,3.4),(1515,49.8,8.6,-49.9,74.1,6.7,2.8),
-    (1525,53.8,12.8,-51.8,75.9,3.8,3.2),(1535,58.7,13.8,-55.5,76.9,.6,2),
-    (1548,64.9,6.45,-63,75.9,0,2)]
-
-def throat(a,z,zz):
-    rx,mid,rear,fr,chin,taper=curve(THROAT,z)
-    sn,cs=sin(a),cos(a)
-    x=rx*sn
-    if cs>0:
-        y=mid+(fr-mid-chin)*cs**lerp(1,.72,smooth(1504,1534,z))+chin*cs**taper
-        y+=sculpt(x,zz)*smooth(0,.57,cs)*smooth(1486,1499,z)
-        # Preserve the oral cavity's anchor positions all along the seam.
-        # Match only the inner lip. Fading above a broad band prevents a
-        # horizontal crease running from the chin to the mandibular angle.
-        y=lerp(y,face(x,zz),smooth(1498,1522,z)*smooth(39,22,abs(x)))
-    else:
-        y=mid+(mid-rear)*cs
-    angle=abs((a+pi)%tau-pi)
-    path=.23+1.42*smooth(1418,1557,z)
-    scm=gauss(angle,path,.164)*smooth(1539,1496,z)
-    root=gauss(angle,path+.31,.234)*smooth(1514,1458,z)
-    groove=gauss(angle,path-.24,.145)*smooth(1520,1489,z)
-    notch=gauss(angle,0,.27)*gauss(z,1444,12.4)
-    relief=2.21*scm+1.38*root-.93*groove+1.34*gauss(angle,0,.157)*gauss(z,1471,7.9)-2.63*notch
-    x+=relief*sn
-    y+=relief*cs
-    # Keep the chin rigid with the jaw, blend torsion into the side muscle,
-    # and let the lower ring follow the chest under both costumes.
-    anchor=series(z,[(1384,'Chest'),(1460,'Neck'),(1527,'Head')])
-    weight=smooth(1474,1489,z)*smooth(.14,.86,cs)
-    weights=wmix(anchor,expression.skin(x,z),weight)
-    under=gauss(z,1481+26*abs(sn)**2,12)*smooth(-.47,.35,cs)
-    tone=1-.115*under-.13*notch-.066*groove+.031*scm-.11*smooth(1462,1438,z)
-    return x,y,weights,tone
-
-
-
 def head(mesh,field=True,round_lid=False,expressive=False):
     zs=[1486,1487.5,1489,1491,1494,1497,1501,1505,1509,1512,1515,1518,1520,1522,1524,1526,1527,1528,1529,1530,1532,1534,1536,1539,
         1543,1546,1548,1550,1551.5,1553,1555,1558,1561,1565,1570,1575,1578,1581,1584,1587,1590,1593,
         1596,1600,1605,1610,1618,1627,1638,1655,1675,1694]
-    if SKULL is ISOL_SKULL:
-        zs=sorted([r[0] for r in THROAT if r[0]<1486]+zs+[1492.5,1499,1507,1517,1519,1521,1523,1525,1531,1533,1535,1541,
-                      1547,1549,1550.85,1552.35,1554,1556.4,1559.5,1567.5,1572.5,1576.5,1579.5,
-                      1582.5,1585.5,1588.5,1591.5,1594.5,1598,1602.5,1607.5,1614,1622,1632])
     # Refine the chin, lower lip and alar folds around high-curvature areas.
     # Rings are denser over the lips and nostrils. Keep the cranium and
     # temple light, stitching the unequal rings without T-junctions.
@@ -453,17 +346,6 @@ def head(mesh,field=True,round_lid=False,expressive=False):
             ang=[0,3.1,6.2,9.3,12.4,16,20,24,28,32,37,42,48,56,65,77,90,113,145]
         else:
             ang=[0,7,14,21,28,36,45,55,66,78,90,112,144]
-        if SKULL is ISOL_SKULL and 1491<=z<=1610:
-            # The front lobe is densely sampled around the lips. At its
-            # lateral edge blend to evenly spaced angles on the jaw.
-            ang=[a for a in ang if a<34]+[34,39,44,49,54.5,60,66,72,78,84,91,105,128,154]
-            if 1546<=z<=1556.4:
-                ang=sorted(ang+[(a+b)*.5 for a,b in zip(ang,ang[1:]) if a<18])
-            if 1565<=z<=1605:
-                ang=sorted(ang+[(a+b)*.5 for a,b in zip(ang,ang[1:]) if a<42])
-            assert all(a<b for a,b in zip(ang,ang[1:]))
-        if SKULL is ISOL_SKULL and z<1491:
-            ang=list(range(0,90,7))+[92,108,128,152]
         degrees=ang+[180]+[360-a for a in ang[:0:-1]]
         angles=[radians(v) for v in degrees]
         rx,fr,bk=curve(SKULL,z); row=[]
@@ -477,21 +359,7 @@ def head(mesh,field=True,round_lid=False,expressive=False):
             y=face(x,zz) if cs>0 else (fr+bk)*.5+(fr-bk)*.5*cs
             col=shade('ffffff',.89+.11*smooth(-.5,.3,cs))
             bone=expression.skin(x,z) if expressive and cs>0 else HN
-            if SKULL is ISOL_SKULL and z<1548:
-                x,y,bone,tone=throat(a,z,zz)
-                col=shade(col,tone)
-            if SKULL is ISOL_SKULL and z<1573:
-                # Preserve oral anchors while rounding the mandibular angle.
-                x*=1-.047*gauss(z,1526,17)*smooth(23,52,abs(x))*smooth(1573,1551,z)
-            # The posterior of the head must not project the mouth onto
-            # the nape. Move to the neutral strip as the ear turns away.
             v=zz
-            if SKULL is ISOL_SKULL and cs<0:
-                v=lerp(zz,1483+.036*(zz-1486),smooth(0,-.52,cs))
-                col=shade(col,1-.13*smooth(0,-.58,cs))
-            if SKULL is ISOL_SKULL:
-                # Stay above the iris tile below the mandible.
-                v=lerp(1482.,v,smooth(1480,1495,z))
             row.append(mesh.pt((x,y,zz),bone,col,skin_uv(x,v)))
         upper=expression.split_mouth(mesh,row,face,mouth_seam,SKULL is ISOL_SKULL) if expressive and z==1528 else row
         rings.append((degrees+[360],row+[row[0]],upper+[upper[0]]))
@@ -509,19 +377,18 @@ def head(mesh,field=True,round_lid=False,expressive=False):
                 i+=1;loop.append(low[i])
             mesh.poly(loop,'Portrait')
     for s in (-1,1):
-        if SKULL is ISOL_SKULL:
-            isol_ear(mesh,s,field)
-        else:
-            # Ear with rolled helix and raised tragus.
-            mesh.ell((s*70,-.5,1569),(10,15,27),HN,'ca8b74',10,6,'Skin',rot=axisrot(X,-12))
-            mesh.ell((s*77,2,1569),(3.5,10,17),HN,'a46358',8,4,'Skin')
-            rim=[(s*x,y,z) for x,y,z in [(76,5,1550),(79,-6,1557),(79,-12,1572),
-                  (79,-11,1585),(78,-5,1591),(77,4,1591),(76,10,1587),(76,11,1578)]]
-            mesh.tube(rim,2.9,HN,'dfa185',5,'Skin',guide=Y)
-            mesh.ell((s*78,9,1567),(3.5,4.4,6.2),HN,SKIN,7,4,'Skin')
-            if field:mesh.ell((s*78,6,1548),(2.7,2.6,3.2),HN,'d9b380',7,4,'Metal')
+        # Ear with rolled helix and raised tragus.
+        mesh.ell((s*70,-.5,1569),(10,15,27),HN,'ca8b74',10,6,'Skin',rot=axisrot(X,-12))
+        mesh.ell((s*77,2,1569),(3.5,10,17),HN,'a46358',8,4,'Skin')
+        rim=[(s*x,y,z) for x,y,z in [(76,5,1550),(79,-6,1557),(79,-12,1572),
+              (79,-11,1585),(78,-5,1591),(77,4,1591),(76,10,1587),(76,11,1578)]]
+        mesh.tube(rim,2.9,HN,'dfa185',5,'Skin',guide=Y)
+        mesh.ell((s*78,9,1567),(3.5,4.4,6.2),HN,SKIN,7,4,'Skin')
+        if field:mesh.ell((s*78,6,1548),(2.7,2.6,3.2),HN,'d9b380',7,4,'Metal')
         eye(mesh,s,round_lid,expressive)
-    if not field:return
+    if field:radio(mesh)
+
+def radio(mesh):
     # Earpiece with a recessed indicator and loop.
     # A short, asymmetric bone-conduction boom wired to the field set.
     # Anchor to Head so it clears the mouth during radio dialogue.
@@ -551,17 +418,19 @@ def eye(mesh,s,round_lid,expressive):
     for i in range(steps+1):
         t=2*i/steps-1
         x=s*(30.9+(14.05 if SKULL is ISOL_SKULL else 14.32 if round_lid else 14.82)*t)
-        if SKULL is ISOL_SKULL:x+=s*.45
+        if SKULL is ISOL_SKULL:
+            from han_form import data
+            x=s*(31.16+(data['landmarks']['eye']*.534)*t)
         weight=max(.008,1-t*t)**((.58 if round_lid else .68)+.11*t)
         zero=1589.61+t*(.78 if round_lid else 1.46)-.37*t*t-.38*gauss(t,-.86,.16)
-        if SKULL is ISOL_SKULL:zero+=.28*t+.14*s+.13*t*t
+        if SKULL is ISOL_SKULL:zero+=.56*t+.13*s+.11*t*t
         bottom=zero-(3.82+.37*t)*weight+.16*gauss(t,-.64,.27)
         if SKULL is ISOL_SKULL:
             # Swept outer canthus, softer inner third, slightly asymmetric aperture.
             bottom+=.39*gauss(t,.24,.47)+.35*gauss(t,-.82,.19)
         top=bottom+8.88*weight
         if SKULL is ISOL_SKULL:
-            top-=weight*(.28+.18*s+.24*t+.24*gauss(t,-.84,.19))
+            top+=weight*(.14-.13*s-.25*t-.32*gauss(t,-.84,.19))
         # Shadow under the upper lid and warmth at the inner corner are
         # view-independent. The iris UV remains in world-facing orientation.
         row=[]
@@ -682,7 +551,7 @@ def eye(mesh,s,round_lid,expressive):
             mesh.tube([(x,y,z),(x+s*u*1.6,y+1.57,z-(rng.uniform(.86,1.87) if SKULL is ISOL_SKULL else 1.12))],[.13,.025],rim(i),'754943',3,'Skin',caps=False,guide=Z)
     # Brow fibres grow upwards near the nose and sweep toward the temple.
     # The corresponding density field is part of the diffuse face texture.
-    hairs=118 if SKULL is ISOL_SKULL else 66
+    hairs=96 if SKULL is ISOL_SKULL else 66
     for i in range(hairs):
         u=(i+rng.uniform(-.3,.3))/hairs
         spread=(2.64-1.82*u)*smooth(1.04,.79,u)
@@ -696,9 +565,10 @@ def eye(mesh,s,round_lid,expressive):
             x=13+39*u+sweep*phase
             t=(x-13)/39
             z=1603.6+5.4*sin(pi*t*.9)-3.4*t*t+.57*s
+            if SKULL is ISOL_SKULL:z=1604.7+3.7*t-5.55*t**4+.32*s
             z+=start+phase*delta+.4*sin(phase*pi)
             row.append((s*x,face(x,z)+.28+.36*sin(pi*phase),z))
-        if SKULL is ISOL_SKULL and s==1 and 45.2<row[1][0]<46.9:continue
+        if SKULL is ISOL_SKULL and 46<row[1][0] and i%3==1:continue
         bone=expression.brow(row[1][0],row[1][2]) if expressive else HN
         fibre(mesh,row,bone,shade('624735' if SKULL is ISOL_SKULL else '46302c',rng.uniform(.8,1.31)),Z,.14 if SKULL is ISOL_SKULL else .165,.17 if SKULL is ISOL_SKULL else .236,s<0)
 
@@ -1000,13 +870,14 @@ def hair(mesh,on_shift):
                               for step in (-1,1)])
         mesh.grid(rows,False,mat='Hair',flip=True)
         for strip in edges:mesh.grid(strip,False,mat='Hair',flip=True)
+    fringe(mesh,swept)
     loose_hair(mesh,on_shift)
     # Ash-brown base with beige highlights, cooler roots and fine sunlit ends.
     for i in range(first,len(mesh.verts)):
         p=mesh.verts[i]
         c=mesh.vertex_colors[i]
         depth=clamp(.84*c[0]/.22+.08,.53,1.26)
-        base=tint('806852','af9176',smooth(1640,1430,p.z))
+        base=tint('735b50','b1967b',smooth(1640,1430,p.z))
         mesh.vertex_colors[i]=shade(base,depth)
 
 

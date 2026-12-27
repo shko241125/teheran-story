@@ -48,13 +48,13 @@ function direct(prefix:string,body:string){
 }
 
 const cartilage=`
- float pinna=smoothstep(65.,76.,abs(restMM.x))*(1.-smoothstep(21.,39.,abs(restMM.z)))
+ float pinna=smoothstep(59.,70.,abs(restMM.x))*(1.-smoothstep(21.,39.,abs(restMM.z)))
               *smoothstep(1530.,1540.,restMM.y)*(1.-smoothstep(1597.,1608.,restMM.y));
  float thin=pinna*(.34+.66*smoothstep(5.,26.,abs(restMM.y-1569.)));
  float exposed=pinna;
 `
 const faceDepth=`
- float nostrilWing=(1.-smoothstep(1.,8.,abs(abs(x)-12.)))*(1.-smoothstep(2.,10.,abs(y-26.)));
+ float nostrilWing=(1.-smoothstep(1.,8.,abs(abs(x)-10.5)))*(1.-smoothstep(2.,10.,abs(y-26.)));
  float thin=(.54*nostrilWing+.33*lipBand+.09*malar)*onFace;
  float exposed=.64+.36*onFace;
 `
