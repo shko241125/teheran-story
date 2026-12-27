@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.19.0　핸들을 돌리는 순간
+
+[조향 영상과 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#turn) · [운전석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-drive) · [표정](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [도보](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-walk)
+
+운전대를 돌릴 때 양손에 힘이 실리는 시점을 나눴습니다. 눈 밑의 피부색과 움직임을 볼에 맞추고 귀 옆 잔머리도 고개를 따라 움직이게 했습니다. 유리창 뒤에는 회의실과 서점, 작은 전시실을 더했습니다. [제작 과정과 측정 범위](docs/TURN.md)를 확인할 수 있습니다.
+
 ## 1.18.0　유리 너머의 오후
 
 [창문 두 각도 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#daylight) · [도보](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-walk) · [운전석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-drive) · [운전자의 옆얼굴](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-driver) · [눈과 표정](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face)

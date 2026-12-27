@@ -16,7 +16,7 @@ test('The supplied hair follows the head with pinned roots and independent ends'
  const rest=locks.geometry.getAttribute('position')
  const hair=new HairMotion(locks,head,scene,false,true)
  const flex=locks.geometry.getAttribute('position')
- assert.equal(hair.count,48)
+ assert.equal(hair.count,70)
  const mixer=new T.AnimationMixer(scene)
  const attention=new Attention(scene)
  for(const name of ['Walk','Run','Idle']){
@@ -98,4 +98,55 @@ test('Both bare hands wrap the tilted steering rim without piercing its core',as
  assert(minimum>-.001,'steering penetration '+minimum)
  for(const side of ['L','R'])for(const bone of ['Hand','Digits','Tips','Thumb'])
   assert((contacts.get(bone+side)||0)>15,bone+side+' has no grip')
+})
+
+test('Short swept wisps trail their pinned roots and cabin travel cannot excite the tips',async()=>{
+ const {scene}=await readRig('isol-han')
+ let locks:T.SkinnedMesh|undefined
+ scene.traverse(o=>{
+  if(o instanceof T.SkinnedMesh&&o.geometry.boundingBox!.min.y>1.2&&o.geometry.boundingBox!.max.y>1.64)locks=o
+ })
+ assert(locks)
+ const rest=locks.geometry.attributes.position
+ const head=scene.getObjectByName('Head')!
+ const motion=new HairMotion(locks,head,scene,false,true)
+ const moving=locks.geometry.attributes.position
+ assert.equal(locks.geometry.attributes.uv.count,rest.count)
+ // The shortest swept wisps contain 20 pairs of vertices each. Group
+ // by actual connectivity so meshopt can freely reorder the vertices.
+ const index=locks.geometry.index!
+ const parent=Array.from({length:rest.count},(_,i)=>i)
+ const root=(i:number):number=>parent[i]===i?i:parent[i]=root(parent[i])
+ for(let i=0;i<index.count;i+=3){
+  const j=root(index.getX(i))
+  for(const k of [1,2])parent[root(index.getX(i+k))]=j
+ }
+ const groups=new Map<number,number[]>()
+ for(let i=0;i<rest.count;i++){
+  const r=root(i)
+  if(!groups.has(r))groups.set(r,[])
+  groups.get(r)!.push(i)
+ }
+ const wisps=[...groups.values()].filter(ids=>ids.length===40)
+ assert.equal(wisps.length,14)
+ motion.update(1/60,true,false)
+ for(let i=0;i<24;i++){
+  scene.position.z+=.19
+  motion.update(1/60,true,false)
+ }
+ for(let i=0;i<rest.count;i++)assert(Math.abs(moving.getZ(i)-rest.getZ(i))<.00001)
+ const gap=(i:number)=>Math.hypot(moving.getX(i)-rest.getX(i),moving.getY(i)-rest.getY(i),moving.getZ(i)-rest.getZ(i))
+ const peaks=wisps.map(()=>0)
+ wisps.forEach(ids=>ids.sort((a,b)=>rest.getY(b)-rest.getY(a)))
+ for(let j=0;j<50;j++){
+  head.rotation.y=.3*Math.sin(j*.18)
+  motion.update(1/60,true,false)
+  wisps.forEach((ids,k)=>{
+   assert.equal(gap(ids[0]),0)
+   peaks[k]=Math.max(peaks[k],gap(ids[ids.length-1]))
+  })
+ }
+ assert(peaks.every(n=>n>.00001&&n<.002))
+ motion.update(1/60,true,true)
+ assert.deepEqual(moving.array,rest.array)
 })

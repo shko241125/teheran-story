@@ -239,9 +239,9 @@ export class Cast {
   if(g.move&&!onFoot)this.boarding.apply(g,hero)
   this.belt.buckle(hero.root,k,!g.walking&&!g.move)
   if(!g.walking&&!g.move){
-   this.grip.pose(hero)
+   this.grip.pose(hero,dt,g.state.settings.reduced)
    if(!g.state.settings.reduced)p.drivingLids?.apply(g.time,2.13)
-  }
+  }else this.grip.release()
   if(p.root.visible)p.hair?.update(dt,!g.walking&&!g.move||g.ride.riding,g.state.settings.reduced)
  }
  private passenger(dt:number){

@@ -145,6 +145,7 @@ export class Studio {
   this.attention.clear()
   this.gesture.restore()
   this.grip.restore()
+  this.grip.release()
   this.actor.drivingLids?.restore()
   this.seated=false;this.steering=0;this.belt.visible=false
   const next=index===3&&offDuty?(this.day??=new ActorView('isol-day')):this.uniform
@@ -316,7 +317,7 @@ export class Studio {
     if(!this.game.state.settings.reduced)this.actor.drivingLids?.apply(this.clock,2.13)
     const smooth=this.game.state.settings.reduced?1:ease(8.8,dt)
     this.turn(car,lerp(car.angle/.916,this.steering,smooth))
-    this.grip.pose(car)
+    this.grip.pose(car,dt,this.game.state.settings.reduced)
     const pose={smile:.082,speech:0,brow:.06,squint:.08}
     this.attention.drive(dt,pose,car.angle,this.clock,this.game.state.settings.reduced)
     rig(this.actor).update(dt,pose,this.clock)

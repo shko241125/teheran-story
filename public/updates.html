@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>유리 너머의 오후 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="창문 뒤 사무실을 두 각도에서 비교하고 테헤란로를 걸으며 바뀐 빛과 한이솔의 눈빛, 손끝을 살펴보세요.">
-<meta property="og:image" content="/log/day-after-tower.webp">
+<title>핸들을 돌리는 순간 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="핸들을 감싸는 손가락, 고개를 따라 움직이는 잔머리와 눈 밑 피부를 비교하고 테헤란로 갤러리와 서점 앞을 걸어 보세요.">
+<meta property="og:image" content="/log/turn-grip.webp">
 <link rel="icon" href="/relay.svg">
 <style>
 @font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
@@ -109,20 +109,112 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 #record:has([value=before]:checked) .wipe span:last-of-type,
 #record:has([value=after]:checked) .wipe span:first-of-type,
 #record:has([value=split]:not(:checked)) .wipe :is(input,i){display:none}
+#turn video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
+#turn .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
+#turn .film p{margin:10px 0 19px}
+#turn .film h2{margin-top:0}
+#turn summary{cursor:pointer;color:var(--sky);font-weight:680}
+#turn .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
+#turn .hero-room{margin:2rem 0}
+#turn .wipe span{font-size:1.16rem}
+#turn details{margin:26px 0 38px}
+@media(max-width:740px){#turn .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#daylight">제작 기록 ↓</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#turn">제작 기록</a></nav>
 <main>
 <header class="curves story14">
-<img src="/log/day-after-tower.webp" alt="나무 사이로 보이는 테헤란로의 상가와 사무실" fetchpriority="high" width="960" height="540">
-<small>테헤란로　 /　1.18.0</small>
-<h1>유리 너머의 오후</h1>
-<p>가로수 너머로 사무실 불이 켜집니다.<br>한 걸음 옮길 때마다 창틀 뒤 풍경이 달라집니다.</p>
-<div class="cta"><a href="/?episode=han-walk">삼성역에서 걷기 ▶</a><a href="/?episode=han-drive">운전석에서 출발</a><a href="#daylight">전후 비교</a></div>
+<img src="/log/turn-grip.webp" alt="조수석 쪽에서 본 한이솔의 손과 선율 GT 운전대" fetchpriority="high" width="1152" height="648">
+<small>테헤란로　 /　1.19.0</small>
+<h1>핸들을 돌리는 순간</h1>
+<p>운전대를 따라 한쪽 손이 올라가면<br>다른 손의 엄지와 손끝이 자리를 바꿉니다.</p>
+<div class="cta"><a href="/?episode=han-drive">운전석에서 출발</a><a href="/?episode=han-walk">삼성역에서 걷기</a><a href="#turn">동작과 전후 비교</a></div>
 </header>
+<section id="turn">
+<small>차고에서　 /　한이솔</small>
+<div class="film">
+<figure>
+<video controls preload="none" playsinline muted loop width="768" height="432" poster="/log/turn-turn.webp" aria-label="게임 차고에서 좌우로 운전대를 돌리는 손과 고개를 돌리는 한이솔의 연속 화면">
+<source src="/log/turn-motion.mp4" type="video/mp4">
+<a href="/log/turn-motion.mp4">동작 영상 열기</a>
+</video>
+<figcaption>게임 차고에서 촬영한 4.8초 무음 영상입니다.</figcaption>
+</figure>
+<div><h2>시선이 먼저 움직입니다</h2>
+<p>핸들이 돌아갈 때 엄지와 나머지 손가락을 번갈아 보세요. 두 번째 장면에서는 이솔이 고개를 돌린 뒤 귀 옆의 짧은 머리와 묶은 머리가 차례로 멈춥니다.</p>
+<div class="cta"><a href="/?episode=han-driver">조수석에서 보기</a><a href="/?episode=han-face">표정 살펴보기</a></div></div>
+</div>
+<h2>눈 밑에 닿는 빛</h2>
+<p>경계선을 밀어 눈꺼풀이 볼과 만나는 부분을 비교해 보세요. 아래 눈꺼풀의 가장자리는 이제 뺨과 같은 위치에서 피부색을 가져옵니다.</p>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/turn-study-open.webp" alt="눈을 뜬 한이솔의 얼굴" width="1152" height="648" loading="lazy">
+<img src="/log/day-study-open.webp" alt="이전 버전의 눈을 뜬 한이솔의 얼굴" width="1152" height="648" loading="lazy">
+<span>1.18</span><span>1.19</span><i></i><input type="range" min="0" max="100" value="43" aria-label="눈을 뜬 한이솔의 얼굴 전후 비교">
+</div>
+<figcaption>빛이 닿는 눈 밑과 광대의 경계</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/turn-study-close.webp" alt="눈을 감은 한이솔의 얼굴" width="1152" height="648" loading="lazy">
+<img src="/log/day-study-close.webp" alt="이전 버전의 눈을 감은 한이솔의 얼굴" width="1152" height="648" loading="lazy">
+<span>1.18</span><span>1.19</span><i></i><input type="range" min="0" max="100" value="43" aria-label="눈을 감은 한이솔의 얼굴 전후 비교">
+</div>
+<figcaption>눈을 감을 때 속눈썹이 닿는 자리</figcaption>
+</figure>
+</div>
+<div class="flowpair">
+<figure><a href="/log/turn-hair.webp"><img src="/log/turn-hair.webp" alt="귀 옆과 뒷머리를 옆에서 본 모습" width="1152" height="648" loading="lazy"></a><figcaption>관자놀이의 잔머리와 묶은 머리 끝을 확대해 보세요.</figcaption></figure>
+<figure><a href="/log/turn-fingers.webp"><img src="/log/turn-fingers.webp" alt="운전대 아래에서 본 손가락" width="1152" height="648" loading="lazy"></a><figcaption>가죽 테두리에 손끝이 닿는 곳입니다.</figcaption></figure>
+</div>
+<h2>삼성역을 나서며</h2>
+<div class="flowpair">
+<figure><a href="/?episode=han-walk"><img src="/log/turn-foot.webp" alt="운전석 쪽 보도에 선 한이솔" width="1152" height="648" loading="lazy"></a><figcaption><a href="/?episode=han-walk">도보로 시작</a>　GT 옆에서 탑승을 누르세요.</figcaption></figure>
+<figure><a href="/?episode=han-drive"><img src="/log/turn-cockpit.webp" alt="주행 중 정면을 바라보는 운전석" width="1152" height="648" loading="lazy"></a><figcaption><a href="/?episode=han-drive">운전석에서 시작</a>　좌우로 조향하며 손의 움직임을 보세요.</figcaption></figure>
+</div>
+<figure class="hero-room">
+<div class="wipe">
+<img src="/log/turn-corner.webp" alt="오른쪽으로 운전대를 돌리는 이솔의 양손" width="1152" height="648" loading="lazy">
+<img src="/log/turn-cockpit.webp" alt="직진 상태의 양손" width="1152" height="648" loading="lazy">
+<span>직진</span><span>우회전</span><i></i><input type="range" min="0" max="100" value="43" aria-label="실제 도로에서 직진과 우회전 중의 조향 자세 비교">
+</div>
+<figcaption>삼성역 앞에서 직진하다가 오른쪽으로 운전대를 약 39° 돌린 순간입니다.</figcaption>
+</figure>
+<details><summary>휴대전화 세로 화면 보기</summary><div class="mobile">
+<figure><a href="/log/turn-mobile-foot.webp"><img src="/log/turn-mobile-foot.webp" alt="도보 화면의 원형 조이스틱" width="390" height="844" loading="lazy"></a><figcaption>왼쪽 원을 밀어 걸으세요.</figcaption></figure>
+<figure><a href="/log/turn-mobile-cockpit.webp"><img src="/log/turn-mobile-cockpit.webp" alt="주행 중 운전대와 터치 버튼" width="390" height="844" loading="lazy"></a><figcaption>카메라 버튼으로 시점을 바꿀 수 있습니다.</figcaption></figure>
+</div></details>
+<h2>서점 옆에 작은 전시실이 열렸습니다</h2>
+<p>한쪽 유리창 뒤에는 책등이 늘어섰고 바로 옆 진열대엔 도자기가 놓였습니다. 고개를 들면 층마다 회의실, 휴게실, 사무실이 번갈아 나타납니다.</p>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/turn-new-counter.webp" alt="상가 진열대" width="960" height="540" loading="lazy">
+<img src="/log/turn-prior-counter.webp" alt="이전 버전의 상가 진열대" width="960" height="540" loading="lazy">
+<span>1.18</span><span>1.19</span><i></i><input type="range" min="0" max="100" value="43" aria-label="상가 진열대 전후 비교">
+</div>
+<figcaption>같은 거리에서 본 상가의 변화</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/turn-new-office.webp" alt="상층부 창문" width="960" height="540" loading="lazy">
+<img src="/log/day-after-office.webp" alt="이전 버전의 상층부 창문" width="960" height="540" loading="lazy">
+<span>1.18</span><span>1.19</span><i></i><input type="range" min="0" max="100" value="43" aria-label="상층부 창문 전후 비교">
+</div>
+<figcaption>층마다 달라진 조명과 마감재</figcaption>
+</figure>
+</div>
+<div class="flowpair">
+<figure><a href="/log/turn-new-entrance.webp"><img src="/log/turn-new-entrance.webp" alt="서점과 전시실의 유리창" width="960" height="540" loading="lazy"></a><figcaption>거리에서 본 두 점포</figcaption></figure>
+<figure><a href="/log/turn-new-upper.webp"><img src="/log/turn-new-upper.webp" alt="천장 조명이 다른 회의실과 휴게실" width="960" height="540" loading="lazy"></a><figcaption>층별로 다른 조명과 가구</figcaption></figure>
+</div>
+<p>창문 너머 공간은 거리에서 보이는 깊이와 반사를 표현합니다. 점포와 사무실 내부에는 들어갈 수 없습니다.</p>
+<div class="cta"><a href="/?episode=han-walk">테헤란로 걷기</a><a href="/credits.html#turn">제작과 출처</a><a href="#daylight">1.18 기록</a></div>
+</section>
 <section id="daylight">
-<small>같은 장소　 /　두 가지 시점</small>
+<small>1.18.0　 /　유리 너머의 오후</small>
 <h2>창틀 뒤에 무엇이 보이나요?</h2>
 <p>경계선을 좌우로 밀어 보세요. 정면에서 창틀에 가려지던 책상 모서리와 선반이 오른쪽으로 몇 걸음 옮기면 드러납니다. 복구한 구역에선 실내 조명도 켜집니다.</p>
 <div class="flowpair">

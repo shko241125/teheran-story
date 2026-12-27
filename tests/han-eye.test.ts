@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {readFile} from 'node:fs/promises'
+import sharp from 'sharp'
 import * as T from 'three'
 import {readRig} from '../tools/read-rig'
 
@@ -54,4 +56,48 @@ test('Han has two closed eye shells and the animated lids cover both pupils',asy
    assert.equal(nearest.object===eyes,time<1,'pupil visible only with lids open')
   }
  }
+})
+
+test('Lower lids match the embedded cheek atlas through packing and sRGB conversion',async()=>{
+ const {scene}=await readRig('isol-han')
+ let face:T.BufferGeometry|undefined,detail:T.BufferGeometry|undefined
+ scene.traverse(o=>{
+  if(!(o instanceof T.SkinnedMesh)||o.geometry.boundingBox!.max.x<.18)return
+  if(o.geometry.attributes.uv)face=o.geometry
+  else detail=o.geometry
+ })
+ assert(face&&detail)
+ const bytes=await readFile('public/models/isol-han.glb')
+ const length=bytes.readUInt32LE(12)
+ const header=JSON.parse(bytes.toString('utf8',20,20+length))
+ const view=header.bufferViews[header.images[0].bufferView]
+ const start=28+length+(view.byteOffset??0)
+ const {data,info}=await sharp(bytes.subarray(start,start+view.byteLength)).removeAlpha().raw().toBuffer({resolveWithObject:true})
+ const plate=new T.Mesh(face,new T.MeshBasicMaterial({side:T.DoubleSide}))
+ const beam=new T.Raycaster()
+ const pos=detail.attributes.position,col=detail.attributes.color
+ const applied=new T.Color()
+ let error=0,count=0
+ for(const side of [-1,1])for(const offset of [-10,-7,-4,0,4,7,10]){
+  // First fully feathered row behind the moving margin, in bind space.
+  const x=28.9+offset*17.9/18,t=(x-28.9)/14.2
+  const y=1589.9-1.54+1.33*t-2.84*(1-t*t)**.76-4.15
+  let k=-1
+  for(let i=0;i<pos.count;i++){
+   if(Math.abs(1000*pos.getX(i)-x*side)<.01&&Math.abs(1000*pos.getY(i)-y)<.01){k=i;break}
+  }
+  assert(k>=0)
+  beam.set(new T.Vector3(pos.getX(k),pos.getY(k),-.2),new T.Vector3(0,0,1))
+  const uv=beam.intersectObject(plate,false)[0]?.uv
+  assert(uv)
+  const u=Math.floor(uv.x*info.width),v=Math.floor(uv.y*info.height)
+  applied.fromBufferAttribute(col,k).convertLinearToSRGB()
+  for(const [channel,actual] of applied.toArray().entries()){
+   let sum=0
+   for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)sum+=data[((v+j)*info.width+u+i)*3+channel]
+   error+=Math.abs(sum/25-255*actual)
+   count++
+  }
+ }
+ assert(error/count<5,'mean sRGB error at cheek junction '+error/count)
 })

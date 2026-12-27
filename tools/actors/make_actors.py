@@ -66,7 +66,8 @@ def export(name,out,credit='Teheran-ro Blackout • original Seoul cast'):
         export_yup=True,export_animations=True,export_frame_range=False,export_frame_step=1,
         export_force_sampling=True,export_animation_mode='ACTIONS',export_optimize_animation_size=True,
         export_anim_single_armature=True,export_skins=True,export_all_influences=False,
-        export_def_bones=False,export_morph=False,export_lights=False,export_extras=False)
+        export_def_bones=False,export_morph=name=='isol-han',export_morph_normal=True,
+        export_morph_animation=False,export_try_sparse_sk=False,export_try_omit_sparse_sk=False,export_lights=False,export_extras=False)
     from actor_glb import optimize
     optimize(out/(name+'.glb'))
     b=(out/(name+'.glb')).read_bytes()

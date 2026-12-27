@@ -4,7 +4,7 @@ import {clamp,smooth} from '../math'
 // A connected component is one continuous strip of hair in the exported
 // model. Build the guide list once, before animation. This survives meshopt
 // reordering and does not depend on a particular set of vertex indices.
-function locks(g:T.BufferGeometry){
+function locks(g:T.BufferGeometry,gathered:boolean){
  const p=g.attributes.position,index=g.index!
  const parent=Int32Array.from({length:p.count},(_,i)=>i)
  const root=(i:number)=>{
@@ -35,7 +35,10 @@ function locks(g:T.BufferGeometry){
   // Front ribbons span the forehead and sit ahead of the temples.
   // Their combed section must stay pinned right up to the hairline.
   const front=top>1.63&&bottom<1.626&&ids.every(i=>p.getZ(i)<-.01)
-  if(length<.051||(!front&&bottom>1.594)||top<1.57||ids.length>600)continue
+  // The short swept tufts end above the ear. Their last 10–12 mm can
+  // move, but the part that covers the skin-to-hair seam must stay flat.
+  const wisp=gathered&&length<.051&&length>.024&&top>1.62&&ids.length===40
+  if(!wisp&&(length<.051||(!front&&bottom>1.594)||top<1.57||ids.length>600))continue
   const anchor=new T.Vector3()
   let count=0
   for(const i of ids)if(top-p.getY(i)<length*.04){
@@ -47,12 +50,18 @@ function locks(g:T.BufferGeometry){
   anchor.set(anchor.x,top-1.508,front?-.073:side?-.035:.105)
   const seed=Math.sin(anchor.x*318+bottom*102+length*700)
   const spring=new Bend(front?39+4*seed:side?29+4*seed:14+2.2*seed,side?.67:.54+.06*seed)
-  const fixed=front?Math.min(.68*length,Math.max(.025,top-1.638)):Math.min(.038,.22*length)
+  const tip=gathered?new Bend((wisp?53:side?34:18)+3.8*seed,.64):undefined
+  const fixed=wisp?.66*length:front?Math.min(.68*length,Math.max(.025,top-1.638)):Math.min(.038,.22*length)
   const span=length-fixed
   const fraction=ids.map(i=>Math.max(0,(top-p.getY(i)-fixed)/span))
   const weights=fraction.map(t=>smooth(0,1,t))
   const slopes=fraction.map(t=>-6*t*(1-t)/span)
-  guides.push({ids,weights,slopes,anchor,spring,side,front,length})
+  const ends=fraction.map(t=>smooth(.42,1,t))
+  const gradients=fraction.map(t=>{
+   const k=clamp((t-.42)/.58,0,1)
+   return -6*k*(1-k)/(.58*span)
+  })
+  guides.push({ids,weights,slopes,anchor,spring,side,front,length,wisp,tip,ends,gradients})
  }
  return guides
 }
@@ -63,6 +72,10 @@ interface Lock{
  slopes:number[]
  anchor:T.Vector3
  spring:Bend
+ tip?:Bend
+ ends:number[]
+ gradients:number[]
+ wisp:boolean
  side:boolean
  front:boolean
  length:number
@@ -115,13 +128,14 @@ export class HairMotion{
  private original:T.BufferAttribute
  private sample=new T.Vector3()
  private local=new T.Vector3()
+ private end=new T.Vector3()
  private space=new T.Matrix4()
  private orientation=new T.Quaternion()
  private sitting?:boolean
  private frozen=false
  constructor(mesh:T.Mesh,private head:T.Object3D,private actor:T.Object3D,private pack:boolean,private gathered=false){
   const g=mesh.geometry
-  this.guides=locks(g)
+  this.guides=locks(g,gathered)
   this.rest=g.attributes.position as T.BufferAttribute
   this.flex=this.rest.clone().setUsage(T.DynamicDrawUsage)
   // Each instance owns its deformed buffers. The shadow and colour
@@ -147,30 +161,46 @@ export class HairMotion{
    this.orientation.setFromRotationMatrix(this.actor.matrixWorld).invert()
   }
   const rest=this.rest
-  for(const {ids,weights,slopes,anchor,spring,side,front,length} of this.guides){
+  for(const {ids,weights,slopes,anchor,spring,side,front,length,wisp,tip,ends,gradients} of this.guides){
    this.sample.copy(anchor).applyMatrix4(this.space)
    if(changed||this.frozen||quiet)spring.pin(this.sample)
    else spring.step(this.sample,dt)
+   // A second, delayed segment hangs from the deflected middle of the
+   // guide. Work in its parent frame so steady driving cannot excite it.
+   const tail=this.end.setScalar(0)
+   if(tip){
+    this.sample.addScaledVector(spring.bend,side?.23:.41)
+    if(changed||this.frozen||quiet)tip.pin(this.sample)
+    else tip.step(this.sample,dt)
+    tail.copy(tip.bend).applyQuaternion(this.orientation)
+   }
    const d=this.local.copy(spring.bend).applyQuaternion(this.orientation)
    // A lateral swing raises the ends along a shallow arc. Limit travel
    // into the nape, behind the ears and into the back of the seat.
-   const amount=(front?.22:side?.39:seated?.36:1)*(this.gathered?.35:1)
-   const limit=front?.0025:side?.005:.068
+   const amount=(wisp?.072:front?.22:side?.39:seated?.36:1)*(this.gathered?.35:1)
+   const limit=wisp?.00058:front?.0025:side?.005:.068
    const x=clamp(d.x*amount,-limit,limit)
-   const z=front?clamp(d.z*.16,-.002,.001):side?clamp(d.z*.34,-.004,.004):clamp((d.z+Math.abs(d.y)*.58)*amount,-.007,seated?.012:.061)
+   const z=wisp?clamp(d.z*.06,-.00065,.00065):front?clamp(d.z*.16,-.002,.001):side?clamp(d.z*.34,-.004,.004):clamp((d.z+Math.abs(d.y)*.58)*amount,-.007,seated?.012:.061)
    const lift=(x*x+z*z)/(2*length)+clamp(d.y*amount*.17,-.002,.006)
+   const reach=wisp?.00087:side?.0043:seated?.018:.048
+   const gain=wisp?.037:side?.11:seated?.099:.24
+   const tx=clamp(x+tail.x*gain,-reach,reach)-x
+   const tz=clamp(z+tail.z*gain,-Math.min(reach,.007),seated?Math.min(reach,.012):reach)-z
+   const ty=((tx+2*x)*tx+(tz+2*z)*tz)/(2*length)
+
    for(let j=0;j<ids.length;j++){
     const i=ids[j],weight=weights[j],y=rest.getY(i),depth=rest.getZ(i)
     // The uniform has a pack that is hidden in the car and on the bus.
     // Refit the drape to the shirt before applying the same dynamics.
     const fit=seated&&this.pack&&!side&&depth>.118?clamp((1.508-y)/.194,0,1):0
     const tuck=.86*smooth(0,1,fit)
-    this.flex.setXYZ(i,rest.getX(i)+x*weight,y+lift*weight,depth-tuck*(depth-.118)+z*weight)
+    const e=tip?ends[j]:0
+    this.flex.setXYZ(i,rest.getX(i)+x*weight+tx*e,y+lift*weight+ty*e,depth-tuck*(depth-.118)+z*weight+tz*e)
     // Inverse transpose of the bend and seat compression. This keeps
     // streaks of reflected light attached to the changing lock profile.
     const nx=this.original.getX(i),nz=this.original.getZ(i)/(1-tuck)
-    const slope=slopes[j],dz=z*slope+.86*6*fit*(1-fit)*(depth-.118)/.194
-    const ny=(this.original.getY(i)-x*slope*nx-dz*nz)/(1+lift*slope)
+    const slope=slopes[j],end=tip?gradients[j]:0,dz=z*slope+tz*end+.86*6*fit*(1-fit)*(depth-.118)/.194
+    const ny=(this.original.getY(i)-(x*slope+tx*end)*nx-dz*nz)/(1+lift*slope+ty*end)
     const scale=1/Math.sqrt(nx*nx+ny*ny+nz*nz||1)
     this.normals.setXYZ(i,nx*scale,ny*scale,nz*scale)
    }

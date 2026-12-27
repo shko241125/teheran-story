@@ -90,13 +90,60 @@ class Arm {
  }
 }
 
+// Both fingers and thumb work against the tilted rim. Curl loads the
+// pulling hand. Roll shifts the thumb pad before the other fingers ease.
+// Keep the response in time, independently from the Drive animation loop.
+class Pressure {
+ private previous=0
+ private rate=0
+ private load=0
+ private active=false
+ constructor(private values:number[],private slots:number[]){}
+ clear(){
+  for(const i of this.slots)this.values[i]=0
+ }
+ release(){
+  this.clear()
+  this.previous=this.rate=this.load=0
+  this.active=false
+ }
+ step(angle:number,dt:number,quiet:boolean){
+  const snap=!this.active||dt>.12||quiet
+  const speed=snap||dt<=0?0:clamp((angle-this.previous)/dt,-3.5,3.5)
+  this.previous=angle
+  this.active=true
+  this.rate=snap?0:this.rate+(speed-this.rate)*(1-Math.exp(-24*dt))
+  const target=clamp(angle/.93+.13*this.rate,-1,1)
+  this.load=snap?target:this.load+(target-this.load)*(1-Math.exp(-14*dt))
+  for(let j=0;j<2;j++){
+   const side=j===0?-1:1
+   const pull=side*this.load
+   const curl=.94*Math.max(0,pull)+.09*Math.max(0,-pull)
+   const slide=.72*Math.max(0,-pull)+.052*Math.abs(this.rate)
+   this.values[this.slots[2*j]]=curl
+   this.values[this.slots[2*j+1]]=Math.min(1-curl,slide)
+  }
+ }
+}
+
 export class DriverGrip {
  private adjusted=false
  private arms:Arm[]
- constructor(p:ActorView){this.arms=[new Arm(p,'L'),new Arm(p,'R')]}
+ private pressure?:Pressure
+ constructor(p:ActorView){
+  this.arms=[new Arm(p,'L'),new Arm(p,'R')]
+  p.skin.traverse(m=>{
+   if(!(m instanceof T.SkinnedMesh)||!m.morphTargetInfluences||!m.morphTargetDictionary)return
+   if(!m.geometry.morphAttributes.normal?.length)return
+   const indices=['CurlL','RollL','CurlR','RollR'].map(name=>m.morphTargetDictionary![name])
+   if(indices.every(Number.isInteger))this.pressure=new Pressure(m.morphTargetInfluences,indices)
+  })
+ }
+ release(){this.pressure?.release()}
  // Restore before mixer.update even if the clip did not key the channel
  // this frame. That also keeps a dismount from inheriting the last pose.
  restore(){
+  this.pressure?.clear()
   if(!this.adjusted)return
   for(const arm of this.arms)arm.reset()
   this.adjusted=false
@@ -114,7 +161,8 @@ export class DriverGrip {
   this.arms[0].reach(wristAim,palmAim,hint,amount)
   this.adjusted=true
  }
- pose(car:CarView){
+ pose(car:CarView,dt=1/60,quiet=false){
+  this.pressure?.step(car.angle,dt,quiet)
   if(Math.abs(car.angle)<.00001)return
   car.root.updateWorldMatrix(true,true)
   const wheel=car.steering

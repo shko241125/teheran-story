@@ -97,7 +97,16 @@ def optimize(path):
         for p in mesh['primitives']:
             a=p['attributes']
             mat=g['materials'][p['material']]['pbrMetallicRoughness']
-            if 'baseColorTexture' not in mat:a.pop('TEXCOORD_0',None)
+            locks=g['materials'][p['material']].get('name')=='Han_Locks'
+            if not locks and 'baseColorTexture' not in mat:a.pop('TEXCOORD_0',None)
+            for morph in p.get('targets',[]):
+                # Blender evaluates split normals on every primitive. Only
+                # fingers deform, keep inert target positions for glTF parity.
+                if mesh.get('name')=='Han_Isol' and g['materials'][p['material']]['name']!='Han_Detail':
+                    base=accs[morph['POSITION']]
+                    assert not any(base['min']+base['max'])
+                    morph.pop('NORMAL',None)
+                for key in morph:use(morph,key)
             for key in a:use(a,key)
             use(p,'indices')
             packed(a['WEIGHTS_0'],'WEIGHTS_0',a['JOINTS_0'])

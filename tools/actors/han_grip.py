@@ -1,6 +1,7 @@
 """Isol's bare hands. Units are mm in the character's rest frame."""
-from math import sin
-from actor_geometry import V, smooth, shade, tint, gauss, wmix, series, curve
+from math import sin, radians
+from mathutils import Quaternion
+from actor_geometry import V, clamp, smooth, shade, tint, gauss, wmix, series, curve
 from actor_motion import side, rot, H
 from offshift import daypose
 
@@ -55,6 +56,7 @@ def performance(table,action,t):
 
 def hands(mesh,table):
     start=len(mesh.verts)
+    fingers=[]
     for s in (-1,1):
         e=side(s)
         hand,digits,tips,thumb,forearm=[name+e for name in ('Hand','Digits','Tips','Thumb','Forearm')]
@@ -93,6 +95,7 @@ def hands(mesh,table):
             return series(z,[(719,tips),(739,digits),(744,digits),(767,hand)])
 
         for i,(y,length,radius) in enumerate([(49,69,9.1),(30,73,9.5),(11,67,8.9),(-7,56,8.05)]):
+            first=len(mesh.verts)
             # Smooth fingertip pads with distinct proximal and distal creases.
             path=[(0,.86),(.08,1.04),(.19,1),(.34,.91),(.392,.91),(.415,.97),
                   (.445,.93),(.465,.95),(.56,.83),(.64,.8),(.68,.86),(.71,.81),
@@ -113,6 +116,8 @@ def hands(mesh,table):
             tip=pts[-1]
             mesh.ell((tip.x+7.72*s,tip.y,tip.z+8.8),(1.48,4.96,6.53),finger_w(tip.z+8.8),'eab8b0',
                      10,5,'Detail',rot=rot(0,s*15))
+            fingers.append((s,i,range(first,len(mesh.verts)),length))
+        first=len(mesh.verts)
         path=[(237,31,815,11),(232,36,809,14.3),(227,45,799,14.2),
               (224,52,790,11),(222,57,784,10.8),(221,59,779,10.1),
               (220,60,775,10.3),(219,61,770,9.4),(219,61,764,8.8),
@@ -124,8 +129,10 @@ def hands(mesh,table):
         mesh.ell((220.6*s,69.14,765),(5.86,1.78,7.04),thumb,
                  lambda p,a,k:tint('d7948d','f9dbce',.26+.41*smooth(763,759,p.z)),
                  14,7,'Detail',rot=rot(3,0,-s*15),expo=.84)
+        fingers.append((s,4,range(first,len(mesh.verts)),59))
     contact(mesh,start,table)
     mesh.track('bare hands and fitted cuffs')
+    return fingers
 
 
 def contact(mesh, start, table):
@@ -159,3 +166,59 @@ def contact(mesh, start, table):
             lift=(17.35-delta.length)
             if lift<1.65:lift=(lift+1.65)**2/(4*1.65)
             p+=m.inverted()@(to_wheel.inverted()@(delta.normalized()*lift))
+
+
+def pressure(actor, mesh, table, fingers):
+    """Bake finger-joint corrections in wheel space, then unskin to rest.
+
+    Two shapes per hand let the thumb take the lead as torque changes.
+    The palm stays fixed on the leather. All lengths below are in mm.
+    """
+    frame=performance(table,'Drive',0)
+    centre=V((0,515,H+340))
+    to_wheel=rot(-70)
+    actor.shape_key_add(name='Basis',from_mix=False)
+    for s in (-1,1):
+        suffix=side(s)[1:]
+        keys=[actor.shape_key_add(name=name+suffix,from_mix=False) for name in ('Curl','Roll')]
+        for sign,digit,ids,length in fingers:
+            if sign!=s:continue
+            thumb=digit==4
+            for i in ids:
+                p,w=mesh.verts[i],mesh.weights[i]
+                if isinstance(w,str):w={w:1}
+                transform=to_wheel.to_matrix()*0.
+                driven=V()
+                for joint,weight in w.items():
+                    q=frame.q[joint]
+                    driven+=(q@(p-table[joint][0])+frame.j[joint])*weight
+                    transform+=(to_wheel@q).to_matrix()*weight
+                local=to_wheel@(driven-centre)
+                u=clamp(((815 if thumb else 770)-p.z)/length)
+                radius=V((local.x,local.y,0)).normalized()
+                offset=local-radius*176
+                # Proximal, middle and distal folds, staggered by phalanx.
+                base=smooth(.05,.39,u)
+                mid=smooth(.36,.69,u)
+                end=smooth(.65,.94,u)
+                curl=(base*2.1+mid*5.6+end*3.2)*(1.12,.96,.83,.65,.60)[digit]
+                swivel=(base*.61+mid*.39)
+                for k,key in enumerate(keys):
+                    if thumb:
+                        bend=(-2.1 if not k else 5.6)*swivel
+                        slide=(-1.6 if not k else 3.45)*swivel
+                    else:
+                        bend=curl if not k else -.38*curl
+                        slide=(.5-digit*.31 if not k else 1.84-digit*.46)*swivel
+                    # Rotate around the local leather cross-section. Allow
+                    # a little tangential travel without peeling the pads off.
+                    axis=V((-radius.y,radius.x,0))
+                    roll=Quaternion(axis,radians(bend))
+                    dst=radius*176+(roll@offset)
+                    dst=rot(0,0,s*slide*.3255)@dst
+                    if k==0:
+                        radial=V((dst.x,dst.y,0)).normalized()
+                        gap=dst-radial*176
+                        press=min(max(0,gap.length-17.52),.96*mid)*smooth(32,19,gap.length)
+                        dst-=gap.normalized()*press
+                    key.data[i].co=(p+transform.inverted()@(dst-local))*.001

@@ -276,6 +276,26 @@ def loose_hair(mesh,bm):
             c=tint('432822','926c51',.42+.19*sin(phase)+.14*sin(phase+t*7))
             rows.append([mesh.pt(p+V((s*radius,0,0)),w,c,((s+1)*.5,t)) for s in (-1,1)])
         mesh.grid(rows,False,mat='Locks')
+    # Separate the silhouette from the opaque tail at the tie and lower
+    # curve. Sweep each flyaway out and back, varying its length and tint.
+    for s in (-1,1):
+        for j in range(4):
+            rows=[]
+            for k in range(25):
+                t=k/24
+                phase=j*2.41+s*.67
+                z=1557-t*(289+18*sin(phase))
+                x,r=curve(section,z)
+                x+=s*r*(.72+.051*j)+1.4*sin(phase+9*t)
+                v=tree.ray_cast((x,-300,z),(0,1,0))[0]
+                p,w=fitted(v,False)
+                bow=sin(t*3.02)**1.4
+                p.x+=s*bow*(3.2+1.92*j+2.8*sin(phase+8*t))
+                p.y-=.45+bow*(3.8+2.9*cos(t*10+phase))
+                c=tint('382224','956949',.4+.14*sin(phase+t*6))
+                r=(.24+.047*j)*(1-.83*t**4)
+                rows.append([mesh.pt(p+V((b*r,b*r*s*.68,0)),w,c,((b+1)*.5,t)) for b in (-1,1)])
+            mesh.grid(rows,False,mat='Locks')
     # Short, finer strands cross the temples and end in front of the ears.
     for s in (-1,1):
         for j in range(9):
@@ -324,8 +344,8 @@ def main():
     rig=build_rig('isol-han',facial_rig(table))
     mesh=Mesh('Han_Isol')
     bind(mesh,bm)
-    han_grip.hands(mesh,table)
-    eyes(mesh,bm)
+    fingers=han_grip.hands(mesh,table)
+    eyes(mesh,bm,image)
     loose_hair(mesh,bm)
     bm.free()
     mats={'Atlas':material('Han_Atlas',.77,color_tex=image),
@@ -333,6 +353,7 @@ def main():
     actor=mesh.realise(rig,mats)
     actor.data.validate(clean_customdata=False)
     actor.data.update()
+    han_grip.pressure(actor,mesh,table,fingers)
     animate(rig,table,TIMINGS,han_grip.performance)
     export('isol-han',out,credit='Han Isol / supplied TripoSG asset adapted for Teheran-ro Blackout')
     author_view()

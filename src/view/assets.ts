@@ -20,7 +20,18 @@ export const cache=new Map<string,GLTF>()
 const pending=new Map<string,Promise<GLTF>>()
 export async function model(id:string){
  if(!pending.has(id)){
-  const job=loader.loadAsync('/models/'+id+'.glb').catch(e=>{pending.delete(id);throw e})
+  const job=loader.loadAsync('/models/'+id+'.glb').then(gltf=>{
+   // glTF requires the same number of shape keys on all primitives.
+   // Drop zero copies before cloning, uploading or allocating hair buffers.
+   mats(gltf.scene,(mesh,mat)=>{
+    if(mat.name.startsWith('Han_')&&mat.name!=='Han_Detail'&&mesh.morphTargetDictionary?.CurlL!==undefined){
+     mesh.geometry.morphAttributes={}
+     mesh.morphTargetInfluences=undefined
+     mesh.morphTargetDictionary=undefined
+    }
+   })
+   return gltf
+  }).catch(e=>{pending.delete(id);throw e})
   pending.set(id,job)
  }
  const gltf=await pending.get(id)!
@@ -197,7 +208,7 @@ export class ActorView {
      const gathered=mat.name==='Han_Locks'
      this.hair=new HairMotion(m,this.skin.getObjectByName('Head')!,this.root,id==='isol'&&!gathered,gathered)
     }
-    if(['Han_Atlas','Han_Detail','Isol_Portrait','Isol_Skin','Isol_Cornea','Isol_Hair'].includes(mat.name)){
+    if(['Han_Atlas','Han_Detail','Han_Locks','Isol_Portrait','Isol_Skin','Isol_Cornea','Isol_Hair'].includes(mat.name)){
      // The driver, pedestrian and showroom may share the same cached GLB.
      // Keep window lighting local while sharing the underlying textures.
      const personal=mat.clone()

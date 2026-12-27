@@ -4,6 +4,8 @@ The expression solver provides a shared gaze target, not an eye origin.
 The vertex shader in han-eyes.ts uses these dimensions for the two pivots.
 """
 from math import pi,sin,cos,asin,sqrt
+import numpy as np
+from mathutils.interpolate import poly_3d_calc
 from mathutils.bvhtree import BVHTree
 from actor_geometry import V,clamp,smooth,tint,shade,wmix
 
@@ -68,16 +70,72 @@ def globe(mesh,s):
     mesh.grid(rings,mat='Eyes')
 
 
-def eyes(mesh,bm):
-    tree=BVHTree.FromBMesh(bm)
+def cheek_surface(mesh,image):
+    # Raycast onto the actual fitted cheek after the eye sockets are cut.
+    # Every UV island has its own triangle corners in the fitted mesh.
+    triangles=[]
+    normals={}
+    for tri,mat in zip(mesh.faces,mesh.face_mats):
+        if mat!='Atlas':continue
+        a,b,c=[mesh.verts[i] for i in tri]
+        if a.y<28 or abs(a.z-CZ)>29 or abs(a.x)>63:continue
+        triangles.append(tri)
+        n=(b-a).cross(c-a).normalized()
+        for i,p,q,r in zip(tri,(a,b,c),(b,c,a),(c,a,b)):
+            normals.setdefault(i,V())
+            normals[i]+=n*(q-p).angle(r-p,0.)
+    for i,n in normals.items():
+        n.normalize()
+        if i in mesh.normal_targets:
+            target,amount=mesh.normal_targets[i]
+            normals[i]=n.lerp(target,amount).normalized()
+    tree=BVHTree.FromPolygons(mesh.verts,triangles,all_triangles=True)
+    if image is not None:
+        w,h=image.size
+        pixels=np.empty((h,w,4),np.float32)
+        image.pixels.foreach_get(pixels.reshape(-1))
+    def sample(x,z):
+        hit,_,index,_=tree.ray_cast((x,200,z),(0,-1,0))
+        if hit is None:raise ValueError('No fitted cheek at eyelid point')
+        tri=triangles[index]
+        bary=poly_3d_calc([mesh.verts[i] for i in tri],hit)
+        normal=V()
+        u=v=0.
+        weights={}
+        for i,t in zip(tri,bary):
+            normal+=normals[i]*t
+            u+=mesh.uv[i][0]*t
+            v+=mesh.uv[i][1]*t
+            binding=mesh.weights[i]
+            if isinstance(binding,str):binding={binding:1.}
+            for key,mass in binding.items():
+                weights[key]=weights.get(key,0.)+mass*t
+        color='d9bdb3'
+        if image is not None:
+            # Filter the high-frequency atlas to match this ring's spacing.
+            # The packed JPEG is a byte image. Blender exposes these pixels
+            # in sRGB already, the same space Mesh.pt writes to Color.
+            # Applying the transfer curve twice creates a pale lid halo.
+            ix=max(2,min(w-3,round(w*u-.5)))
+            iy=max(2,min(h-3,round(h*v-.5)))
+            rgb=pixels[iy-2:iy+3,ix-2:ix+3,:3].mean((0,1))
+            color=tuple(rgb)
+        return hit.y,normal.normalized(),weights,color
+    return sample
+
+
+def eyes(mesh,bm,image=None):
+    # The original BMesh is kept in the authoring API. Resolve the seam
+    # against the final, posed atlas vertices instead of the source scan.
+    cheek=cheek_surface(mesh,image)
     for s in (-1,1):
         globe(mesh,s)
         for sign,profile in [(1,[
-            (-.40,.48,1,'392326'),(.01,.65,1,'2a1c20'),(.52,.63,.98,'482827'),
+            (-.40,.48,1,'392326'),(.01,.65,1,'2a1c20'),(.59,.63,.98,'57312c'),
             (.82,.58,.94,'a46d60'),(1.63,.47,.71,'d39f8d'),
             (2.6,.42,.37,'c69883'),(3.28,.20,.09,'bc8f7d'),(3.85,.08,.04,'c59c88'),(4.81,-.13,0,'cfa999'),(5.5,-.57,0,'d0ac9b')]),
-            (-1,[(.00,.38,.95,'a46b5e'),(.34,.54,.98,'bb8372'),(.78,.40,.86,'c08876'),
-                 (1.27,.36,.61,'d0a290'),(2.02,.18,.29,'d4ac9a'),(2.85,.01,.11,'d6b09f'),(3.72,-.22,.03,'c79a86'),(4.91,-.79,0,'c39a88')])]:
+            (-1,[(.00,.38,.95,'b77970'),(.34,.54,.98,'c99587'),(.78,.40,.86,'c89685'),
+                 (1.38,.43,.65,'d7ac9a'),(2.17,.31,.39,'dbb9aa'),(3.13,.18,.18,'d6b09f'),(4.15,-.13,.03,'c79a86'),(5.67,-.79,0,'c39a88')])]:
             rows=[[] for _ in profile]
             for i in range(37):
                 t=i/18-1
@@ -86,26 +144,25 @@ def eyes(mesh,bm):
                 fade=smooth(WIDTH+3.7,WIDTH-.25,abs(x-s*CX))
                 for row,(off,depth,travel,colour) in zip(rows,profile):
                     z=(high if sign>0 else low)+sign*off
-                    src=((x/.939)-2.4,200,(z-1590)/.91+1566)
-                    hit,normal,_,_=tree.ray_cast(src,(0,-1,0))
-                    original=(hit.y-24)*.936
-                    skin=original+depth-.76*(1-fade)
-                    rim=surface(x,z)+depth
-                    y=skin+(rim-skin)*fade*smooth(3.62,.55,off)
-                    y=max(y,rim+.16,skin-.51)
-                    edge=smooth(WIDTH-.83,WIDTH+1.38,abs(x-s*CX))
-                    pigment=tint(colour,'bc9180',edge)
-                    merge=max(edge,smooth(1.6,4.25,off))
-                    pigment=tint(pigment,'cfa791' if sign>0 else 'd1a28d',merge*.46)
-                    weight=arc*travel
-                    if sign>0:
-                        w=wmix('Head','Blink',weight)
-                    else:
-                        w=wmix('Head','FaceLids',weight)
-                    idx=mesh.pt((x,y,z),w,shade(pigment,.95+.05*arc))
-                    # Blend the geometric rim into the source face under
-                    # direct lighting, even where the skin UV breaks.
-                    if merge>0:mesh.normal_targets[idx]=(normal,.86*merge)
+                    base,normal,binding,color=cheek(x,z)
+                    edge=smooth(WIDTH-1.03,WIDTH+1.69,abs(x-s*CX))
+                    # The moving margin has its own hue and curvature. The
+                    # outer rows gradually join the underlying cheek surface.
+                    feather=smooth(.77,3.12,off) if sign<0 else smooth(1.47,4.06,off)
+                    merge=max(edge,feather)
+                    rim=surface(x,z)+.16
+                    skin=base-.38*(1-fade)
+                    # A 0.74 mm smooth maximum keeps the tangent continuous
+                    # where the sclera meets the lower orbital fold.
+                    fillet=.185*max(0.,1-abs(rim-skin)/.74)**2
+                    y=max(rim,skin)+depth+fillet-edge*.73*(1-fade)
+                    pigment=tint(shade(colour,.95+.05*arc),color,merge)
+                    target='Blink' if sign>0 else 'FaceLids'
+                    w=wmix('Head',target,arc*travel)
+                    w=wmix(w,binding,merge)
+                    idx=mesh.pt((x,y,z),w,pigment)
+                    blend=max(edge,smooth(.67,2.93,off) if sign<0 else feather)
+                    if blend>0:mesh.normal_targets[idx]=(normal,blend)
                     row.append(idx)
             mesh.grid(rows,False,mat='Detail',flip=sign<0)
             if sign>0:lashes(mesh,rows[1],s)
@@ -120,14 +177,14 @@ def lashes(mesh,rim,s):
         k=18+s*(u*24-10.6)
         a=int(k)
         origin=mesh.verts[rim[a]].lerp(mesh.verts[rim[a+1]],k-a)
-        arc=bounds(origin.x)[0]
-        length=(.60+.77*u+.21*cos(i*13.76+s))*smooth(-.24,.26,u)
+        # Use the same interpolated weights as the adjacent lid edge.
+        weight=wmix(mesh.weights[rim[a]],mesh.weights[rim[a+1]],k-a)
+        length=(.43+.55*u+.13*cos(i*13.76+s))*smooth(-.24,.26,u)
         rows=[]
         for t in (0,.55,1):
             drift=s*(.29+1.18*u+.36*sin(i*5.9))*t
             center=origin+length*V((drift,2.03*t,.63*t*t+.23*t))
-            weight=wmix('Head','Blink',arc)
-            color=tint('2b191b','684834',t*t)
-            span=.104-.08*t
+            color=tint('432325','9e7364',t*t)
+            span=.178-.128*t
             rows.append([mesh.pt(center+V((dx,0,0)),weight,color) for dx in (-span,span)])
         mesh.grid(rows,False,mat='Detail')

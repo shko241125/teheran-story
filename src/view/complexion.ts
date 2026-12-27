@@ -108,6 +108,63 @@ const fibres=direct(`
     (vec3(.023,.022,.023)*strand+vec3(.011,.006,.004)*satin);
 `)
 
+// Keep the longitudinal coordinate continuous through animated twists.
+// The fibre bands fade before they become narrower than one pixel.
+const combed=`
+ vec2 across=vec2(loomUV.x,1.-loomUV.y);
+ float phase=across.x*5.3+.11*sin(13.*across.y+across.x*4.);
+ float thread=sin(6.283185*phase);
+ float visibility=1.-smoothstep(.19,.64,fwidth(phase));
+ float part=sin(11.*across.x+sin(9.7*across.y));
+ float weight=1.-smoothstep(.26,1.3,fwidth(across.x));
+ diffuseColor.rgb*=.91+.18*part*weight+.25*thread*visibility;
+ roughnessFactor=clamp(.54-.062*part*weight-.078*thread*visibility,.39,.72);
+`
+
+// Three channel diffusion profile. Match the two skin materials at their
+// join, using millimetres in bind space rather than projected screen size.
+const tissue=`
+ float dermalX=abs(restMM.x);
+ float dermalY=restMM.y-1526.;
+ float outerEye=smoothstep(-11.,-1.,-restMM.z-44.)*
+   (1.-smoothstep(.63,1.,length(vec2(dermalX-29.,dermalY-63.)/vec2(23.,13.))));
+ float orbital=outerEye*smoothstep(.035,.19,diffuseColor.g);
+ float softCheek=(1.-smoothstep(.22,1.,length(vec2(dermalX-35.,dermalY-40.)/vec2(31.,23.))))*
+     smoothstep(22.,49.,-restMM.z);
+ float lobe=1.-smoothstep(1.,8.,length(vec2(dermalX-10.,dermalY-25.)));
+ float lowerLip=1.-smoothstep(.56,1.,length(vec2(dermalX,dermalY)/vec2(22.,8.)));
+ float softEar=smoothstep(58.,69.,dermalX)*(1.-smoothstep(17.,36.,abs(restMM.z)))*
+    smoothstep(1528.,1548.,restMM.y)*(1.-smoothstep(1597.,1612.,restMM.y));
+ float flesh=max(max(orbital,softCheek),softEar);
+ float membrane=max(max(softEar*.82,orbital*.52),max(lobe*.62,lowerLip*.41)*smoothstep(27.,47.,-restMM.z));
+ // Reduce white clipping in front light without making shadowed skin grey.
+ diffuseColor.rgb*=1.-flesh*vec3(.039,.073,.082);
+ roughnessFactor=mix(roughnessFactor,.613,orbital);
+`
+
+// Offset the RGB cosine response at the light terminator. Remove a small
+// share at the peak so the wrap does not brighten a face head-on. In
+// backlight use exponential absorption through thinner skin and cartilage.
+const diffuseSkin=`
+ float nd=dot(geometryNormal,directLight.direction);
+ vec3 widthRGB=vec3(.43,.226,.146);
+ vec3 soft=saturate((nd+widthRGB)/(1.+widthRGB));
+ float attenuation=1.-.63*smoothstep(-.01,1.,nd);
+ vec3 distributed=(soft-max(nd,0.))*attenuation*max(flesh,exposed)*.66;
+ float thickness=mix(4.8,.58,membrane);
+ float behind=smoothstep(.0,.69,-nd);
+ float forward=.21+.79*pow(saturate(dot(-directLight.direction,geometryViewDir)),3.);
+ vec3 passThrough=exp(-thickness*vec3(.54,1.71,2.89))*membrane*behind*forward*1.43;
+ vec3 padLight=vec3(.17,.052,.022)*thin*behind;
+ reflectedLight.directDiffuse+=directLight.color*material.diffuseColor*
+   (distributed+passThrough+padLight)*RECIPROCAL_PI;
+`
+const socketLight=`
+ float shadeAroundLids=1.-smoothstep(.028,.57,totalDiffuse.g);
+ float softReturn=(.034+.238*uCabin)*(.35+.65*shadeAroundLids);
+ outgoingLight+=diffuseColor.rgb*vec3(.982,1.009,1.05)*softReturn*orbital;
+ outgoingLight+=totalSpecular*.13*orbital;
+`
 const skin=`
  #include <normal_fragment_maps>
  vec2 faceMM=(vMapUv-vec2(.5,1.))*vec2(200.,-300.)-vec2(0.,113.);
@@ -226,7 +283,7 @@ const hanSurface=`
  float scale=inversesqrt(max(1e-20,max(dot(sx,sx),dot(sy,sy))));
  normal=normalize(normal+(sx*pore.r+sy*pore.g)*scale*skinMask*closeDetail*(.11+.061*cheek));
  roughnessFactor=mix(roughnessFactor,.607-.16*lips+.055*pore.w,skinMask);
- roughnessFactor=mix(roughnessFactor,.31,face*eye);
+ roughnessFactor=mix(roughnessFactor,.552,face*eye);
  diffuseColor.rgb*=1.+skinMask*(.105*min(0.,pore.z)+.022*cheek);
  // Tame isolated projection spill in the hair above the ears and nape.
  float temple=smoothstep(53.,68.,ax)*smoothstep(53.,74.,y)*(1.-smoothstep(104.,131.,y))
@@ -266,19 +323,28 @@ const hanBounce=`
 const applied=new WeakSet<T.MeshStandardMaterial>()
 export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0}){
  const wetEye=mat.name==='Isol_Cornea'
+ const locks=mat.name==='Han_Locks'
  const hair=mat.name==='Isol_Hair'
  const palms=mat.name==='Han_Detail'
  const shared=mat.name==='Isol_Skin'||palms
  const han=mat.name==='Han_Atlas'
- if(applied.has(mat)||(!shared&&(!mat.map||(!han&&!hair&&!wetEye&&mat.name!=='Isol_Portrait'))))return
+ if(applied.has(mat)||(!shared&&!locks&&(!mat.map||(!han&&!hair&&!wetEye&&mat.name!=='Isol_Portrait'))))return
  applied.add(mat)
  const hook=mat.onBeforeCompile.bind(mat)
- const key=mat.customProgramCacheKey()+(palms?'|HanHands':han?'|HanAtlas':hair?'|IsolHair':shared?'|IsolInterior':wetEye?'|IsolCornea':'|IsolSkin')
+ const key=mat.customProgramCacheKey()+(locks?'|HanFibre':palms?'|HanHands':han?'|HanAtlas':hair?'|IsolHair':shared?'|IsolInterior':wetEye?'|IsolCornea':'|IsolSkin')
  mat.customProgramCacheKey=()=>key
  mat.onBeforeCompile=(shader,renderer)=>{
   hook(shader,renderer)
   shader.uniforms.uCabin=windowLight
   shader.fragmentShader='uniform float uCabin;\n'+shader.fragmentShader
+  if(locks){
+   const varying='varying vec2 loomUV;\n'
+   shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n loomUV=uv;')
+   shader.fragmentShader=varying+shader.fragmentShader.replace('#include <normal_fragment_maps>',combed)
+    .replace('#include <lights_fragment_begin>',fibres.replaceAll('vMapUv','loomUV'))
+    .replace('#include <opaque_fragment>','outgoingLight-=.37*totalSpecular; outgoingLight+=uCabin*diffuseColor.rgb*.12;\n#include <opaque_fragment>')
+   return
+  }
   if(hair){
    mat.map!.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4)
    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',fibres)
@@ -287,8 +353,8 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0})
   }
   if(!wetEye){
    const depth=palms?cartilage+'\n thin+=palmMask*(.09+.52*pad); exposed+=palmMask*.59;':han?hanDepth:shared?cartilage:faceDepth
-   if(palms)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',hands)
-   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',direct(depth,dermis))
+   if(palms)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',hands+tissue)
+   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',direct(depth,han||palms?diffuseSkin:dermis))
    const rest='varying vec3 restMM;\n'
    shader.uniforms.uRelief={value:relief()}
    shader.vertexShader=rest+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n restMM=position*1000.;')
@@ -296,7 +362,7 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0})
   }
   if(han){
    mat.map!.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4)
-   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',hanSurface)
+   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',hanSurface+tissue)
     .replace('#include <opaque_fragment>',hanBounce+'\n#include <opaque_fragment>')
    return
   }
@@ -318,6 +384,6 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0})
   }else{
    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',skin)
   }
-  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',(shared?cavity:wetEye?wet:scatter)+'\n#include <opaque_fragment>')
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',(palms?cavity+socketLight:shared?cavity:wetEye?wet:scatter)+'\n#include <opaque_fragment>')
  }
 }
