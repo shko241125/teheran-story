@@ -1,6 +1,31 @@
-# 한이솔의 얼굴과 몸짓 · 1.13.0
+# 한이솔의 얼굴과 몸짓 · 1.14.0
 
-[표정 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [여섯 시점 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record)
+[게임 화면과 표정 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [시선 움직이기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal)
+
+## 두 장면에서 달라진 점
+
+**우리만의 신호**에서 이솔은 차례가 오면 녹음기를 보고 플레이어가 고른 소리 쪽으로 눈을 돌린다. 고개가 따라갈수록 눈동자는 중앙으로 돌아온다. 화면의 힌트가 켜지기 전에는 다음 정답을 쳐다보지 않는다. 답을 고르거나 민서에게 이야기할 때 이솔 쪽 카메라만 조금 더 가까워진다.
+
+**표정 보기**에서 화면을 가볍게 누르거나 Shift와 방향키를 함께 누른다. 화면 중앙과 Home은 교신으로 복귀한다. 7 CSS 픽셀 미만의 손떨림은 허용하고, 드래그나 두 손가락 확대가 시작되면 시선 이동을 취소한다. 움직임 줄이기를 켜면 새 고개 동작을 멈춘다. 사용자가 선택한 눈동자 방향은 유지한다. 마지막 확대 구간에서는 촬영 거리를 59 cm 이상 유지하고 화각만 줄인다.
+
+## 형상과 빛
+
+- 기존 캐릭터 한이솔의 얼굴을 유지하면서 눈꼬리, 볼, 턱의 곡률과 입술 색을 조정했다. 얼굴과 목이 만나던 두 개의 표면을 쇄골에서 귀까지 이어지는 한 표면으로 교체했다. 아래턱 앞부분은 말할 때 턱 관절을 따르고 목 옆과 뒤는 목과 가슴의 영향을 더 받는다.
+- 그림자 계산을 거친 광원마다 빛이 비스듬히 닿는 부위의 붉은 확산광과 귀 가장자리, 콧방울, 입술의 역광을 구분했다. 피부 두께는 부위별 근사값이다. 피부 속의 광자 경로를 추적하거나 실제 인물의 피부를 측정한 값은 아니다. 멀리 있는 얼굴에서는 픽셀당 면적에 맞춰 요철을 줄인다.
+- 머리카락 결을 그린 이미지가 1,024 × 128에서 2,048 × 192로 커졌다. 이마의 가는 뿌리 126개, 정수리의 잔머리 42개, 이마 양옆의 머리채 세 갈래와 가는 끝부분은 별도 형상이다. 나머지 결은 표면 이미지와 방향별 반사광으로 표현한다.
+- 모델과 표면 이미지는 직접 제작했다. 외부 인물 사진, 얼굴 스캔, 다른 게임의 소스와 리소스는 빌드에 포함하지 않았다. 눈과 목의 협응은 [심야선의 공개 연출 기록](https://github.com/shko241125/teheran-road/blob/9c35378a0fa49feb2dc1444d7c2c6f8a96ffdda8/docs/GAZE.md)을 참고했다. 이 프로젝트에서는 표정 관절과 별도로 목과 머리에 임계 감쇠를 적용하고, 매 프레임 애니메이션을 갱신하기 전에 추가 회전을 되돌린다.
+- 빛의 확산은 [GPU Gems 16장](https://developer.nvidia.com/gpugems/gpugems/part-iii-materials/chapter-16-real-time-approximations-subsurface-scattering), 손가락별 입력은 [MDN의 setPointerCapture](https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture)를 참고했다. 기존 얼굴 계측 자료는 아래에 정리했다.
+
+| 모델 | 삼각형 수 1.13 → 1.14 | 그리기 호출 | 관절 | 배포 크기 |
+| --- | ---: | ---: | ---: | ---: |
+| 현장복 | 53,588 → 54,476 | 10 | 36 | 2,249,500 B |
+| 일상복 | 53,962 → 54,850 | 9 | 38 | 2,323,136 B |
+
+두 의상 모두 55,000개 미만의 삼각형으로 구성했다. 기존 관절 기준 행렬과 애니메이션 표본 41,257개를 이전 원본과 대조했다. `tests/attention.test.ts`는 의상별 18개 시선·발화 조합에서 목의 연결과 삼각형 방향을 점검한다. `tests/studio.test.ts`는 화면 비율 11종과 탭, 드래그, 확대, 취소를 검사한다. 추가로 `EXPRESSION_COVERAGE=1 node --import tsx tests/expression.test.ts`로 시선 양 끝에서 눈을 감을 때 홍채가 가려지는지 검사한다.
+
+## 1.13.0의 교신과 피부
+
+[표정 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [여섯 시점 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record13)
 
 세 역의 교신을 재생하면 이솔이 상대를 확인하고 대답할 때 눈, 고개, 어깨가 움직인다. 대사는 한국어 자막으로 표시한다. 눈을 감는 순간과 입술의 움직임을 보려면 설정에서 동작 줄이기를 끈다.
 

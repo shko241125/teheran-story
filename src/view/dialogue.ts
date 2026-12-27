@@ -2,6 +2,7 @@
  * same world. All camera and expression offsets are tied to scene time. */
 import type {PerspectiveCamera} from 'three'
 import type {Game} from '../game'
+import type {Attention} from './attention'
 import type {ActorView} from './assets'
 import {clamp,smooth} from '../math'
 import {pronounce} from './syllables'
@@ -18,7 +19,7 @@ export function rig(person:ActorView){
 }
 
 const stress=(t:number,duration:number)=>smooth(0,.11,t)*(1-smooth(duration-.23,duration,t))
-export function conversation(g:Game,p:ActorView,dt:number,guest:boolean,driver=false){
+export function conversation(g:Game,p:ActorView,dt:number,guest:boolean,driver=false,attention?:Attention){
  const e=g.dawn.signal,d=g.dawn,q=g.state.settings.reduced
  const control=rig(p)
  if(!control.enabled)return
@@ -95,7 +96,17 @@ export function conversation(g:Game,p:ActorView,dt:number,guest:boolean,driver=f
   lookX+=.088*Math.sin(Math.floor(clock*(guest?2.2:1.86))*4.4)
   lookY+=.046*Math.sin(clock*3.1)
  }
- control.update(dt,{smile,speech:q?0:speech,brow,lookX,lookY,squint,...articulation},clock)
+ const pose={smile,speech:q?0:speech,brow,lookX,lookY,squint,...articulation}
+ if(attention&&e&&!q){
+  // Follow the last audible pad. Never reveal an unplayed answer unless
+  // the puzzle's own hint has already appeared after repeated mistakes.
+  const pad=e.focus>=0?e.focus:e.hint
+  const deciding=e.ready||e.stage==='listen'
+  const x=pad>=0?(pad-1)*.86:deciding?0:.18
+  const y=pad>=0?-.83:deciding?-.53:.03
+  attention.aim(dt,pose,x,y)
+ }else attention?.clear()
+ control.update(dt,pose,clock)
 }
 
 /** A reverse angle always stays on the east side of the line between
@@ -112,10 +123,12 @@ export function replyShot(g:Game,cam:PerspectiveCamera,ground:number){
  const approach=(vertical?.891:1.046)+dt*.036
  const eyeHeight=ground+1.568
  cam.position.set(x+offset,eyeHeight+.012*dt,pz+sign*approach)
- const ty=ground+(vertical?1.433:tight?1.383:1.421)
+ const close=!!e&&!guest
+ const ty=ground+(close?(vertical?1.464:1.455):vertical?1.433:tight?1.383:1.421)
  cam.lookAt(x+(vertical?.015:.082),ty,pz+sign*.078)
  cam.near=.026
- cam.fov=vertical?clamp(35/Math.max(.57,cam.aspect),50,62):tight?40:38
+ cam.fov=close?(vertical?clamp(30/Math.max(.57,cam.aspect),44,54):tight?35:32)
+                :vertical?clamp(35/Math.max(.57,cam.aspect),50,62):tight?40:38
  cam.updateProjectionMatrix()
 }
 function either(phase:string,t:number){

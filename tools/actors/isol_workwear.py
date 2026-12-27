@@ -2,7 +2,6 @@
 All appliqués are projected onto the garment panels, not camera-facing cards.
 """
 from actor_geometry import *
-from actor_portrait import isol_neck
 from actor_motion import side, SIDES
 
 ORANGE='ef611e'; SUN='ff9c36'; RUST='bd3919'; SEAM='73291e'
@@ -52,8 +51,6 @@ def logo(mesh,origin,xaxis,yaxis,w,scale=1,col=IVORY,mat='Weave'):
     route([(0,25),(0,1)],7.8,col)
 
 def neck(mesh):
-    def nw(p,a,k): return series(p.z,[(1384,CHEST),(1460,'Neck'),(1527,'Head')])
-    isol_neck(mesh,nw)
     # Charcoal, high-neck base layer and raised zip collar.
     mesh.loft([(1385,0,8,100,87),(1414,0,0,87,77),(1432,0,0,67,63),
                (1449,0,-1,55,55),(1456,0,-1,56,56),(1458,0,-1,54,54)],

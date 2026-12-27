@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {clamp,ease,lerp,PI,TAU} from '../math'
+import {Attention} from './attention'
 import {rig} from './dialogue'
 import {dispatch,RadioGesture} from './dispatch'
 import {CARS} from '../drive'
@@ -42,7 +43,9 @@ export function studioProjection(camera:T.PerspectiveCamera,aspect:number,state:
   const wanted=(driver?3.79:info.l*1.285)*(driver?Math.max(1,.62/aspect):Math.max(1,1.82/aspect))/state.zoom
   // The showroom walls are only eight metres from the turntable. For
   // tall screens keep the lens *inside* and widen its vertical angle.
-  const r=Math.min(7.33,wanted)
+  // Use a longer lens for the last part of a portrait zoom. Moving
+  // the camera any closer distorts the nose and loses the ponytail.
+  const r=clamp(wanted,driver?.59:0,7.33)
   const framing=360/PI*Math.atan(Math.tan(39*PI/360)*wanted/r)
   camera.fov=state.cabin?clamp((68+wide)/state.zoom,33,116):framing
   camera.updateProjectionMatrix()
@@ -65,6 +68,13 @@ export class Studio {
  cars=CARS.map((_,i)=>i===2?new Recovery(true):new CarView(i))
  actor=new ActorView('isol')
  private gesture=new RadioGesture(this.actor)
+ private attention=new Attention(this.actor.skin)
+ private fixation?:[number,number]
+ private tap?:{id:number;x:number;y:number}
+ directGaze(x:number,y:number){
+  if(!this.portrait)return
+  this.fixation=Math.hypot(x,y)<.16?undefined:[clamp(x,-1,1),clamp(y,-1,1)]
+ }
  private readonly belt=new Seatbelt()
  private readonly grip=new DriverGrip(this.actor)
  private readonly wheelAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
@@ -82,7 +92,7 @@ export class Studio {
  private extension=0
  mood=0
  private takeTime=0
- speak(index:number){this.mood=index;this.takeTime=0}
+ speak(index:number){this.directGaze(0,0);this.mood=index;this.takeTime=0}
  doors=false
  cabin=false
  private readonly keyLight=new T.DirectionalLight(0xffedcf,2.59)
@@ -128,6 +138,8 @@ export class Studio {
   this.actor.root.position.y=.012;scene.add(this.actor.root)
  }
  select(index:number){
+  this.fixation=this.tap=undefined
+  this.attention.clear()
   this.gesture.restore()
   this.grip.restore()
   this.seated=false;this.steering=0;this.belt.visible=false
@@ -156,6 +168,8 @@ export class Studio {
  }
  animate(name:string){this.actor.play(name)}
  face(){
+  this.fixation=this.tap=undefined
+  this.attention.clear()
   this.gesture.restore()
   this.portrait=!this.portrait;this.takeTime=0
   this.spin=false
@@ -163,7 +177,7 @@ export class Studio {
   this.actor.play('Idle',1,still?0:.12)
   if(still)this.actor.actions.get('Idle')!.time=0
   this.horizontal=this.portrait?-2.68:-2.94
-  this.elevation=this.portrait?.054:.1;this.zoom=this.portrait?5.96:1
+  this.elevation=this.portrait?.054:.1;this.zoom=this.portrait?6.32:1
  }
  wheel(){
   this.rim=!this.rim
@@ -181,12 +195,17 @@ export class Studio {
   area.addEventListener('pointerdown',e=>{
    this.spin=false
    area.setPointerCapture?.(e.pointerId)
+   this.tap=this.portrait&&!this.points.size?{id:e.pointerId,x:e.clientX,y:e.clientY}:undefined
    this.points.set(e.pointerId,[e.clientX,e.clientY])
   })
   area.addEventListener('pointermove',e=>{
    const old=this.points.get(e.pointerId)
    if(!old)return
    const x=e.clientX,y=e.clientY
+   if(this.tap){
+    if(Math.hypot(this.tap.x-x,this.tap.y-y)<7)return
+    this.tap=undefined
+   }
    if(this.points.size===2){
     const [a,b]=Array.from(this.points.values()).find(p=>p!==old)!
     this.adjustZoom(Math.hypot(a-x,b-y)/Math.max(12,Math.hypot(a-old[0],b-old[1])))
@@ -195,11 +214,19 @@ export class Studio {
    }
    this.points.set(e.pointerId,[x,y])
   })
-  const up=(e:PointerEvent)=>this.points.delete(e.pointerId)
+  const up=(e:PointerEvent)=>{
+   if(!this.points.delete(e.pointerId))return
+   if(e.type==='pointerup'&&this.tap?.id===e.pointerId&&Math.hypot(e.clientX-this.tap.x,e.clientY-this.tap.y)<7){
+    const box=area.getBoundingClientRect()
+    this.directGaze(((e.clientX-box.left)/Math.max(1,box.width)-.5)*2.7,
+                    (.5-(e.clientY-box.top)/Math.max(1,box.height))*2.7)
+   }
+   this.tap=undefined
+  }
   area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up);area.addEventListener('lostpointercapture',up)
   area.addEventListener('wheel',e=>{e.preventDefault();this.adjustZoom(Math.exp(-e.deltaY*.0014))},{passive:false})
  }
- adjustZoom(factor:number){this.zoom=clamp(this.zoom*factor,.73,this.subject===3?6.24:2.33)}
+ adjustZoom(factor:number){this.zoom=clamp(this.zoom*factor,.73,this.portrait?10.32:this.subject===3?6.24:2.33)}
  private turn(car:CarView,v:number){
   car.angle=v*.916
   car.steering.quaternion.setFromAxisAngle(this.wheelAxis,car.angle)
@@ -248,13 +275,17 @@ export class Studio {
    camera.lookAt(wheel.x-.104,wheel.y,wheel.z);camera.updateProjectionMatrix()
   }else studioProjection(camera,aspect,this)
   if(driver){
+   this.attention.restore()
    this.gesture.restore()
    const quiet=this.game.state.settings.reduced
    this.actor.mixer.update(this.portrait&&quiet?0:dt)
    const m=this.portrait?this.mood:-1
    this.takeTime+=dt
-   rig(this.actor).update(dt,dispatch(m,this.takeTime,quiet,this.horizontal),this.clock)
+   const pose=dispatch(m,this.takeTime,quiet,this.horizontal)
    if(this.portrait&&!quiet)this.gesture.apply(m,this.takeTime)
+   if(this.fixation)this.attention.aim(dt,pose,...this.fixation,quiet)
+   else if(this.portrait&&!quiet)this.attention.release(dt)
+   rig(this.actor).update(dt,pose,this.clock)
   }else{
    if(this.seated){
     this.grip.restore()
@@ -282,6 +313,7 @@ export class Studio {
   this.edgeLight.intensity=this.portrait?1.89:2.9
   this.fillLight.intensity=this.portrait?.89:1.16
   scene.environmentIntensity=this.portrait?.275:.69
+  if(scene.fog instanceof T.FogExp2)scene.fog.density=this.portrait?.159:.044
   this.view.renderer.render(scene,camera)
  }
 }

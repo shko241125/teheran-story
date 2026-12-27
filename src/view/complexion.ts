@@ -39,6 +39,55 @@ export function relief(){
 
 // Chart coordinates are fixed to the face as the lids and lips move.
 // Blender's UV origin is bottom-left, glTF samples from top-left.
+// Extend Three's direct light evaluation *after* shadow attenuation. Keep
+// radiance in linear space and use one pass for both studio and street.
+// The material-specific prefix runs once, including derivative operations.
+function direct(prefix:string,body:string){
+ const chunk=T.ShaderChunk.lights_fragment_begin
+ return prefix+'\n'+chunk.replace(/RE_Direct\( directLight,[^;]+;/g,call=>call+'\n{\n'+body+'\n}\n')
+}
+
+const cartilage=`
+ float pinna=smoothstep(65.,76.,abs(restMM.x))*(1.-smoothstep(21.,39.,abs(restMM.z)))
+              *smoothstep(1530.,1540.,restMM.y)*(1.-smoothstep(1597.,1608.,restMM.y));
+ float thin=pinna*(.34+.66*smoothstep(5.,26.,abs(restMM.y-1569.)));
+ float exposed=pinna;
+`
+const faceDepth=`
+ float nostrilWing=(1.-smoothstep(1.,8.,abs(abs(x)-12.)))*(1.-smoothstep(2.,10.,abs(y-26.)));
+ float thin=(.54*nostrilWing+.33*lipBand+.09*malar)*onFace;
+ float exposed=.64+.36*onFace;
+`
+// Red diffuses farther through the dermis than blue. Approximate short
+// paths at the light terminator, then a longer backlit path through the
+// ear rim, nose and lips. Thickness is an art-directed anatomical mask.
+const dermis=`
+ float d=dot(geometryNormal,directLight.direction);
+ float edge=max(0.,1.-abs(d)*1.86);
+ float back=saturate(-d)*(.42+.58*saturate(dot(-directLight.direction,geometryViewDir)));
+ vec3 returnLight=vec3(.105,.043,.022)*edge*edge*exposed
+                 +vec3(.44,.105,.038)*thin*back;
+ reflectedLight.directDiffuse+=directLight.color*material.diffuseColor*returnLight*RECIPROCAL_PI;
+`
+
+// Longitudinal glints follow the V direction of each combed lock. The
+// cross derivative eliminates changes in U even on mirrored strips.
+const fibres=direct(`
+ vec3 along=dFdx(vMapUv.x)*dFdy(-vViewPosition)-dFdy(vMapUv.x)*dFdx(-vViewPosition);
+ float magnitude=dot(along,along);
+ vec3 fibreT=along*inversesqrt(max(magnitude,1.e-26));
+ float strength=smoothstep(0.,1.e-24,magnitude)*(.37+.63*saturate(diffuseColor.r*37.));
+`,`
+ vec3 sum=geometryViewDir+directLight.direction;
+ vec3 halfDir=sum*inversesqrt(max(dot(sum,sum),1.e-6));
+ float projected=dot(halfDir,fibreT);
+ float strand=exp2(-68.*projected*projected);
+ float satin=exp2(-12.*projected*projected);
+ float incident=saturate(dot(directLight.direction,geometryNormal));
+ reflectedLight.directSpecular+=directLight.color*strength*incident*
+    (vec3(.023,.022,.023)*strand+vec3(.011,.006,.004)*satin);
+`)
+
 const skin=`
  #include <normal_fragment_maps>
  vec2 faceMM=(vMapUv-vec2(.5,1.))*vec2(200.,-300.)-vec2(0.,113.);
@@ -53,25 +102,31 @@ const skin=`
  float onFace=1.-smoothstep(55.,68.,abs(x));
  // Side planes need their own projection. At the ear the frontal chart
  // compresses to a line, which otherwise streaks the skin near the nape.
- float temple=smoothstep(-56.,-17.,restMM.z);
- vec2 q=vec2(mix(x,sign(x)*(86.+restMM.z*.81),temple),y)/16.;
+ float throat=1.-smoothstep(1478.,1504.,restMM.y);
+ float temple=smoothstep(-56.+22.*throat,-17.+30.*throat,restMM.z);
+ vec2 chart=vec2(mix(x,sign(x)*(86.+restMM.z*.81),temple),mix(y,restMM.y-1528.,throat));
+ float closeDetail=1.-smoothstep(.68,2.72,length(fwidth(chart)));
+ vec2 q=chart/16.;
  vec4 micro=texture2D(uRelief,q)*2.-1.;
  vec4 ridges=texture2D(uRelief,mat2(.77,.64,-.64,.77)*q*.356)*2.-1.;
  vec2 wrinkle=texture2D(uRelief,vec2(q.x+.31*q.y*radius,q.y*.24)).xy*2.-1.;
  vec2 slope=micro.xy*(.137+.096*malar+.124*nose)+ridges.xy*.045;
- slope=mix(slope,vec2(wrinkle.x*.23,wrinkle.y*.044),lipBand)*onFace;
+ slope=mix(slope,vec2(wrinkle.x*.23,wrinkle.y*.044),lipBand)*onFace*closeDetail;
  // Cotangent directions from the deformed face, safe at grazing angles.
  vec3 dpdx=dFdx(-vViewPosition), dpdy=dFdy(-vViewPosition);
- vec2 du=dFdx(faceMM),dv=dFdy(faceMM);
+ vec2 du=dFdx(chart),dv=dFdy(chart);
  vec3 b=cross(dpdy,normal),a=cross(normal,dpdx);
  vec3 sx=b*du.x+a*dv.x, sy=b*du.y+a*dv.y;
  normal=normalize(normal+(sx*slope.x+sy*slope.y)*inversesqrt(max(1e-20,max(dot(sx,sx),dot(sy,sy)))));
  diffuseColor.rgb*=1.+onFace*(.19*min(0.,micro.z)+.024*ridges.z);
- vec3 templeHue=vec3(.583,.264,.181)*(.98+.088*micro.z+.066*ridges.z);
+ vec3 templeHue=vec3(.62,.299,.205)*(.98+.088*micro.z+.066*ridges.z);
+ diffuseColor.rgb=mix(diffuseColor.rgb,templeHue,throat*.88);
  diffuseColor.rgb=mix(diffuseColor.rgb,templeHue,temple*.91);
  float rootShadow=smoothstep(1581.,1613.,restMM.y)*temple;
  float nape=smoothstep(-32.,6.,restMM.z)*(1.-smoothstep(1518.,1557.,restMM.y-restMM.z*.42));
- diffuseColor.rgb*=(1.-.33*rootShadow)*(1.-.43*nape);
+ float earContact=length((restMM.yz-vec2(1569.,-3.))/vec2(32.,16.));
+ diffuseColor.rgb*=(1.-.33*rootShadow)*(1.-.29*nape)
+                   *(1.-.49*(1.-smoothstep(.52,1.49,earContact))*temple);
  roughnessFactor=clamp(.56-.061*nose-.041*tzone-.18*lipBand+.066*micro.w-.084*micro.z,.29,.7);
 `
 
@@ -92,15 +147,14 @@ const wet=`
  outgoingLight+=vec3(.016,.022,.028)*fresnel;
 `
 const scatter=`
- float side=1.-saturate(dot(normal,normalize(vViewPosition)));
- // Warm diffuse return at the terminator. Suppress broad white GGX
+ // Suppress broad white GGX
  // along the closed lip margin while retaining moist highlights below.
  float closure=lipBand*(1.-smoothstep(.13,1.2,abs(h)));
  outgoingLight-=totalSpecular*(.22+.59*closure);
- outgoingLight+=diffuseColor.rgb*vec3(.081,.035,.019)*(.5+side);
+
 `
 
-// Neck, ear cartilage, lashes and mouth share the existing vertex-colour
+// Ear cartilage, lashes and mouth share the existing vertex-colour
 // material. Tag the inside of the mouth before skinning so the mask follows
 // jaw motion. Suppress bright reflections from the studio behind the head.
 const cavity=`
@@ -108,26 +162,33 @@ const cavity=`
  vec3 inside=totalDiffuse*mix(vec3(.45,.26,.21),vec3(.57,.48,.42),tooth);
  outgoingLight=mix(outgoingLight,inside,oral);
  outgoingLight-=totalSpecular*(1.-oral)*.39;
- float pinna=smoothstep(65.,76.,abs(restMM.x))*(1.-smoothstep(21.,39.,abs(restMM.z)));
- float neck=(1.-smoothstep(1484.,1511.,restMM.y))*smoothstep(1402.,1450.,restMM.y);
+
  vec2 sideUV=mix(restMM.xy,restMM.zy,pinna)/16.;
  vec4 detail=texture2D(uRelief,sideUV)*2.-1.;
- outgoingLight*=1.+(.21*detail.z+.041*detail.w)*max(neck,pinna);
+ outgoingLight*=1.+(.21*detail.z+.041*detail.w)*pinna;
  outgoingLight*=mix(vec3(1.),vec3(.78,.595,.56),pinna);
- outgoingLight*=1.-neck*.06;
+
 `
 const applied=new WeakSet<T.MeshStandardMaterial>()
 export function finishPortrait(mat:T.MeshStandardMaterial){
  const wetEye=mat.name==='Isol_Cornea'
+ const hair=mat.name==='Isol_Hair'
  const shared=mat.name==='Isol_Skin'
- if(applied.has(mat)||(!shared&&(!mat.map||(!wetEye&&mat.name!=='Isol_Portrait'))))return
+ if(applied.has(mat)||(!shared&&(!mat.map||(!hair&&!wetEye&&mat.name!=='Isol_Portrait'))))return
  applied.add(mat)
  const hook=mat.onBeforeCompile.bind(mat)
- const key=mat.customProgramCacheKey()+(shared?'|IsolInterior':wetEye?'|IsolCornea':'|IsolSkin')
+ const key=mat.customProgramCacheKey()+(hair?'|IsolHair':shared?'|IsolInterior':wetEye?'|IsolCornea':'|IsolSkin')
  mat.customProgramCacheKey=()=>key
  mat.onBeforeCompile=(shader,renderer)=>{
   hook(shader,renderer)
+  if(hair){
+   mat.map!.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4)
+   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',fibres)
+     .replace('#include <opaque_fragment>','outgoingLight-=.32*totalSpecular;\n#include <opaque_fragment>')
+   return
+  }
   if(!wetEye){
+   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',direct(shared?cartilage:faceDepth,dermis))
    const rest='varying vec3 restMM;\n'
    shader.uniforms.uRelief={value:relief()}
    shader.vertexShader=rest+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n restMM=position*1000.;')

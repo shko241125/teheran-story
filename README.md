@@ -4,9 +4,15 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.14.0　소리를 따라가는 눈빛
+
+[신호 맞히기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [이솔의 시선 움직이기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [게임 화면과 인물 전후 비교 7장](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [조형과 렌더링 기록](docs/PORTRAIT.md)
+
+민서가 들려주는 날갯짓, 셔터, 자전거 벨을 듣고 순서대로 누른다. 이솔은 플레이어가 누른 버튼을 쳐다보고 대답할 때 다시 민서를 본다. 표정 보기에서 화면을 누르거나 Shift와 방향키를 함께 누르면 시선을 옮긴다. 가운데를 누르거나 Home으로 교신에 돌아온다. 드래그는 회전, 휠과 두 손가락은 확대와 축소에 쓴다.
+
 ## 1.13.0　교신 중의 표정과 한 손 조향
 
-[이솔의 교신 세 장면](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [얼굴 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [스틱 시승](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=gt) · [사진과 스캔 조사](docs/PORTRAIT.md) · [터치 안내](docs/MOBILE.md)
+[이솔의 교신 세 장면](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=isol) · [얼굴 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record13) · [스틱 시승](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=gt) · [사진과 스캔 조사](docs/PORTRAIT.md) · [터치 안내](docs/MOBILE.md)
 
 이어셋 아래 귓바퀴부터 목과 턱의 경계, 눈물선, 입술 주름, 얼굴에 드리운 잔머리까지 다시 만들었다. 교신을 들을 때는 눈이 먼저 돌고 고개와 어깨가 뒤따른다. 말이 잠시 끊기는 시점에 눈을 깜빡인다. 동작 줄이기를 켜면 교신 화면에 선택한 표정을 유지한다.
 
@@ -130,6 +136,12 @@ npm run check:release
 ```
 
 정적 웹 서버의 루트에 `dist/`의 내용을 배포한다. ES 모듈, 오디오, 지도, 3D 모델을 함께 읽으므로 로컬 파일을 직접 여는 대신 HTTP로 제공한다. `.wasm`의 표준 콘텐츠 형식은 `application/wasm`이다. 데스크톱과 모바일의 저장 기록은 각 브라우저와 주소별로 독립적이다. 계정이나 외부 지도 API 키는 필요 없다.
+
+### 구현을 마칠 때마다 지키는 배포 절차
+
+1. 새 기능과 저장 호환성을 키보드와 터치로 점검하고 위 테스트와 빌드 검사를 통과한다.
+2. 최신 원격 커밋과 작업 트리를 대조한다. 비밀 정보나 관련 없는 파일은 제외하고 해당 변경만 커밋한 뒤 `shko241125/teheran-story`의 `main`에 일반 push한다. 원격 변경이 앞서면 내용을 먼저 확인하고 통합 후 다시 검증한다. 강제 push는 사용하지 않는다.
+3. 같은 커밋의 빌드로 기존 공개 Sites를 갱신한다. GitHub의 커밋과 사이트의 배포 버전, 공개 주소에서 내려받은 파일이 일치하는지 확인한다. 완료한 단계와 막힌 단계는 구분해 기록한다.
 
 ## 개발 구조
 

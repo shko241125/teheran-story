@@ -10,6 +10,7 @@ import {Ghost} from './ghost'
 import {carShade} from './occlusion'
 import {BusView} from './bus'
 import {CoachView,prepareInterior,interiorReady} from './passenger'
+import {Attention} from './attention'
 import {conversation} from './dialogue'
 import {FirstLight,prepareDay,sunriseReady} from './dawn'
 import {Locomotion} from './locomotion'
@@ -90,6 +91,7 @@ export class Cast {
  readonly ensemble=new T.Group()
  private uniform=new ActorView('isol')
  person=this.uniform
+ private attention?:Attention
  dawn?:FirstLight
  private grip=new DriverGrip(this.person)
  private motion=new Locomotion()
@@ -145,6 +147,8 @@ export class Cast {
   }
   const next=g.dawn.active&&this.dawn?this.dawn.day:this.uniform
   if(this.person===next)return
+  this.attention?.clear()
+  this.attention=next===this.uniform?undefined:new Attention(next.skin)
   this.motion.release()
   this.grip.restore()
   this.person.root.visible=false
@@ -155,6 +159,7 @@ export class Cast {
   mats(this.person.skin,o=>o.castShadow=this.castsDriver)
  }
  private setPlayer(dt:number){
+  this.attention?.restore()
   const g=this.game,k=g.state.kind,hero=this.cars[k],p=this.person
   if(this.lastCar!==k){
    this.cars.forEach((v,i)=>v.root.visible=i===k);this.lastCar=k
@@ -227,7 +232,7 @@ export class Cast {
    p.setDriver(hero);this.seat=k
   }
   p.mixer.update(dt)
-  if(p.root.visible)conversation(g,p,dt,false)
+  if(p.root.visible)conversation(g,p,dt,false,false,this.attention)
   if(onFoot&&!g.state.settings.reduced)this.motion.apply(g.city)
   if(g.move&&!onFoot)this.boarding.apply(g,hero)
   this.belt.buckle(hero.root,k,!g.walking&&!g.move)

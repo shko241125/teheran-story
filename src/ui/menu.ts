@@ -57,6 +57,11 @@ export class Menu {
    }
    if(this.open&&this.page==='inspect'&&!this.galleryOpen&&this.studio&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
     const dir=['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].indexOf(e.code)
+    if(this.studio.portrait&&(dir>=0&&e.shiftKey||e.code==='Home')){
+     e.preventDefault()
+     this.studio.directGaze(dir===0?-1:dir===2?1:0,dir===1?1:dir===3?-1:0)
+     return
+    }
     if(this.studio.seated){
      if(dir>=0&&dir<3){e.preventDefault();if(!e.repeat)this.act('turn-'+dir);return}
     }else if(dir>=0){
@@ -320,7 +325,7 @@ export class Menu {
   if(op==='mood'){
    view.speak(index)
    const take=takesIsol[index]
-   this.root.querySelector('.transmission small')!.textContent='한이솔　/　'+take.place
+   this.root.querySelector('.transmission small')!.textContent=take.place+' · 화면을 눌러 시선 이동'
    this.root.querySelector('.transmission p')!.textContent=take.text
    for(let j=0;j<takesIsol.length;j++)toggle('mood-'+j,j===index)
   }
