@@ -91,7 +91,7 @@ export class CoachView extends BusView{
  private sign=passengerTexture()
  private approved=new T.Mesh(new T.BoxGeometry(.132,.018,.072),new T.MeshBasicMaterial({color:0x52ffac,toneMapped:false}))
  private stop=new T.Mesh(new T.BoxGeometry(.334,.032,.013),new T.MeshBasicMaterial({color:0xff3322,toneMapped:false}))
- constructor(readonly offDuty=false){
+ constructor(){
   super(cabin)
   mats(this.root,(o,m)=>{
    o.castShadow=!m.transparent
@@ -121,7 +121,7 @@ export class CoachView extends BusView{
   add('citizen',.435,7.181,1.323)
   add('courier',-.435,9.35,1.306,false,.972)
   add('citizen_f',.903,10.186,1.287,false,.918)
-  this.isol=add(offDuty?'isol-day':'isol',.897,4.043,.879)
+  this.isol=add('isol',.897,4.043,.879)
  }
  update(g:Game,dt:number){
   const r=g.ride,b=r.bus

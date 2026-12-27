@@ -52,7 +52,7 @@ async function setup(kind:number,id='isol'){
  return {g,hero,p,move,walk,bone,seat,draw}
 }
 
-for(const id of ['isol','isol-fit'])test(id+' both doors connect all three authored driving poses without a jump in head, wrists or boots',async()=>{
+for(const id of ['isol','isol-fit','isol-han'])test(id+' both doors connect all three authored driving poses without a jump in head, wrists or boots',async()=>{
  for(let kind=0;kind<3;kind++)for(const side of [-1,1]){
   const {g,hero,p,move,bone,seat,draw}=await setup(kind,id)
   g.marker={...offset(g.car,12*side,0),name:'도보 목적지'}

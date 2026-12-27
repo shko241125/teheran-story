@@ -4,7 +4,13 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
-[한이솔 Blender 시험 모델과 제작 방법](docs/FITTING.md) · [삼성역 도보](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=fit-walk) · [운전석 옆에서 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=fit-driver) · [얼굴 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=fit-face)
+## 1.17.0　이솔의 출근길
+
+[삼성역에서 걷기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-walk) · [운전석에서 출발](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-drive) · [조수석에서 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-driver) · [표정 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#han)
+
+제공된 전신 모델을 기본 한이솔로 적용했습니다. 본편과 첫차 이야기에서 같은 얼굴로 걷고, 잔을 건네고, 운전할 수 있습니다. [제작 과정과 출처](docs/HAN.md)에 Blender 빌드와 검증 방법을 기록했습니다.
+
+[1.16 한이솔 Blender 시험 모델과 제작 방법](docs/FITTING.md) · [삼성역 도보](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=fit-walk) · [운전석 옆에서 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=fit-driver) · [얼굴 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=fit-face)
 
 ## 1.16.0　새로 빚은 이솔
 

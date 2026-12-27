@@ -58,9 +58,9 @@ def new_cast(name,partial):
     objects=[m.realise(rig,mats) for m in meshes]
     return rig,table,objects
 
-def export(name,out):
+def export(name,out,credit='Teheran-ro Blackout • original Seoul cast'):
     bpy.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',
-        export_copyright='Teheran-ro Blackout • original Seoul cast',
+        export_copyright=credit,
         export_texcoords=True,export_normals=True,export_tangents=False,
         export_vertex_color='MATERIAL',export_materials='EXPORT',export_cameras=False,
         export_yup=True,export_animations=True,export_frame_range=False,export_frame_step=1,

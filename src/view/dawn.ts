@@ -7,6 +7,7 @@ import {clamp,smooth,lerp,dist,PI,TAU} from '../math'
 import type {Game} from '../game'
 import {cache,model,ActorView,mats,contact} from './assets'
 import type {District} from './environment'
+import {morningKit} from './morning-kit'
 
 const list=['isol-day','minseo','dawn','dawn-rider','taeseong'] as const
 export const sunriseReady=()=>list.every(id=>cache.has(id))
@@ -203,7 +204,7 @@ function stand(g:Game,p:ActorView){
 }
 export class FirstLight{
  group=new T.Group()
- day=new ActorView('isol-day')
+ day=new ActorView('isol')
  guest=new ActorView('minseo')
  driver=new ActorView('taeseong')
  private birds=Array.from({length:7},(_,i)=>new Pigeon(i))
@@ -212,13 +213,14 @@ export class FirstLight{
  private cafe=prop('Cafe')
  private barista=new ActorView('citizen_f')
  private bike=new DeliveryBike()
- private mugs=pair(this.day)
+ private mugs:T.Group
  constructor(readonly g:Game,world:District){
-  // The two Isol wardrobes share a rest skeleton. The road motion clips
-  // live only in the work uniform file and drive both sets of clothes.
-  for(const clip of cache.get('isol')!.animations){
+  const morning=cache.get('isol-day')!
+  morningKit(this.day.skin,morning)
+  for(const clip of morning.animations){
    if(!this.day.actions.has(clip.name))this.day.actions.set(clip.name,this.day.mixer.clipAction(clip))
   }
+  this.mugs=pair(this.day)
   const s=this.group
   // The third cup follows the driver's palm. Derive its grip from the
   // original skinned prop, using the same hand-relative coordinate frame.

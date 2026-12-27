@@ -119,7 +119,7 @@ export class HairMotion{
  private orientation=new T.Quaternion()
  private sitting?:boolean
  private frozen=false
- constructor(mesh:T.Mesh,private head:T.Object3D,private actor:T.Object3D,private pack:boolean){
+ constructor(mesh:T.Mesh,private head:T.Object3D,private actor:T.Object3D,private pack:boolean,private gathered=false){
   const g=mesh.geometry
   this.guides=locks(g)
   this.rest=g.attributes.position as T.BufferAttribute
@@ -154,7 +154,7 @@ export class HairMotion{
    const d=this.local.copy(spring.bend).applyQuaternion(this.orientation)
    // A lateral swing raises the ends along a shallow arc. Limit travel
    // into the nape, behind the ears and into the back of the seat.
-   const amount=front?.22:side?.39:seated?.36:1
+   const amount=(front?.22:side?.39:seated?.36:1)*(this.gathered?.35:1)
    const limit=front?.0025:side?.005:.068
    const x=clamp(d.x*amount,-limit,limit)
    const z=front?clamp(d.z*.16,-.002,.001):side?clamp(d.z*.34,-.004,.004):clamp((d.z+Math.abs(d.y)*.58)*amount,-.007,seated?.012:.061)

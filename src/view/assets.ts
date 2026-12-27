@@ -184,8 +184,11 @@ export class ActorView {
   mats(this.skin,(m,mat)=>{
    m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false
    if(this.windowLight){
-    if(mat.name==='Isol_Hair')this.hair=new HairMotion(m,this.skin.getObjectByName('Head')!,this.root,id==='isol')
-    if(['Isol_Portrait','Isol_Skin','Isol_Cornea','Isol_Hair'].includes(mat.name)){
+    if(mat.name==='Isol_Hair'||mat.name==='Han_Locks'){
+     const gathered=mat.name==='Han_Locks'
+     this.hair=new HairMotion(m,this.skin.getObjectByName('Head')!,this.root,id==='isol'&&!gathered,gathered)
+    }
+    if(['Han_Atlas','Han_Detail','Isol_Portrait','Isol_Skin','Isol_Cornea','Isol_Hair'].includes(mat.name)){
      // The driver, pedestrian and showroom may share the same cached GLB.
      // Keep window lighting local while sharing the underlying textures.
      const personal=mat.clone()

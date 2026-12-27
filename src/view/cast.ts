@@ -27,9 +27,10 @@ const tmp=new T.Object3D(),color=new T.Color()
 const worker=['#e5edf4','#f4ebdf','#c4dce9','#537694','#f8fafb','#ecaa70','#406284','#f2deb8','#94a897']
 const slacks=['#5f6f82','#596071','#464753','#344654','#96948f','#464f5f','#4a537d','#637f7d','#383f55']
 const npcNames=['citizen','citizen_f','courier']
-export async function loadFleet(fitting=false){
- await Promise.all([...VEHICLES.flatMap(c=>[c.id,c.id+'-low']),fitting?'isol-fit':'isol','traffic','shadows',...npcNames].map(model))
- if(fitting)cache.set('isol',cache.get('isol-fit')!)
+export async function loadFleet(legacyFit=false){
+ const hero=legacyFit?'isol-fit':'isol-han'
+ await Promise.all([...VEHICLES.flatMap(c=>[c.id,c.id+'-low']),hero,'traffic','shadows',...npcNames].map(model))
+ cache.set('isol',cache.get(hero)!)
 }
 class Stream {
  meshes:{mesh:T.InstancedMesh;paint:boolean}[]=[]
@@ -118,7 +119,6 @@ export class Cast {
  private lastCar=-1
  private castsDriver=true
  private coach?:CoachView
- private coaches:CoachView[]=[]
  constructor(private district:District,private game:Game){
   const scene=this.ensemble
   district.scene.add(scene)
@@ -291,16 +291,10 @@ export class Cast {
   this.setPlayer(dt);this.passenger(dt);this.parked();this.ghost.update(g)
   this.hunter.follow(g,dt)
   if(g.ride.active||g.nearPlatform)prepareInterior()
-  const early=g.dawn.line&&!!this.dawn
-  if(g.ride.active&&interiorReady()&&this.coach?.offDuty!==early){
-   if(this.coach)this.coach.root.visible=false
-   this.coach=this.coaches.find(c=>c.offDuty===early)
-   if(!this.coach){
-    this.coach=new CoachView(early)
-    this.coaches.push(this.coach)
-    this.ensemble.add(this.coach.root)
-    this.district.lighting.bind(this.coach.root)
-   }
+  if(g.ride.active&&interiorReady()&&!this.coach){
+   this.coach=new CoachView()
+   this.ensemble.add(this.coach.root)
+   this.district.lighting.bind(this.coach.root)
   }
   if(this.coach){
    this.coach.update(g,dt)

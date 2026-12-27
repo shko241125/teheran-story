@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises'
 import * as T from 'three'
 import sharp from 'sharp'
 import {finishPortrait,relief} from '../src/view/complexion'
+import {UrbanLight} from '../src/view/light'
 
 test('field and day share the portrait atlas and UV layout used by the live eye shader',async()=>{
  let field:Buffer|undefined
@@ -56,4 +57,18 @@ test('skin relief tiles, averages to a neutral slope, and leaves other actors al
  assert.notEqual(once,compile)
  finishPortrait(other)
  assert.equal(other.onBeforeCompile,once)
+})
+
+test('Han atlas lighting composes with city shadows without duplicate shade declarations',()=>{
+ const mat=new T.MeshStandardMaterial({name:'Han_Atlas',map:new T.Texture()})
+ const cabin={value:0}
+ finishPortrait(mat,cabin)
+ new UrbanLight().bind(new T.Mesh(new T.BufferGeometry(),mat))
+ const shader={...T.ShaderLib.standard,uniforms:{}} as Parameters<typeof mat.onBeforeCompile>[0]
+ mat.onBeforeCompile(shader,{capabilities:{getMaxAnisotropy:()=>8}} as T.WebGLRenderer)
+ assert.equal(shader.uniforms.uCabin,cabin)
+ assert.ok(shader.uniforms.cityField&&shader.uniforms.uRelief)
+ assert.match(shader.fragmentShader,/vec4 pore=/)
+ assert.equal(shader.fragmentShader.match(/float shade\s*=/g)?.length,1)
+ assert.ok(!shader.fragmentShader.includes('vec2 faceMM='),'the old portrait uses different UVs')
 })

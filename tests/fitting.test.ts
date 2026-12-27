@@ -5,11 +5,25 @@ import {neutral} from '../src/controls'
 import {defaults,Save} from '../src/state'
 import {fittingState,fittingView} from '../src/fitting'
 
-test('Only explicit Isol fitting links select the alternate rig',()=>{
+test('New and legacy fitting links use the isolated preview slot',()=>{
  for(const id of [null,'driver','rose','isol','fit','fit-street','morning','signal','gt'])assert.equal(fittingView(id),null)
  assert.equal(fittingView('fit-walk'),'walk')
  assert.equal(fittingView('fit-driver'),'driver')
  assert.equal(fittingView('fit-face'),'isol')
+ assert.equal(fittingView('han-face'),'isol')
+ assert.equal(fittingView('han-driver'),'driver')
+ assert.equal(fittingView('han-walk'),'walk')
+ assert.equal(fittingView('han-drive'),'drive')
+})
+
+test('The cockpit link seats the player without modifying saved camera preferences',async()=>{
+ const settings=defaults().settings
+ const g=await freshGame(fittingState(settings,true))
+ g.firstMotion()
+ assert.equal(g.walking,false)
+ assert.equal(g.state.kind,1)
+ assert.equal(g.state.settings.view,3)
+ assert.equal(settings.view,0)
 })
 
 test('The fitting starts beside the GT at Samseong and supports both transfers',async()=>{

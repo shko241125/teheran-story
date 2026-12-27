@@ -340,6 +340,14 @@ export class Studio {
   this.fillLight.intensity=windowSeat?1.47:this.portrait?.97:1.16
   scene.environmentIntensity=windowSeat?.42:this.portrait?.30:.69
   if(scene.fog instanceof T.FogExp2)scene.fog.density=this.portrait?.159:.044
-  this.view.renderer.render(scene,camera)
+  // The supplied atlas already contains broad daylight. Keep highlight
+  // detail under the showroom window and restore the road exposure even
+  // if a frame is interrupted while inspecting the driver.
+  const renderer=this.view.renderer,exposure=renderer.toneMappingExposure
+  if((windowSeat||this.portrait)&&this.actor.skin.getObjectByName('Han_Isol')){
+   renderer.toneMappingExposure*=windowSeat?.64:.75
+  }
+  try{renderer.render(scene,camera)}
+  finally{renderer.toneMappingExposure=exposure}
  }
 }

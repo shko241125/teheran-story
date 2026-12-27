@@ -183,15 +183,63 @@ const cavity=`
  outgoingLight+=diffuseColor.rgb*(.026+.172*uCabin)*pinna;
 
 `
+// The supplied portrait shares a projected atlas with the entire outfit.
+// Pin the relief and thickness masks to millimetres in the rest mesh.
+const hanSurface=`
+ #include <normal_fragment_maps>
+ float ax=abs(restMM.x);
+ float y=restMM.y-1526.;
+ float face=smoothstep(-6.,28.,-restMM.z)*smoothstep(-49.,-26.,y)
+           *(1.-smoothstep(99.,133.,y))*(1.-smoothstep(55.,75.,ax));
+ float neck=smoothstep(1418.,1455.,restMM.y)*(1.-smoothstep(-46.,-18.,y))
+           *(1.-smoothstep(35.,56.,ax))*(1.-smoothstep(16.,54.,restMM.z));
+ float eye=1.-smoothstep(.62,1.,length(vec2(ax-29.4,y-64.)/vec2(15.,5.8)));
+ float lips=1.-smoothstep(.61,1.,length(vec2(ax,y)/vec2(22.,8.)));
+ float cheek=1.-smoothstep(.1,1.,length(vec2(ax-35.,y-39.)/vec2(28.,21.)));
+ float skinMask=max(face*(1.-eye),neck);
+ vec2 chart=vec2(restMM.x+sign(restMM.x)*max(restMM.z+41.,0.)*.53,y);
+ vec4 pore=texture2D(uRelief,chart/16.)*2.-1.;
+ float closeDetail=1.-smoothstep(.45,1.8,length(fwidth(chart)));
+ vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+ vec3 a=cross(dy,normal),b=cross(normal,dx);
+ vec3 sx=a*dFdx(chart.x)+b*dFdy(chart.x),sy=a*dFdx(chart.y)+b*dFdy(chart.y);
+ float scale=inversesqrt(max(1e-20,max(dot(sx,sx),dot(sy,sy))));
+ normal=normalize(normal+(sx*pore.r+sy*pore.g)*scale*skinMask*closeDetail*(.11+.061*cheek));
+ roughnessFactor=mix(roughnessFactor,.607-.16*lips+.055*pore.w,skinMask);
+ roughnessFactor=mix(roughnessFactor,.31,face*eye);
+ diffuseColor.rgb*=1.+skinMask*(.105*min(0.,pore.z)+.022*cheek);
+ // Tame isolated projection spill in the hair above the ears and nape.
+ float temple=smoothstep(53.,68.,ax)*smoothstep(53.,74.,y)*(1.-smoothstep(104.,131.,y))
+             *smoothstep(-52.,-38.,restMM.z);
+ float pony=smoothstep(83.,113.,restMM.z)*smoothstep(1215.,1275.,restMM.y)*(1.-smoothstep(3.,64.,y))*(1.-smoothstep(42.,62.,ax));
+ float spill=smoothstep(.079,.258,diffuseColor.g)*max(temple,pony);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.119,.067,.043)*(.78+.52*diffuseColor.g),spill);
+ // Keep a projected sliver of the jacket off the side of the neck.
+ float collar=smoothstep(1447.,1457.,restMM.y)*(1.-smoothstep(1478.,1506.,restMM.y));
+ float spillNeck=collar*smoothstep(9.,22.,restMM.z)*(1.-smoothstep(42.,52.,ax));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.492,.285,.194),spillNeck*smoothstep(.43,.66,diffuseColor.g));
+`
+const hanDepth=cartilage+`
+ exposed=max(exposed,skinMask);
+ thin+=face*(.28*lips+.12*cheek+.39*(1.-smoothstep(1.,8.,length(vec2(ax-10.,y-25.)))));
+`
+const hanBounce=`
+ float hanShade=1.-smoothstep(.028,.57,totalDiffuse.g);
+ float bounce=(.034+.238*uCabin)*(.35+.65*hanShade);
+ outgoingLight+=diffuseColor.rgb*vec3(.982,1.009,1.05)*bounce*(.23+.77*max(exposed,eye*face));
+ outgoingLight-=totalSpecular*skinMask*(.26+.34*lips*(1.-smoothstep(0.,1.8,abs(y))));
+`
+
 const applied=new WeakSet<T.MeshStandardMaterial>()
 export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0}){
  const wetEye=mat.name==='Isol_Cornea'
  const hair=mat.name==='Isol_Hair'
- const shared=mat.name==='Isol_Skin'
- if(applied.has(mat)||(!shared&&(!mat.map||(!hair&&!wetEye&&mat.name!=='Isol_Portrait'))))return
+ const shared=mat.name==='Isol_Skin'||mat.name==='Han_Detail'
+ const han=mat.name==='Han_Atlas'
+ if(applied.has(mat)||(!shared&&(!mat.map||(!han&&!hair&&!wetEye&&mat.name!=='Isol_Portrait'))))return
  applied.add(mat)
  const hook=mat.onBeforeCompile.bind(mat)
- const key=mat.customProgramCacheKey()+(hair?'|IsolHair':shared?'|IsolInterior':wetEye?'|IsolCornea':'|IsolSkin')
+ const key=mat.customProgramCacheKey()+(han?'|HanAtlas':hair?'|IsolHair':shared?'|IsolInterior':wetEye?'|IsolCornea':'|IsolSkin')
  mat.customProgramCacheKey=()=>key
  mat.onBeforeCompile=(shader,renderer)=>{
   hook(shader,renderer)
@@ -204,11 +252,17 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0})
    return
   }
   if(!wetEye){
-   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',direct(shared?cartilage:faceDepth,dermis))
+   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',direct(han?hanDepth:shared?cartilage:faceDepth,dermis))
    const rest='varying vec3 restMM;\n'
    shader.uniforms.uRelief={value:relief()}
    shader.vertexShader=rest+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n restMM=position*1000.;')
    shader.fragmentShader=rest+'uniform sampler2D uRelief;\n'+shader.fragmentShader
+  }
+  if(han){
+   mat.map!.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4)
+   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',hanSurface)
+    .replace('#include <opaque_fragment>',hanBounce+'\n#include <opaque_fragment>')
+   return
   }
   if(shared){
    const varying='varying float oral;\n'
