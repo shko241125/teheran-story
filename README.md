@@ -4,6 +4,8 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+[한이솔 Blender 시험 모델과 제작 방법](docs/FITTING.md) · [삼성역 도보](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=fit-walk) · [운전석 옆에서 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=fit-driver) · [얼굴 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=fit-face)
+
 ## 1.16.0　새로 빚은 이솔
 
 [얼굴과 전신 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#record) · [운동복](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=rose) · [조수석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=driver) · [자료와 제작 방법](docs/FORM.md)

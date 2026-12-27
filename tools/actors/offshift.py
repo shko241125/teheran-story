@@ -24,7 +24,7 @@ KNIT='f8f5f2'
 GRAPHITE='373841'
 
 
-def active_jacket(m):
+def active_jacket(m,jersey=False):
     # High waistband, ribbed undershirt, curved princess seams and a
     # standing collar. Dimensions stay in the existing hand-off frame.
     def weight(p):return torso_w(p.z)
@@ -45,7 +45,14 @@ def active_jacket(m):
     # Curved neckline peeks out above the edge where the zip divides.
     soft_panel(m,levels[3:22],lambda u,z:point((u-.5)*1.76,z,-3),weight,
                lambda u,z:shade(KNIT,.91+.055*cos(136*u)+.037*cos(21*u)),36)
-    for lo,hi,col in [(971,1078,GRAPHITE),(1078,1081,'484953'),(1081,1090,GRAPHITE)]:
+    bands=[(971,1078,GRAPHITE),(1078,1081,'484953'),(1081,1090,GRAPHITE)]
+    if jersey:
+        # Keep a single outer surface at the hem as the waist flexes.
+        bands=[(971,1012,GRAPHITE),(1012,1022,'454651')]
+        soft_panel(m,[1022,1024,1027,1034,1051,1075,1082,1090],
+                   lambda u,z:point(tau*u,z,1.5+8*smooth(1086,1040,z)),
+                   weight,lambda u,z:shade('f5f2ee',.95+.043*cos(80*u*pi)-.10*gauss(z,1024,1.2)),80)
+    for lo,hi,col in bands:
         soft_panel(m,[lo,(lo+hi)*.5,hi],lambda u,z:point(tau*u,z,2.5),weight,col,36)
     m.loft([(1409,0,-3,86,57),(1425,0,-4,57,51),(1433,0,-5,48,46),(1436,0,-5,47,46)],
            28,'Chest',KNIT)
@@ -113,8 +120,8 @@ def active_leg(m,s):
     m.track('ankle leggings, socks and trainers')
 
 
-def dress_day(m):
-    active_jacket(m)
+def dress_day(m,jersey=False):
+    active_jacket(m,jersey)
     for s in SIDES:
         active_sleeve(m,s)
         active_leg(m,s)

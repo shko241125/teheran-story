@@ -27,7 +27,7 @@ test('A lock lags behind its moving root and settles at 30, 60 and 120 Hz',()=>{
  assert.ok(Math.max(...peaks)-Math.min(...peaks)<.003)
 })
 
-for(const id of ['isol','isol-day'])test(id+' bends independently in motion and keeps the scalp pinned',async()=>{
+for(const id of ['isol','isol-day','isol-fit'])test(id+' bends independently in motion and keeps the scalp pinned',async()=>{
  const {scene,animations}=await readRig(id)
  const candidates:T.Mesh[]=[]
  scene.traverse(m=>{
@@ -37,7 +37,7 @@ for(const id of ['isol','isol-day'])test(id+' bends independently in motion and 
  const mesh=candidates[0],original=mesh.geometry
  const rest=original.getAttribute('position')
  const head=scene.getObjectByName('Head')!
- const hair=new HairMotion(mesh,head,scene,id==='isol')
+ const hair=new HairMotion(mesh,head,scene,id!=='isol-day')
  const moved=mesh.geometry.getAttribute('position')
  assert.notEqual(moved,rest)
  assert.ok(hair.count>=50)
@@ -66,7 +66,9 @@ for(const id of ['isol','isol-day'])test(id+' bends independently in motion and 
   }
   measured[name]=Math.round(max*10000)/10
   measured[name+'Front']=Math.round(fringe*100000)/100
-  assert.ok(fringe>.00002&&fringe<.004,name+' front '+fringe)
+  // The swept ponytail has no loose front fringe.
+  if(id==='isol-fit')assert.equal(fringe,0)
+  else assert.ok(fringe>.00002&&fringe<.004,name+' front '+fringe)
   assert.ok(max>.001&&max<.1,name+' '+max)
  }
  hair.update(1/60,true,true)

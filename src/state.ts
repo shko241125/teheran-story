@@ -134,8 +134,8 @@ export function copyState(input:unknown):Progress{
  return p
 }
 export class Save {
- constructor(readonly episode:boolean|'signal'|'delivery'|'gt'=false){}
- private get local(){return this.episode==='gt'?'gt-test':this.episode==='delivery'?'coffee-delivery':this.episode==='signal'?'sound-signal':this.episode?'first-morning':'local'}
+ constructor(readonly episode:boolean|'signal'|'delivery'|'gt'|'fitting'=false){}
+ private get local(){return this.episode==='fitting'?'isol-fitting':this.episode==='gt'?'gt-test':this.episode==='delivery'?'coffee-delivery':this.episode==='signal'?'sound-signal':this.episode?'first-morning':'local'}
  private get key(){return this.episode?KEY+':'+this.local:KEY}
  db:IDBDatabase|null=null
  available=true

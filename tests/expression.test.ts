@@ -86,7 +86,7 @@ test('partial rigs and crowd actors stay untouched',async()=>{
  assert(!missing.enabled&&jaw.quaternion.equals(new T.Quaternion()))
 })
 
-for(const id of ['isol','isol-day','minseo','taeseong']){
+for(const id of ['isol','isol-day','isol-fit','minseo','taeseong']){
  test(id+' ships skinned facial controls independent of the clip mixer',async()=>{
   const {scene,animations}=await readRig(id)
   const root=clone(scene)
@@ -180,7 +180,7 @@ if(process.env.EXPRESSION_STATS==='1')test('measure four performers on the packe
 
 // Exhaustive rather than one probe per bone. Run separately from timing
 // samples so the ray intersections cannot skew the controller benchmark.
-if(process.env.EXPRESSION_COVERAGE==='1')for(const id of ['isol','isol-day','minseo','taeseong']){
+if(process.env.EXPRESSION_COVERAGE==='1')for(const id of ['isol','isol-day','isol-fit','minseo','taeseong']){
  test(id+' covers both irises during a blink at the limits of gaze',async()=>{
   const {scene,animations}=await readRig(id)
   const face=createExpression(scene),mixer=new T.AnimationMixer(scene)

@@ -10,10 +10,10 @@ import {ActorView,type CarView} from '../src/view/assets'
 import {Boarding,doorPull} from '../src/view/boarding'
 import {Locomotion} from '../src/view/locomotion'
 
-async function setup(kind:number){
+async function setup(kind:number,id='isol'){
  const g=await freshGame({stage:10,mode:'roam',kind})
  g.teleport(g.spawnAt(1111,2,true))
- const [actor,car]=await Promise.all([readRig('isol',undefined,false),readRig(CARS[kind].id,undefined,false)])
+ const [actor,car]=await Promise.all([readRig(id,undefined,false),readRig(CARS[kind].id,undefined,false)])
  const p=Object.create(ActorView.prototype) as ActorView
  p.skin=actor.scene;p.root=new T.Group();p.root.add(p.skin)
  p.shadow=new T.Mesh()
@@ -52,9 +52,9 @@ async function setup(kind:number){
  return {g,hero,p,move,walk,bone,seat,draw}
 }
 
-test('both doors connect all three authored driving poses without a jump in head, wrists or boots',async()=>{
+for(const id of ['isol','isol-fit'])test(id+' both doors connect all three authored driving poses without a jump in head, wrists or boots',async()=>{
  for(let kind=0;kind<3;kind++)for(const side of [-1,1]){
-  const {g,hero,p,move,bone,seat,draw}=await setup(kind)
+  const {g,hero,p,move,bone,seat,draw}=await setup(kind,id)
   g.marker={...offset(g.car,12*side,0),name:'도보 목적지'}
   const f=neutral()
   for(const enter of [false,true]){

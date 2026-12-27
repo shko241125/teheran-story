@@ -171,7 +171,7 @@ export class Menu {
    this.root.innerHTML=finale(g)
   }else if(page==='inspect'){
    if(!this.studio)this.studio=new Studio(this.hud.director.district,this.g)
-   this.root.innerHTML=inspect(g,this.stage)
+   this.root.innerHTML=inspect(g,this.stage,this.save.episode==='fitting')
    this.studio.select(this.stage)
    const area=this.root.querySelector<HTMLElement>('#turntable')!
    this.studio.control(area)
@@ -345,10 +345,10 @@ export class Menu {
     this.inspectAction('face',0)
    }else this.inspectAction('pose',active)
    Object.assign(view,{horizontal,elevation,zoom,spin})
-   this.root.querySelector('.studio-hd small')!.textContent=day?'아침 운동':'현장 복구팀'
+   this.root.querySelector('.studio-hd small')!.textContent=day?'아침 운동':this.save.episode==='fitting'?'낮게 묶은 머리':'현장 복구팀'
    toggle('spin',spin)
    toggle('pose-3',active===3,day?'인사':'수리')
-   toggle(op,day,day?'현장복':'운동복')
+   toggle(op,day,this.save.episode==='fitting'?(day?'새 모델':'기존 모델'):(day?'현장복':'운동복'))
   }
   if(op==='wheel'){view.wheel();pilot()}
   if(op==='face'){

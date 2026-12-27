@@ -27,8 +27,9 @@ const tmp=new T.Object3D(),color=new T.Color()
 const worker=['#e5edf4','#f4ebdf','#c4dce9','#537694','#f8fafb','#ecaa70','#406284','#f2deb8','#94a897']
 const slacks=['#5f6f82','#596071','#464753','#344654','#96948f','#464f5f','#4a537d','#637f7d','#383f55']
 const npcNames=['citizen','citizen_f','courier']
-export async function loadFleet(){
- await Promise.all([...VEHICLES.flatMap(c=>[c.id,c.id+'-low']),'isol','traffic','shadows',...npcNames].map(model))
+export async function loadFleet(fitting=false){
+ await Promise.all([...VEHICLES.flatMap(c=>[c.id,c.id+'-low']),fitting?'isol-fit':'isol','traffic','shadows',...npcNames].map(model))
+ if(fitting)cache.set('isol',cache.get('isol-fit')!)
 }
 class Stream {
  meshes:{mesh:T.InstancedMesh;paint:boolean}[]=[]

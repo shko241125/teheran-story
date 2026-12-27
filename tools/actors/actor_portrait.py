@@ -21,8 +21,8 @@ EYE_CENTER=1441.
 PUPIL_X=29.96
 PUPIL_Z=1589.88
 
-def portrait_materials(prefix,role=None):
-    image=painted_skin(role=role)
+def portrait_materials(prefix,role=None,image=None):
+    if image is None:image=painted_skin(role=role)
     cornea=material(prefix+'_Cornea',.325,color_tex=image)
     # Tear film reflects less light than the generic glTF dielectric.
     # Limit broad sky reflections so the pupil remains legible in sunlight.
@@ -270,7 +270,7 @@ SKULL=[
     (1634,69,70,-84),(1654,62,61,-76),(1673,48,45,-61),
     (1689,29,22,-43),(1696,7,-1,-19)]
 
-def isol_head(mesh,on_shift):
+def isol_head(mesh,on_shift,tie=None):
     global SKULL
     previous=SKULL
     try:
@@ -285,7 +285,7 @@ def isol_head(mesh,on_shift):
         for s in (-1,1):eye(mesh,s,False,True)
         mesh.track('portrait')
         start=len(mesh.verts)
-        hair(mesh,on_shift)
+        hair(mesh,on_shift,tie)
         for p in mesh.verts[start:]:
             p.x*=1-.069*smooth(1491,1578,p.z)
         mesh.track('hair')
@@ -660,11 +660,16 @@ def _start(a):
     toward=(_TARGET-v*v.dot(_TARGET)).normalized()
     return v,toward,theta,edge-_outer(v)
 
-def swept(a,t,offset=0):
+def swept(a,t,offset=0,low=False):
     """Geodesic from a point on the hairline to the band at the back of the head."""
     v,toward,angle,correction=_start(a)
     theta=max(.01,angle-.15)*clamp(t)
     d=v*cos(theta)+toward*sin(theta)
+    if low:
+        # Preserve the path over the crown before sweeping down to the
+        # nape. A shortest path directly to a low tie crosses the face.
+        tilt=.685*t
+        d.y,d.z=d.y*cos(tilt)-d.z*sin(tilt),d.z*cos(tilt)+d.y*sin(tilt)
     base=_outer(d)+correction*(1-clamp(t))**2
     wave=(.46*cos(14*a+1.02*t)+.22*sin(21*a-1.77*t)+.13*cos(35*a+.62*t))
     wave*=(.47+.53*sin(pi*t))*(1-smooth(.73,1,t))
@@ -742,7 +747,8 @@ def isol_ear(mesh,side,stud):
         mesh.ell(point(77,4.5,-22.7),(2.42,2.55,2.8),HN,'d9b380',10,5,'Metal')
 
 
-def hair(mesh,on_shift):
+def hair(mesh,on_shift,tie=None):
+    def sweep(a,t,offset=0):return swept(a,t,offset,tie is not None)
     first=len(mesh.verts)
     # The sweep is a single continuous cap. The lower ring folds under so that
     # the scalp does not float above the forehead or expose a gap above the ear.
@@ -753,7 +759,7 @@ def hair(mesh,on_shift):
         row=[]
         for k in range(count):
             a=tau*(k/count-.5)
-            p=swept(a,t,(-10 if j==0 else -2.55 if j==1 else -.32 if j==2 else 0))
+            p=sweep(a,t,(-10 if j==0 else -2.55 if j==1 else -.32 if j==2 else 0))
             tone=.96+.089*sin(8*a+.41*t)+.053*cos(17*a-1.3*t)
             tone*=1+.087*cos(21*a-1.8*t)+.064*sin(9*a+1.1*t)
             root=gauss(a,-.17,.068)*(1-smooth(.01,.27,t))
@@ -793,7 +799,7 @@ def hair(mesh,on_shift):
             centre=a+shift*sin(pi*t/.23)
             for edge in (-1,1):
                 u=centre+edge*width
-                p=swept(u,t,d)+Z*h
+                p=sweep(u,t,d)+Z*h
                 col=tint('362629','8a5649',.58*smooth(.04,.001,t))
                 col=shade(col,.93+.22*sin(7*j+edge))
                 row.append(mesh.pt(p,HN,col,(.5+u/tau,t)))
@@ -810,7 +816,7 @@ def hair(mesh,on_shift):
             t=.021+(.77+.18*sin(4*j))*u
             d=-.93+peak*arc**.49
             width=.00042+.00185*arc
-            rows.append([mesh.pt(swept(a+edge*width,t,d),HN,'412a28',
+            rows.append([mesh.pt(sweep(a+edge*width,t,d),HN,'412a28',
                                  (.18+.015*j+edge*.0009,t)) for edge in (-1,1)])
         mesh.grid(rows,False,mat='Hair')
     # A broken fan of fine combed roots softens the hairline at the part.
@@ -827,6 +833,9 @@ def hair(mesh,on_shift):
             rows.append([mesh.pt((x+k*width,y,z-.41*k*width),HN,
                          shade('3b272a',.96+.14*cos(j*4)),(.21+.031*j+.003*k,u)) for k in (-1,1)])
         mesh.grid(rows,False,mat='Hair')
+    if tie is not None:
+        tie(mesh,first)
+        return
     # Loft each lock along a C1 centreline. The local frame follows the
     # bend, so the lock stays broad at the root and flat against the face.
     locks=[

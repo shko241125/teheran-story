@@ -81,7 +81,7 @@ for(const name of files){
    for(const node of lead?['CoffeeR','CoffeeL','Thumb.L','Thumb.R']:['CoffeeL','Thumb.L'])assert.ok(nodes.has(node),name+' → '+node)
    for(const act of lead?['Walk','Run','Ride','Settle','Collect','Hold','Carry','Serve','Enjoy','Salute']:['Accept','Enjoying'])assert.ok(header.animations.some(a=>a.name===act),name+' → '+act)
   }
-  if(name==='models/isol.glb'){
+  if(name==='models/isol.glb'||name==='models/isol-fit.glb'){
    for(const side of ['.L','.R'])for(const bone of ['Clavicle','Arm','Forearm','Hand','Digits'])assert.ok(nodes.has(bone+side),name+' → '+bone+side)
    for(const act of ['Idle','Drive','Enter','Exit','Walk','Run','Repair','Ride','Settle'])assert.ok(header.animations.some(a=>a.name===act),act)
    assert.ok(header.skins.length)
@@ -97,7 +97,7 @@ for(const name of files){
   img++
  }
 }
-const required=['models/isol-day.glb','models/dawn.glb','models/dawn-rider.glb','city/dawn.webp','models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','updates.html','index.html','arrival.webp','arrival-vertical.webp']
+const required=['models/isol-fit.glb','models/isol-day.glb','models/dawn.glb','models/dawn-rider.glb','city/dawn.webp','models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','updates.html','index.html','arrival.webp','arrival-vertical.webp']
 for(const asset of ['sidewalk','wings','cyclebell','storefront','morning','cup','cabin','busbell','passcard','city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch','cane','crosswalk','shuttle','reprise'])required.push('audio/'+asset+'.mp3')
 for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','stone-n','iron','iron-n','grass','bark0','bark1','spray','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station'])required.push('textures/'+asset+'.webp')
 for(const shot of ['front','side','back','roof','door','cab'])required.push('garage/crew-'+shot+'.webp')

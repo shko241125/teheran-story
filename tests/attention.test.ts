@@ -56,7 +56,7 @@ test('driver turns toward the steering direction and releases the neck in reduce
  }
 })
 
-for(const id of ['isol','isol-day'])test(id+' has a joined deformable throat through the full gaze range',async()=>{
+for(const id of ['isol','isol-day','isol-fit'])test(id+' has a joined deformable throat through the full gaze range',async()=>{
  const {scene}=await readRig(id)
  const gaze=new Attention(scene),expression=createExpression(scene)
  // Use geometry, not material names. Only the continuous collar-to-cheek
