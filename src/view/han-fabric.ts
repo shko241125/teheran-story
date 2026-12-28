@@ -24,7 +24,7 @@ export const hanJacket=/* glsl */ `
  // Raglan shoulders, contoured side panels and low back yoke.
  float narrowing=1.-smoothstep(1103.,1328.,h);
  float shoulder=smoothstep(1302.,1468.,h);
- float panel=u-(128.-36.*narrowing-71.*shoulder+9.*(1.-smoothstep(1004.,1130.,h)));
+ float panel=u-(128.-39.*narrowing-71.*shoulder+17.*(1.-smoothstep(995.,1134.,h)));
  float torso=1.-smoothstep(144.,166.,u);
  // The seam follows the lower angle of each shoulder blade.
  float yoke=h-(1291.+.0021*u*u+12.*smoothstep(50.,124.,u));
@@ -98,7 +98,14 @@ export const hanJacket=/* glsl */ `
  base=mix(base,vec3(.778,.520,.575),jersey*.75);
  vec3 knit=base*mix(vec3(1.04,.91,.942),vec3(1.),shirt);
  knit*=1.-panelShade*vec3(.116,.216,.146)-vec3(.065,.146,.098)*highBack;
- knit*=1.-.038*spine+.028*scapular-.014*backPanel;
+ // Broad knitted panels follow the lumbar columns and the curve
+ // of the obliques. They remain in material space during a turn.
+ float column=clothLobe((u-35.-.09*(h-1130.))/37.)*clothLobe((h-1150.)/156.);
+ float gusset=clothLobe((panel-25.)/51.)*clothLobe((h-1136.)/189.);
+ knit*=1.-.067*spine+.056*scapular+backPanel*(.048*column-.038)-.091*gusset;
+ // Light falloff on the medial sleeve is strongest close to the ribs.
+ float medial=1.-smoothstep(157.,202.,u+.12*(h-1260.));
+ knit*=1.-armFit*(.07+.07*medial)*clothLobe((h-1220.)/165.);
  knit*=1.+.045*ribs-.339*seam+.219*thread-.047*welt-.16*placket;
  knit=mix(knit,vec3(.685,.414,.431),tape*.39);
  knit=mix(knit,vec3(.793,.643,.638)*(.89+.18*tooth),enamel);
@@ -121,6 +128,7 @@ export const hanJacket=/* glsl */ `
 
  // The jacket gathers on the inside of each elbow and the low side
  // panels. Distances below are in rest mm so hems never swim with motion.
+ liftMM+=backPanel*(1.24*column+1.35*scapular)-.59*spine;
  vec2 tucks=vec2(0.);
  // Cloth gathers behind a retracted shoulder. The front is compressed
  // on reaching instead. The two sides settle at different times.
@@ -219,7 +227,7 @@ export const hanJacket=/* glsl */ `
      float panelX=115.+23.*taper-15.*knee+3.*smoothstep(642.,785.,h)
                   -14.*smoothstep(784.,937.,h)-8.*legFront;
      float contour=u-panelX;
-     float band=h-910.-.00125*u*u;
+     float band=h-913.-.00105*u*u;
      float outside=smoothstep(-2.-fw,1.+fw,contour)*(1.-smoothstep(-2.,3.,band));
      float pocket=h-726.-.46*z;
      float join=min(abs(band),min(abs(contour)+max(0.,band),abs(pocket)+max(0.,-contour)));
@@ -348,7 +356,7 @@ export function tailorHan(shader:{vertexShader:string,fragmentShader:string}){
      float turn=strain.y*bias;
      float gather=restP.y-944.+.51*(restP.z-31.)-.37*(sideP-221.)+.64*turn;
      float fade=smoothstep(866.,888.,restP.y)*(1.-smoothstep(988.,1010.,restP.y));
-     rollMM=.25*fade*(strain.x+.38*abs(strain.y))*
+     rollMM=.078*fade*(strain.x+.38*abs(strain.y))*
        (1.56*clothLobe((gather+14.)/18.)-.85*clothLobe(gather/13.)+.87*clothLobe((gather-16.)/18.));
     }else if(restP.y>439. && restP.y<574.){
      float behind=smoothstep(18.,57.,restP.z);

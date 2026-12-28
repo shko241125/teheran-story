@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.34.0　팔의 탄력과 등에서 골반까지의 곡선
+
+[동일 자세 8쌍 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#firm) · [걷기와 달리기, 조향 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/log/firm-motion.mp4) · [측정 방법과 남은 문제](docs/FIRM.md)
+
+팔을 흔들거나 운전대를 돌릴 때 위팔이 몸통을 따라 늘어나는 현상을 줄였습니다. 아래팔은 손을 따라 돌아가면서도 굵기를 유지합니다. 등과 골반 사이에서 한쪽 옆구리만 움푹 들어가던 부분을 채웠습니다. [인물 관찰실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#back)에서 등을 비스듬히 돌려 양쪽 윤곽을 확인할 수 있습니다.
+
 ## 1.33.0　운동복과 팔의 움직임
 
 [같은 자세로 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#contour) · [인물 관찰실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#sprint) · [6초 동작 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/log/contour-motion.mp4) · [측정과 한계](docs/CONTOUR.md)

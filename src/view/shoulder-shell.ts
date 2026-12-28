@@ -84,6 +84,12 @@ function shapes(out:Float64Array,x:number,h:number,z:number){
  out[24]=side*(1.8*pit+1.6*sideWall)
  out[25]=3.7*pit+2.9*sleeve+3*panel
  out[26]=3.6*tuck-2.1*pitFold
+ // The deltoid and skin above it glide over a tense upper arm.
+ // Leave the hinge corrective active even at full stiffness.
+ const shaft=smooth(149,163,u)*smooth(1090,1155,h)*smooth(1345,1254,h)
+ const give=1-.97*shaft
+ for(let i=0;i<18;i++)out[i]*=give
+ for(let i=21;i<27;i++)out[i]*=give
 }
 
 // Keep deformation private to this actor. Interleave signed micrometres
@@ -240,9 +246,10 @@ export class ShoulderMotion {
   const skin=this.skin.state,cloth=this.fabric.state
   if(stage>=2&&showMuscle){
    for(let i=0;i<channels;i++){
-    // Leggings follow tissue directly. The sleeve shares only
-    // a little of the fabric delay and stays bonded at the cuff.
-    const v=stage===3&&i%9<4?lerp(skin[i],cloth[i],.06):skin[i]
+    // Activation already has an attack and release. Keep most of
+    // that timing through the sleeve, without a second cloth bounce.
+    // The leggings still follow the slower tissue response.
+    const v=i%9<4?lerp(root[i],skin[i],.18):skin[i]
     this.muscle.values[i]=clamp(v,0,1)
    }
   }

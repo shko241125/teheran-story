@@ -69,6 +69,16 @@ test('The fitted torso has one shallow lumbar curve and a continuous front over 
    assert(curvature<(k>=13?6.5:5),`front curvature at ${x}, ${.95+.02*k} = ${curvature}`)
   }
  }
+ // Oblique views expose a notch that the centreline alone misses.
+ const sideLine=(x:number)=>Array.from({length:23},(_,i)=>depth(x,1+i*.01))
+ const left=sideLine(-.13),right=sideLine(.13)
+ for(let k=0;k<left.length;k++){
+  assert(Math.abs(left[k]-right[k])<5)
+  for(const line of [left,right]){
+   assert(line[k]>27&&line[k]<64)
+   if(k)assert(Math.abs(line[k]-line[k-1])<5.5)
+  }
+ }
  const centre=Array.from({length:21},(_,i)=>depth(0,(1000+i*20)/1000))
  console.log('Back depths every 20 mm',centre.map(Math.round))
  assert(centre[9]>81&&centre[9]<88)
@@ -186,42 +196,78 @@ test('Shoulder motion stays in phase across render rates and clears on a seat ch
  assert(offset.array.every(v=>!v))
 })
 
-test('Both sleeve shafts keep a stable section throughout a sprint',async()=>{
- const {mesh,sample,actor}=await rig()
+test('Both sleeves keep their sections through gait, a steady grip and steering reversals',async()=>{
+ const {mesh,sample,actor,grip,motion}=await rig()
  const {position:p}=mesh.geometry.attributes
  const bones=mesh.skeleton
- const v=new T.Vector3(),bind=new T.Vector3(),mat=new T.Matrix4()
+ const v=new T.Vector3(),bind=new T.Vector3(),mat=new T.Matrix4(),radial=new T.Vector3()
+ const centre=(i:number)=>new T.Vector3().setFromMatrixPosition(bones.boneInverses[i].clone().invert())
  const panels=['ArmL','ArmR','ForearmL','ForearmR'].map((name,j)=>{
   const bone=bones.bones.findIndex(b=>b.name===name)
+  const joint=(j<2?'Forearm':'Hand')+name.slice(-1)
+  const base=centre(bone),axis=centre(bones.bones.findIndex(b=>b.name===joint)).sub(base).normalize()
   const ids=[...new Set(mesh.geometry.index!.array)].filter(i=>{
    const u=p.getX(i)*(j%2?1:-1),y=p.getY(i)
    // Exclude the elbow crease, shoulder cap and cuff.
    return j<2?u>.163&&y>=1.16&&y<=1.25:u>.182&&y>=.925&&y<=1.03
   })
-  assert(ids.length>50)
-  return {bone,ids,peak:new Float32Array(ids.length)}
+  assert(ids.length>200)
+  return {name,bone,base,axis,ids,travel:0,radius:0,axial:0}
  })
- const dt=actor.actions.get('Run')!.getClip().duration/48
- for(let k=0;k<48;k++){
-  sample('Run',k*dt,k?dt:.25)
+ function measure(){
   actor.root.updateMatrixWorld(true)
-  for(const {bone,ids,peak} of panels){
+  for(const panel of panels){
+   const {bone,base,axis,ids}=panel
    mat.copy(bones.boneInverses[bone]).invert()
     .multiply(bones.bones[bone].matrixWorld.clone().invert()).multiply(mesh.matrixWorld)
-   for(const [j,i] of ids.entries()){
-    mesh.getVertexPosition(i,v).applyMatrix4(mat)
-    peak[j]=Math.max(peak[j],1000*v.distanceTo(bind.fromBufferAttribute(p,i)))
+   for(const i of ids){
+    mesh.getVertexPosition(i,v).applyMatrix4(mat).sub(base)
+    bind.fromBufferAttribute(p,i).sub(base)
+    const lengthChange=Math.abs(v.dot(axis)-bind.dot(axis))
+    const radiusChange=Math.abs(radial.copy(v).projectOnPlane(axis).length()-radial.copy(bind).projectOnPlane(axis).length())
+    panel.travel=Math.max(panel.travel,1000*v.distanceTo(bind))
+    panel.radius=Math.max(panel.radius,1000*radiusChange)
+    panel.axial=Math.max(panel.axial,1000*lengthChange)
    }
   }
  }
- const stats=panels.map(({peak})=>{
-  peak.sort()
-  return [peak.length,peak[Math.floor(.95*peak.length)],peak.at(-1)!]
- })
- console.log('Sleeve sample count, P95 and max bone-relative travel (mm)',stats)
- for(const [j,[,p95,max]] of stats.entries()){
-  assert(p95<(j<2?1.6:.45))
-  assert(max<(j<2?3.5:.55))
+ function check(pose:string){
+  for(const {name,travel,radius,axial} of panels){
+   console.log(pose,name,'peak displacement, radius and axial change (mm)',travel,radius,axial)
+   // Pronation moves the material around the bone, so its radius
+   // and length are more meaningful than point travel on the wheel.
+   const rolling=name.startsWith('Forearm')&&(pose==='Hold'||pose==='Drive')
+   assert(radius<(rolling?.17:.35))
+   assert(axial<.35)
+   if(!rolling)assert(travel<.4)
+  }
+  for(const panel of panels)panel.travel=panel.radius=panel.axial=0
+ }
+ for(const action of ['Walk','Run']){
+  const dt=actor.actions.get(action)!.getClip().duration/48
+  for(let k=0;k<48;k++){
+   sample(action,k*dt,k?dt:.25)
+   measure()
+  }
+  check(action)
+ }
+ const steering=new T.Group(),axis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
+ actor.root.add(steering)
+ steering.position.set(0,1.272,-.515)
+ const car={root:actor.root,steering,angle:0} as CarView
+ actor.play('Drive',1,0)
+ for(const name of ['Hold','Drive']){
+  for(let k=0;k<48;k++){
+   grip.restore();actor.mixer.setTime(.25)
+   car.angle=name==='Hold'?0:STEERING_LIMIT*Math.sin(k*Math.PI/24)
+   steering.quaternion.setFromAxisAngle(axis,car.angle)
+   grip.pose(car,1/60,false)
+   grip.support!()
+   grip.effort!.update(1/60)
+   motion.update(1/60)
+   measure()
+  }
+  check(name)
  }
 })
 

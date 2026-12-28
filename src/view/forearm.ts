@@ -47,6 +47,14 @@ function hinges(bones:T.Bone[],bind:T.Matrix4[],ids:T.BufferAttribute,weights:T.
  }
 }
 
+// Linear distribution with tangent-continuous caps.
+function easeEnds(t:number,ease:number){
+ if(t<=0||t>=1)return t<=0?0:1
+ const tail=Math.min(t,1-t)
+ const share=(tail<ease?tail*tail/(2*ease):tail-.5*ease)/(1-ease)
+ return t<.5?share:1-share
+}
+
 // Bind the shafts to their own bones. Interpolating over the full
 // triceps pulled it towards the chest as the elbow swung backwards.
 function sleeveWeights(p:T.BufferAttribute|T.InterleavedBufferAttribute,bones:T.Bone[],ids:T.BufferAttribute,weights:T.BufferAttribute){
@@ -63,11 +71,7 @@ function sleeveWeights(p:T.BufferAttribute|T.InterleavedBufferAttribute,bones:T.
    // Ease only the ends of the ramp. A cubic across the entire
    // hinge concentrated most of the rotation on the middle ring.
    const half=52+12*smooth(44,-12,z)
-   const t=Math.min(1,Math.max(0,.5+(h-1093)/(2*half)))
-   const ease=.16
-   const tail=Math.min(t,1-t)
-   const share=(tail<ease?tail*tail/(2*ease):tail-.5*ease)/(1-ease)
-   const upper=t<.5?share:1-share
+   const upper=easeEnds(.5+(h-1093)/(2*half),.16)
    if(upper===0)ids.setXYZW(i,elbow,0,0,0)
    else ids.setXYZW(i,arm,elbow,0,0)
    weights.setXYZW(i,upper||1,upper?1-upper:0,0,0)
@@ -118,17 +122,44 @@ export function fitForearms(root:T.Object3D){
    bones.push(bone);bind.push(bind[i].clone())
   }
  }
+ // Read the real shaft axes from inverse bind transforms once. The
+ // wrists do not sit vertically below the elbows in the fitted pose.
+ const centre=(i:number)=>new T.Vector3().setFromMatrixPosition(bind[i].clone().invert())
+ const shafts=forearms.map((i,j)=>{
+  const base=centre(i)
+  const wrist=centre(bones.findIndex(b=>b.name===('Hand'+(j?'R':'L'))))
+  return {base,axis:wrist.sub(base).normalize()}
+ })
  const ids=attrs.skinIndex.clone(),weights=attrs.skinWeight.clone()
  sleeveWeights(attrs.position,bones,ids,weights)
  fairArmhole(g,weights)
  for(let i=0;i<ids.count;i++){
-  const h=attrs.position.getY(i)
+  const h=attrs.position.getY(i),x=attrs.position.getX(i)
   if(h<.865)continue
+  // Keep the triceps coupled to the humerus. Higher up, split
+  // the load at the socket, progressively handing the medial seam
+  // to the clavicle. The front and back folds follow different arcs.
+  if(h>1.2&&h<1.4&&Math.abs(x)>.104){
+   const a=weights.getX(i),c=weights.getY(i),u=Math.abs(x),z=attrs.position.getZ(i)
+   const span=u+.005*smooth(0,.043,z)
+   const outer=smooth(.14,.18,span)*.75*smooth(.104,.149,u)
+   const anchor=smooth(.75,.934,a)
+   const t=(outer+(1-outer)*anchor)*smooth(1.38,1.245,h)*smooth(1.2,1.225,h)
+   const socket=.6*smooth(1.2,1.25,h)*smooth(1.39,1.31,h)*smooth(.104,.147,u)
+   const chest=Math.max(0,1-a-c)*(1-t)
+   weights.setXYZ(i,a+t*(1-a),c*(1-t)+socket*chest,(1-socket)*chest)
+  }
   for(let k=0;k<4;k++){
    const side=forearms.indexOf(ids.getComponent(i,k))
    const w=weights.getComponent(i,k)
    if(side<0||w===0)continue
-   const t=2*smooth(1.084,.865,h),start=first+side*2
+   // Distance along the ulna, so all vertices on one transverse
+   // section receive the same roll. Nearly constant angular speed
+   // through the shaft limits diagonal shear at the radius midpoint.
+   const {base,axis}=shafts[side]
+   const along=(x-base.x)*axis.x+(h-base.y)*axis.y+(attrs.position.getZ(i)-base.z)*axis.z
+   const fraction=easeEnds((along-.005)/.224,.070)
+   const t=2*fraction*(.79+.21*fraction),start=first+side*2
    const a=t<1?start:start+1,b=t<1?start+1:forearms[side]
    const mix=t<1?t:t-1
    let spare=0

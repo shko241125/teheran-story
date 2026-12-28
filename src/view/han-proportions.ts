@@ -63,11 +63,11 @@ const frontLine=profile([
 ])
 // Back: centre, lateral roll, lumbar columns, scapula, pelvis.
 const backLine=profile([
- [815,81,4,0,0,4],[855,91,5,0,0,6],[895,96,6,0,0,8],
- [935,96,7,0,0,5],[975,94,9,0,0,1],[1015,91,12,1,0,0],
- [1060,88,14,2,0,0],[1100,86,13,3,0,0],[1140,85,13,5.6,0,0],
- [1180,86,13,3,0,0],[1220,88,13,2,1,0],[1260,90,13,1.5,4,0],
- [1300,93,11,1,8,0],[1340,96,9,.5,13.5,0],[1370,98,7,0,10,0],
+ [815,81,4,0,0,4],[855,90,5,0,0,7],[895,95,6,0,0,9],
+ [935,96,7,0,0,6],[975,94,8,0,0,2],[1015,91,10,1,0,0],
+ [1060,88,11,2,0,0],[1100,87,12,4,0,0],[1140,86,12,5.4,0,0],
+ [1180,87,12,3.8,0,0],[1220,89,12,2,1.5,0],[1260,91,12,1.5,5,0],
+ [1300,94,11,1,9,0],[1340,96,9,.5,13.5,0],[1370,98,7,0,10,0],
  [1400,99,5,0,6,0],[1430,98,2,0,4,0]
 ])
 const bell=(x:number)=>Math.exp(-x*x)
@@ -76,7 +76,7 @@ function panelDepth(u:number,h:number,z:number){
  // Release the centre between the thighs and below the seat. End the
  // lateral fit before the inside of the sleeve, even on the raised arm.
  const lower=smooth(815,899,h)*smooth(942,885,h)*smooth(7,55,u)
- const pelvis=Math.max(lower,smooth(882,955,h))
+ const pelvis=1-(1-lower)*(1-smooth(882,955,h))
  const radius=158+17*smooth(1240,1375,h)
  const side=smooth(radius,radius-39,u)
  const r=u*.01
@@ -98,13 +98,35 @@ function panelDepth(u:number,h:number,z:number){
  return lerp(z,target,.92*pelvis*side*cover*smooth(1430,1370,h))
 }
 
+// The posterior depth field becomes almost tangent to the side seam.
+// Fit the lateral span in the complementary direction here. Each row
+// gives height, half breadth, sagittal centre, and transverse curvature.
+// Keep the edge clear of the forearm in the atlas rest pose.
+const lateralLine=profile([
+ [810,178,0,.0036],[850,178,-2,.0037],[890,173,-5,.0038],
+ [930,165,-7,.0039],[970,155,-3,.0040],[1010,146,2,.0039],
+ [1050,138,5,.0041],[1090,135,6,.0044],[1120,134.5,6,.0046],
+ [1155,135,4,.0046],[1190,139,1,.0045],[1220,142,-1,.0042],
+ [1250,143,0,.0041],[1270,145,0,.0040]
+])
+function flankWidth(u:number,h:number,z:number){
+ if(h<=810||h>=1270||u<=84)return u
+ const edge=lerp(196,154,smooth(905,1070,h))
+ if(u>=edge)return u
+ const [width,centre,curve]=lateralLine(h)
+ const d=z-centre
+ const t=smooth(810,891,h)*smooth(1270,1210,h)*smooth(84,119,u)*smooth(edge,edge-10,u)
+ const weight=t*smooth(81,48,Math.abs(d))
+ return lerp(u,width-d*d*(curve+.00000051*d*d),.89*weight)
+}
+
 // Centre the sleeve around the hinge, with distinct transverse and
 // sagittal radii. Keep a little of the scan's asymmetry and taper back
 // to the untouched cuff. The fit never crosses the medial rib surface.
 const hinge=profile([
- [965,228,4,34,33],[1010,224,9,38,37],[1040,222,11,39,38],
- [1074,220,16,37,35],[1093,219,18,36,34],[1118,215,16,37,36],
- [1160,208,11,40,41],[1195,204,7,42,43],[1235,201,4,42,41]
+ [965,230,1,34,33],[1010,226,7,37,36.5],[1040,224,11,38,37],
+ [1074,221,16,36.5,35],[1093,220,18,36,34.5],[1118,217,16,37,36],
+ [1160,212,12,39,39.5],[1195,207,8,41,41.5],[1235,202,5,42,42]
 ])
 
 function fit(x:number,y:number,z:number,out:T.Vector3){
@@ -167,14 +189,15 @@ function fit(x:number,y:number,z:number,out:T.Vector3){
  // Round the triceps into the shoulder cap, above the biceps belly.
  dz+=4.5*triceps*smooth(-7,-44,z)
  const lateral=u+dx,depthZ=z+dz
- if(y>965&&y<1235&&lateral>151){
+ if(y>965&&y<1235&&lateral>lerp(183,154,smooth(968,1050,y))){
   const [cx,cz,rx,rz]=hinge(y)
   const radius=Math.hypot((lateral-cx)/rx,(depthZ-cz)/rz)
-  const part=smooth(151,166,lateral)*smooth(965,1045,y)*smooth(1235,1168,y)
-  const scale=lerp(1,1/Math.max(.72,radius),.69*part)
+  const part=smooth(151,166,lateral)*smooth(965,1023,y)*smooth(1235,1180,y)
+  const scale=lerp(1,1/Math.max(.72,radius),.78*part)
   return out.set(side*(cx+scale*(lateral-cx)),y,cz+scale*(depthZ-cz))
  }
- return out.set(side*lateral,y,panelDepth(lateral,y,depthZ))
+ const sagittal=panelDepth(lateral,y,depthZ)
+ return out.set(side*flankWidth(lateral,y,sagittal),y,sagittal)
 }
 
 export function fitProportions(g:T.BufferGeometry){
