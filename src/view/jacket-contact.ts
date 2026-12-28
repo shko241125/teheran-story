@@ -90,8 +90,8 @@ export class JacketContact {
     // The bonded zipper, hem and cuff stay on the reference surface.
     const free=smooth(1015,1060,y)*smooth(1440,1380,y)*smooth(11,42,u)
     const shaft=smooth(147,181,u)*smooth(1350,1245,y)
-    mob.push(free*(1-.93*shaft))
-    ease.push(.14+1.36*smooth(135,60,u)*smooth(1360,1200,y))
+    mob.push(free*(1-.90*shaft))
+    ease.push(.045+.095*smooth(135,60,u)*smooth(1360,1200,y))
    }
    if(pins.has(i))mob[j]=0
    if(this.weld[i]<0)this.ids.push(i)
@@ -171,7 +171,7 @@ export class JacketContact {
      this.base[b]=base
      skin[b]=this.rest[b]+base-n*gap
      const under=skin[b]-this.rest[b]
-     this.goal[b]=base+free*(data[a+c]*.001+gain-base-.63*n-(c===1?.48:0))
+     this.goal[b]=base+free*(data[a+c]*.001+gain-base-.21*n-(c===1?.055:0))
      if(init){
       this.current[b]=base
       this.speed[b]=0
@@ -203,7 +203,7 @@ export class JacketContact {
   const x=this.current,v=this.speed,n=this.normal,s=this.prior,step=this.step
   const next=this.next,goal=this.goal
   let contacts=0,stick=0,slide=0,min=Infinity
-  const inertia=h/(1+64*h)
+  const inertia=h/(1+98*h)
   for(let j=0;j<this.nodes.length;j++){
    const k=j*3,from=this.start[j],end=this.start[j+1],m=this.mobility[j]
    // Jacobi membrane force on the displacement field, retaining the
@@ -213,7 +213,7 @@ export class JacketContact {
     if(!m){next[c]=goal[c];continue}
     let sum=0
     for(let e=from;e<end;e++)sum+=x[3*this.edge[e]+c-k]-x[c]
-    const accel=2460*(goal[c]-x[c])+1680*sum/Math.max(1,end-from)
+    const accel=4380*(goal[c]-x[c])+1680*sum/Math.max(1,end-from)
     const predicted=x[c]+inertia*(v[c]+h*accel)
     next[c]=goal[c]+m*clampSlip(predicted-goal[c])
    }
@@ -237,6 +237,16 @@ export class JacketContact {
     next[k+1]+=pressure*b-drag*ty
     next[k+2]+=pressure*c-drag*tz
    }
+   // Project onto a small ball centred on the skin's *current*
+   // material point. Both the centre and the contact solution have
+   // valid normal clearance, so the segment between them does too.
+   const atRest=thickness+this.ease[j]*m
+   const dx=next[k]-s[k]-a*atRest,dy=next[k+1]-s[k+1]-b*atRest,dz=next[k+2]-s[k+2]-c*atRest
+   const limit=.42*m,rr=dx*dx+dy*dy+dz*dz
+   if(rr>limit*limit){
+    const excess=1-limit/Math.sqrt(rr)
+    next[k]-=excess*dx;next[k+1]-=excess*dy;next[k+2]-=excess*dz
+   }
    min=Math.min(min,(next[k]-s[k])*a+(next[k+1]-s[k+1])*b+(next[k+2]-s[k+2])*c)
   }
   for(let i=0;i<x.length;i++)v[i]=(next[i]-x[i])/h
@@ -244,4 +254,4 @@ export class JacketContact {
   this.contacts=contacts;this.sticking=stick;this.sliding=slide;this.minGap=min
  }
 }
-function clampSlip(mm:number){return Math.max(-2.8,Math.min(2.8,mm))}
+function clampSlip(mm:number){return Math.max(-.34,Math.min(.34,mm))}

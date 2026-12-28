@@ -90,9 +90,15 @@ export const hanJacket=/* glsl */ `
  // Remove the old atlas crease crossing the rear axillary fold.
  float hollowBack=length((vec3(u,h,z)-vec3(143.,1300.,59.))/vec3(42.,63.,75.));
  base=mix(base,max(base,vec3(.586,.363,.424)),.84*(1.-smoothstep(.21,1.36,hollowBack)));
+ // Suppress the photographed gathers under the ribs and beside
+ // the waistband. Retain the trim and the exposed white base layer.
+ float stretch=smoothstep(998.,1040.,h)*(1.-smoothstep(1320.,1416.,h));
+ float armFit=smoothstep(153.,185.,u)*smoothstep(913.,977.,h);
+ float jersey=max(armFit,stretch)*(1.-shirt);
+ base=mix(base,vec3(.778,.520,.575),jersey*.75);
  vec3 knit=base*mix(vec3(1.04,.91,.942),vec3(1.),shirt);
- knit*=1.-panelShade*vec3(.159,.287,.187)-vec3(.065,.146,.098)*highBack;
- knit*=1.-.062*spine+.035*scapular-.023*backPanel;
+ knit*=1.-panelShade*vec3(.116,.216,.146)-vec3(.065,.146,.098)*highBack;
+ knit*=1.-.038*spine+.028*scapular-.014*backPanel;
  knit*=1.+.045*ribs-.339*seam+.219*thread-.047*welt-.16*placket;
  knit=mix(knit,vec3(.685,.414,.431),tape*.39);
  knit=mix(knit,vec3(.793,.643,.638)*(.89+.18*tooth),enamel);
@@ -121,21 +127,23 @@ export const hanJacket=/* glsl */ `
  if(h>1025. && h<1425. && u>16.){
    float gate=smoothstep(16.,62.,u)*(1.-smoothstep(153.,208.,u));
    float load=rear*max(-reach,0.)+(1.-rear)*max(reach,0.);
-   float pitHold=gate*(.13+.54*load+.29*max(closeArm,0.))*
+   float rim=clothLobe((u-141.-.21*(h-1270.))/39.);
+   float pitHold=gate*rim*(.08+.61*load+.17*max(closeArm,0.))*
      smoothstep(1140.,1250.,h)*(1.-smoothstep(1320.,1410.,h));
    // The solver supplies signed fabric lift and slip along the spine
    // in mm. Compression bunches the fabric above a contact patch.
    float shear=clamp(seamMotion.y,-2.,2.);
-   float squeeze=smoothstep(.05,1.65,-seamMotion.x);
-   float hinge=h-1277.+1.8*shear+.53*(u-115.)+.23*(z-36.)+12.*twist+9.*raise;
+   float squeeze=smoothstep(.03,.19,-seamMotion.x);
+   float hinge=h-1271.+1.8*shear+.37*(u-136.)+.19*z+6.*twist-9.*raise;
+   hinge+=.0031*(z-12.)*(z-12.);
    tucks+=pressFold(hinge+.0019*bladeU*bladeU,9.8)*pitHold;
-   tucks+=pressFold(hinge-21.-.22*bladeU,6.7)*pitHold*.67;
+   tucks+=pressFold(hinge-16.-.15*bladeU,6.3)*pitHold*.35;
    float fan=h-1247.+2.3*shear-.56*(u-86.)-16.*reach+10.*twist;
-   float wrap=gate*backPanel*smoothstep(1080.,1160.,h);
+   float wrap=.38*gate*backPanel*smoothstep(1080.,1160.,h);
    tucks+=pressFold(fan,13.)*wrap*(.17+.44*max(0.,-reach));
    tucks+=pressFold(fan+27.+.24*bladeU,8.4)*wrap*(.13+.21*abs(twist));
    float waistRoll=h-1084.+.4*(u-74.)-8.*reach+shear;
-   float low=gate*backPanel*(.15+.15*abs(reach)+.24*squeeze);
+   float low=.32*gate*backPanel*(.15+.15*abs(reach)+.24*squeeze);
    tucks+=pressFold(waistRoll,10.5)*low;
    tucks+=pressFold(waistRoll-27.-.21*bladeU,7.8)*low*.56;
    liftMM+=backPanel*gate*.64*seamMotion.x;
@@ -143,22 +151,18 @@ export const hanJacket=/* glsl */ `
  if(h>856. && h<1310.){
    float asymmetric=sign(restMM.x);
    if(u>155.){
-     float across=u-206.;
-     float depth=z-74.;
-     float inside=1.-smoothstep(-19.,42.,depth+.29*across);
-     float elbow=h-1092.+2.6*asymmetric+.006*depth*depth+.31*depth;
-     float gather=smoothstep(-28.,22.,across-.68*depth);
-     // x/y store hand compression and z/w the lagged, signed torque.
+     // The real hinge is at (220,1093,18) mm after fitting the
+     // sleeves. Only the concave face shortens when taking the wheel.
+     float across=u-220.;
+     float depth=z-18.;
+     float inside=1.-smoothstep(-23.,10.,depth+.14*across);
      vec2 strain=restMM.x<0.?uGrip.xz:uGrip.yw;
      float bunch=strain.x+.38*abs(strain.y);
-     elbow+=strain.y*(.103*across-.076*depth);
-     float stress=(.48+.66*clothBend+.28*bunch)*smoothstep(155.,177.,u);
-     // Let two oblique folds meet at the inner seam. The back is taut.
-     tucks+=pressFold(elbow+.53*across,6.7)*stress*inside;
-     tucks+=pressFold(elbow-15.-.44*across,5.2)*stress*(1.-.65*gather);
-     tucks+=pressFold(elbow+17.+.58*across-.64*depth,4.4)*stress*gather;
-     tucks+=pressFold(elbow+7.+.64*across+.45*depth,4.2)*stress*(1.-gather)*.83;
-     tucks+=pressFold(elbow-28.-.58*depth+.49*across,7.9)*stress*.58*gather;
+     float elbow=h-1093.+.31*across+.004*across*across+.72*asymmetric;
+     elbow+=strain.y*(.053*across-.038*depth);
+     float stress=(.058+.79*clothBend+.08*bunch)*smoothstep(164.,187.,u);
+     tucks+=pressFold(elbow,6.4)*stress*inside;
+     tucks+=pressFold(elbow-13.-.28*across,4.6)*stress*inside*.36;
      // Low folds just above the close-cut wristband.
      float wrist=h-905.-.38*(u-231.)+.47*(z-25.);
      float bias=(u-231.)*.46-(z-25.)*.38;
@@ -173,7 +177,7 @@ export const hanJacket=/* glsl */ `
      tucks+=pressFold(twistFold-19.+.76*bias,5.6)*bunch*(.71-.56*loaded);
    }else if(h>1010.){
      float waist=hem-41.-.16*(u-87.)+.00148*(z+25.)*(z+25.)-4.*asymmetric;
-     float hold=smoothstep(12.,71.,u)*(1.-smoothstep(131.,155.,u))*smoothstep(1010.,1028.,h);
+     float hold=.31*smoothstep(12.,71.,u)*(1.-smoothstep(131.,155.,u))*smoothstep(1010.,1028.,h);
      float flank=1.-smoothstep(51.,120.,abs(z+35.));
      float bias=(u-94.)*.41+.21*z;
      // Short ripples from the side panels, opposite diagonals at the
@@ -238,11 +242,11 @@ export const hanJacket=/* glsl */ `
                   *smoothstep(6.,10.,contour)*(1.-smoothstep(19.,25.,abs(z+7.)));
      vec3 compression=diffuseColor.rgb;
      compression*=1.+outside*vec3(.32,.27,.36)-.175*smoothstep(-2.,1.,band)-.26*vents;
-     compression*=1.+.115*creaseK+seamFade*(.27*twin-.41*channel);
+     compression*=1.+.046*creaseK+seamFade*(.27*twin-.41*channel);
      compression+=vec3(.23,.167,.176)*max(marker,calfTag)*seamFade;
      diffuseColor.rgb=mix(diffuseColor.rgb,compression,leg);
      roughnessFactor=mix(roughnessFactor,.728-.093*outside+.056*vents-.19*marker*seamFade,leg);
-     lowerLift+=.71*creaseK+.45*(1.-smoothstep(1.18,4.,join))-.27*(1.-smoothstep(.4,1.1,join));
+     lowerLift+=.29*creaseK+.45*(1.-smoothstep(1.18,4.,join))-.27*(1.-smoothstep(.4,1.1,join));
    }
    float sock=0.,shoe=0.;
    if(h<199.) {
@@ -289,6 +293,7 @@ export const hanJacket=/* glsl */ `
  // Filter the narrow creases first. At a distance retain only the
  // silhouette change from the skinned mesh. Differentiate before masking.
  float tuckFade=1.-smoothstep(2.1,6.2,fw);
+ tucks*=.52;
  float valley=min(1.47,tucks.y)*reliefMask*tuckFade;
  diffuseColor.rgb*=1.-vec3(.16,.204,.191)*valley;
  // Reuse the same pore tile as tiny flecks in the knit. Add a little
@@ -343,16 +348,11 @@ export function tailorHan(shader:{vertexShader:string,fragmentShader:string}){
      float turn=strain.y*bias;
      float gather=restP.y-944.+.51*(restP.z-31.)-.37*(sideP-221.)+.64*turn;
      float fade=smoothstep(866.,888.,restP.y)*(1.-smoothstep(988.,1010.,restP.y));
-     rollMM=fade*(strain.x+.38*abs(strain.y))*
+     rollMM=.25*fade*(strain.x+.38*abs(strain.y))*
        (1.56*clothLobe((gather+14.)/18.)-.85*clothLobe(gather/13.)+.87*clothLobe((gather-16.)/18.));
-    }else if(sideP>163. && restP.y>1010. && restP.y<1170.){
-     float offset=restP.y-1092.+.36*(sideP-206.);
-     float inner=1.-smoothstep(48.,108.,restP.z+.49*(sideP-206.));
-     rollMM=inner*(.34+.82*clothBend)*smoothstep(163.,180.,sideP)*
-       (clothLobe((offset-17.)/24.)-.64*clothLobe((offset+8.)/15.));
     }else if(restP.y>439. && restP.y<574.){
      float behind=smoothstep(18.,57.,restP.z);
-     rollMM=.87*clothBend*behind*clothLobe((restP.y-518.+.22*(sideP-99.))/25.);
+     rollMM=.3*clothBend*behind*clothLobe((restP.y-518.+.22*(sideP-99.))/25.);
     }
     transformed+=normal*(rollMM*.001);
    #endif

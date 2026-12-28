@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>허리선과 달리는 팔 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="테헤란로 블랙아웃 1.32에서 달라진 이솔의 허리선, 달릴 때의 팔과 재킷 움직임을 같은 자세로 비교해 보세요.">
+<title>이솔의 운동복과 팔의 움직임 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="테헤란로 블랙아웃 1.33에서 달라진 이솔의 옆모습과 달리기, 운전할 때 접히는 소매를 같은 자세로 비교해 보세요.">
 <meta property="og:image" content="/arrival.webp">
 <link rel="icon" href="/relay.svg">
 <style>
@@ -119,10 +119,10 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 :is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride) .wipe span{font-size:1.16rem}
 :is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride) details{margin:26px 0 38px}
 @media(max-width:740px){:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape,#contour) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape,#contour) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape,#contour) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape,#contour) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
 :is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride) h3{margin-top:1.5em}
 :is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride) .mobile img{border-radius:13px}
 :is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance,#stride) .wipe input{touch-action:pan-y}
@@ -132,36 +132,106 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 #adapt .sequence figcaption{font-size:.9rem;margin-top:10px}
 #adapt kbd{border:1px solid #668490;border-radius:6px;padding:0 6px;font-family:monospace}
 @media(max-width:640px){#adapt .sequence{grid-template-columns:1fr;gap:20px}#adapt .sequence img{aspect-ratio:3.1;object-fit:cover;object-position:50% 64%}}
-:is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape) .jog{display:flex;align-items:center;justify-content:space-between;gap:8px}
-:is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape) .jog output{color:var(--sky);font-variant-numeric:tabular-nums}
-:is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape) .jog button{flex:0 1 33%}
+:is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape,#contour) .jog{display:flex;align-items:center;justify-content:space-between;gap:8px}
+:is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape,#contour) .jog output{color:var(--sky);font-variant-numeric:tabular-nums}
+:is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride,#back,#drape,#contour) .jog button{flex:0 1 33%}
 :is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride) kbd{font-family:monospace;padding:0 7px;border:1px solid #738b94;border-radius:4px}
 :is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride) .flowpair{margin:24px auto}
 :is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride) .log-shot{width:100%;height:auto;border-radius:12px;display:block}
-#stride .wipe,:is(#muscle,#back,#drape) .wipe{--wipe:28%}
-:is(#muscle,#back,#drape) .wipe input{touch-action:pan-y}
-:is(#muscle,#back,#drape) .wipe span{font:700 14px/1.5 TH,sans-serif}
-:is(#muscle,#back,#drape) .flowpair,:is(#muscle,#back,#drape) details{margin:24px 0 36px}
-:is(#muscle,#back,#drape) summary{cursor:pointer;color:var(--sky);font-weight:680}
-:is(#muscle,#back,#drape) .log-shot{display:block;width:100%;height:auto;border-radius:12px}
-:is(#muscle,#back,#drape) .cta{flex-wrap:wrap}
-:is(#back,#drape) .wipe{--wipe:50%}
-:is(#back,#drape) .film{display:grid;grid-template-columns:1.4fr 1fr;gap:30px;align-items:center;margin-bottom:36px}
-:is(#back,#drape) video{display:block;width:100%;height:auto;aspect-ratio:20/13;border-radius:13px;background:#142029}
-:is(#back,#drape) .film h2{margin-top:0}
-@media(max-width:800px){:is(#back,#drape) .film{grid-template-columns:1fr}}
+#stride .wipe,:is(#muscle,#back,#drape,#contour) .wipe{--wipe:28%}
+:is(#muscle,#back,#drape,#contour) .wipe input{touch-action:pan-y}
+:is(#muscle,#back,#drape,#contour) .wipe span{font:700 14px/1.5 TH,sans-serif}
+:is(#muscle,#back,#drape,#contour) .flowpair,:is(#muscle,#back,#drape,#contour) details{margin:24px 0 36px}
+:is(#muscle,#back,#drape,#contour) summary{cursor:pointer;color:var(--sky);font-weight:680}
+:is(#muscle,#back,#drape,#contour) .log-shot{display:block;width:100%;height:auto;border-radius:12px}
+:is(#muscle,#back,#drape,#contour) .cta{flex-wrap:wrap}
+:is(#back,#drape,#contour) .wipe{--wipe:50%}
+:is(#back,#drape,#contour) .film{display:grid;grid-template-columns:1.4fr 1fr;gap:30px;align-items:center;margin-bottom:36px}
+:is(#back,#drape,#contour) video{display:block;width:100%;height:auto;aspect-ratio:20/13;border-radius:13px;background:#142029}
+:is(#back,#drape,#contour) .film h2{margin-top:0}
+@media(max-width:800px){:is(#back,#drape,#contour) .film{grid-template-columns:1fr}}
+#contour .play-test{display:grid;grid-template-columns:2.85fr 1fr 1fr;align-items:start;gap:14px;margin:24px 0 36px}
+@media(max-width:740px){#contour .play-test{grid-template-columns:1fr 1fr}#contour .play-test figure:first-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#drape">제작 기록</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#contour">제작 기록</a></nav>
 <main>
 <header class="curves story14">
 <img src="/arrival.webp" alt="테헤란로 위의 한이솔과 선율 GT" fetchpriority="high" width="1920" height="1080">
-<small>테헤란로　 /　1.32.0</small>
-<h1>달리는 이솔을<br>옆에서 보면</h1>
-<p>허리에서 어깨로 이어지는 선과 팔꿈치를 접을 때 소매가 움직이는 모습을 살펴보세요.</p>
-<div class="cta"><a href="/character.html#sprint">달리기 0.5배속</a><a href="#drape">교정 전후 비교</a></div>
+<small>테헤란로　 /　1.33.0</small>
+<h1>이솔의 운동복이<br>몸을 따라 움직이도록</h1>
+<p>옆에서 본 허리선과 팔꿈치를 깊게 접는 순간을 비교해 보세요.</p>
+<div class="cta"><a href="#contour">교정 전후 보기</a><a href="/character.html#sprint">관찰실에서 달리기</a></div>
 </header>
+<section id="contour" data-frames="120">
+<small>1.33　 /　한이솔의 움직임</small>
+<h2>팔을 접을 때 달라지는 소매</h2>
+<p>세로선을 움직여 왼쪽의 1.32와 오른쪽의 1.33을 비교해 보세요. 팔꿈치 안쪽에 짧은 접힘을 남기고 바깥쪽은 뼈 끝을 따라 둥글게 다듬었습니다. 운전대를 돌릴 때는 겨드랑이 앞뒤가 서로 다른 방향으로 움직입니다.</p>
+<div class="flowpair"><figure><div class="wipe">
+<img src="/log/contour-final-arc5.webp" alt="1.33 질주 중 깊게 굽힌 팔꿈치" width="600" height="332" loading="lazy">
+<img src="/log/contour-old-arc5.webp" alt="1.32 질주 중 깊게 굽힌 팔꿈치" width="600" height="332" loading="lazy">
+<span>1.32</span><span>1.33</span><i></i><input type="range" min="0" max="100" value="50" aria-label="질주 중 깊게 굽힌 팔꿈치 비교">
+</div><figcaption>질주 중 깊게 굽힌 팔꿈치</figcaption></figure><figure><div class="wipe">
+<img src="/log/contour-final-left.webp" alt="1.33 운전대를 올리는 쪽의 겨드랑이와 팔 안쪽" width="600" height="332" loading="lazy">
+<img src="/log/contour-old-left.webp" alt="1.32 운전대를 올리는 쪽의 겨드랑이와 팔 안쪽" width="600" height="332" loading="lazy">
+<span>1.32</span><span>1.33</span><i></i><input type="range" min="0" max="100" value="50" aria-label="운전대를 올리는 쪽의 겨드랑이와 팔 안쪽 비교">
+</div><figcaption>운전대를 올리는 쪽의 겨드랑이와 팔 안쪽</figcaption></figure></div>
+<div class="film" id="contour-motion">
+<figure>
+<video controls playsinline muted loop preload="none" width="800" height="520" poster="/log/contour-poster.webp" aria-label="관찰실에서 본 걷기, 달리기, 핸들 돌리기">
+<source src="/log/contour-motion.mp4" type="video/mp4">
+<a href="/log/contour-motion.mp4">6초 영상 열기</a>
+</video>
+<div class="chapters" role="group" aria-label="장면 선택">
+<button type="button" data-at="0">걷기</button><button type="button" data-at="2">달리기</button><button type="button" data-at="4">운전대 돌리기</button>
+</div>
+<div class="chapters jog" role="group" aria-label="한 장씩 보기">
+<button type="button" data-step="-1">이전 장</button><output aria-label="영상 위치">1 / 120</output><button type="button" data-step="1">다음 장</button>
+</div>
+</figure>
+<div><h2>한 장씩 멈춰 보기</h2>
+<p>걷기에서 달리기로 넘어가면 뒤로 뻗은 팔의 소매를, 운전할 때는 손을 따라 움직이는 어깨를 눈여겨보세요.</p>
+<div class="cta"><a href="/character.html#sprint">달리기 0.5배속</a><a href="/character.html#grip">운전대 보기</a></div></div></div>
+<h2>가슴에서 복부로, 등에서 골반으로</h2>
+<p>가슴 아래와 옆구리에 고정돼 있던 깊은 주름을 줄이고, 재킷과 레깅스가 만나는 허리선을 둥글게 이었습니다. 선 자세의 모델에서 허리띠 위아래 20 mm 구간의 앞면 깊이 차이가 약 17 mm에서 3 mm로 줄었습니다.</p>
+<div class="flowpair"><figure><div class="wipe">
+<img src="/log/contour-final-profile.webp" alt="1.33 옆에서 본 가슴과 복부, 허리띠의 연결" width="424" height="478" loading="lazy">
+<img src="/log/contour-old-profile.webp" alt="1.32 옆에서 본 가슴과 복부, 허리띠의 연결" width="424" height="478" loading="lazy">
+<span>1.32</span><span>1.33</span><i></i><input type="range" min="0" max="100" value="50" aria-label="옆에서 본 가슴과 복부, 허리띠의 연결 비교">
+</div><figcaption>옆에서 본 가슴과 복부, 허리띠의 연결</figcaption></figure><figure><div class="wipe">
+<img src="/log/contour-final-diagonal.webp" alt="1.33 비스듬히 본 옆구리와 골반" width="424" height="478" loading="lazy">
+<img src="/log/contour-old-diagonal.webp" alt="1.32 비스듬히 본 옆구리와 골반" width="424" height="478" loading="lazy">
+<span>1.32</span><span>1.33</span><i></i><input type="range" min="0" max="100" value="50" aria-label="비스듬히 본 옆구리와 골반 비교">
+</div><figcaption>비스듬히 본 옆구리와 골반</figcaption></figure></div>
+<details><summary>등과 정면, 반대 방향 조향 비교</summary>
+<div class="flowpair"><figure><div class="wipe">
+<img src="/log/contour-final-back.webp" alt="1.33 날개뼈부터 허리까지 흐르는 등판" width="424" height="478" loading="lazy">
+<img src="/log/contour-old-back.webp" alt="1.32 날개뼈부터 허리까지 흐르는 등판" width="424" height="478" loading="lazy">
+<span>1.32</span><span>1.33</span><i></i><input type="range" min="0" max="100" value="50" aria-label="날개뼈부터 허리까지 흐르는 등판 비교">
+</div><figcaption>날개뼈부터 허리까지 흐르는 등판</figcaption></figure><figure><div class="wipe">
+<img src="/log/contour-final-front.webp" alt="1.33 가슴 아래와 배의 주름" width="424" height="478" loading="lazy">
+<img src="/log/contour-old-front.webp" alt="1.32 가슴 아래와 배의 주름" width="424" height="478" loading="lazy">
+<span>1.32</span><span>1.33</span><i></i><input type="range" min="0" max="100" value="50" aria-label="가슴 아래와 배의 주름 비교">
+</div><figcaption>가슴 아래와 배의 주름</figcaption></figure><figure><div class="wipe">
+<img src="/log/contour-final-fast.webp" alt="1.33 뒤에서 본 달리기와 어깨" width="600" height="332" loading="lazy">
+<img src="/log/contour-old-fast.webp" alt="1.32 뒤에서 본 달리기와 어깨" width="600" height="332" loading="lazy">
+<span>1.32</span><span>1.33</span><i></i><input type="range" min="0" max="100" value="50" aria-label="뒤에서 본 달리기와 어깨 비교">
+</div><figcaption>뒤에서 본 달리기와 어깨</figcaption></figure><figure><div class="wipe">
+<img src="/log/contour-final-right.webp" alt="1.33 반대쪽으로 돌렸을 때의 양팔" width="600" height="332" loading="lazy">
+<img src="/log/contour-old-right.webp" alt="1.32 반대쪽으로 돌렸을 때의 양팔" width="600" height="332" loading="lazy">
+<span>1.32</span><span>1.33</span><i></i><input type="range" min="0" max="100" value="50" aria-label="반대쪽으로 돌렸을 때의 양팔 비교">
+</div><figcaption>반대쪽으로 돌렸을 때의 양팔</figcaption></figure></div>
+</details>
+<h2>삼성역 거리와 운전석에서</h2>
+<p>몸에 밀착하는 운동복에 맞춰 레깅스가 다리의 움직임을 바로 따르도록 했습니다. 재킷은 피부에 닿아 미세하게 밀립니다. 달리기와 조향을 각각 48개 자세로 검사했을 때 피부를 따라 움직이는 기준점과 재킷 사이의 최대 상대 변위는 약 0.42 mm였습니다.</p>
+<div class="play-test">
+<figure><img class="log-shot" src="/log/contour-street139.webp" loading="lazy" width="896" height="504" alt="삼성역에서 달리는 이솔"><figcaption>키보드로 전력 질주</figcaption></figure>
+<figure><img class="log-shot" src="/log/contour-wide-touch1left.webp" loading="lazy" width="390" height="844" alt="세로 화면에서 왼쪽으로 끝까지 돌린 운전대"><figcaption>터치 입력 · 왼쪽</figcaption></figure>
+<figure><img class="log-shot" src="/log/contour-wide-touch1right.webp" loading="lazy" width="390" height="844" alt="세로 화면에서 오른쪽으로 끝까지 돌린 운전대"><figcaption>터치 입력 · 오른쪽</figcaption></figure>
+</div>
+<div class="cta"><a href="/character.html#back">등·어깨 관찰</a><a href="/?episode=han-walk">삼성역에서 걷기</a><a href="/?episode=han-drive">직접 운전하기</a><a href="/credits.html#contour">구현과 출처</a></div>
+</section>
 <section id="drape" data-frames="120">
 <small>1.32　 /　허리선과 팔의 움직임</small>
 <h2>허리 위의 깊은 굴곡을 줄였습니다</h2>
@@ -2032,7 +2102,7 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 // range request. A local blob keeps the frame controls seekable in Chromium.
 const replays=new WeakMap()
 function prepareReplay(film){
- if(!film.closest('#stride,#back,#drape'))return
+ if(!film.closest('#stride,#back,#drape,#contour'))return
  if(replays.has(film))return replays.get(film)
  const replay=fetch(film.querySelector('source').src)
   .then(response=>{if(!response.ok)throw Error();return response.blob()})
@@ -2044,7 +2114,7 @@ function prepareReplay(film){
  replays.set(film,replay)
  return replay
 }
-for(const chapter of document.querySelectorAll('#groom,#fibre,#stride,#back,#drape')){
+for(const chapter of document.querySelectorAll('#groom,#fibre,#stride,#back,#drape,#contour')){
  const count=Number(chapter.dataset.frames||160)
  const film=chapter.querySelector('video')
  const counter=chapter.querySelector('output')

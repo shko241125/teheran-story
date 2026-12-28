@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.33.0　운동복과 팔의 움직임
+
+[같은 자세로 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#contour) · [인물 관찰실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#sprint) · [6초 동작 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/log/contour-motion.mp4) · [측정과 한계](docs/CONTOUR.md)
+
+겨드랑이 앞뒤가 팔의 방향을 따라 접히고 팔꿈치를 굽힐 때는 안쪽만 짧게 주름집니다. 가슴에서 복부, 등에서 골반까지 이어지는 선을 다듬었습니다. 레깅스와 재킷은 몸에 밀착하고, 소매의 관절 부위는 굽힘에 맞춰 모양이 달라집니다.
+
 ## 1.32.0　허리선과 달리는 팔
 
 [교정 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#drape) · [옆에서 달리기 0.5배속](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#sprint) · [6초 동작 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/log/drape-motion.mp4) · [측정 방법과 한계](docs/DRAPE.md)

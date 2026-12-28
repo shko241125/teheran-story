@@ -1,3 +1,4 @@
+import {balanceSleeve,fairArmhole} from './armhole'
 import * as T from 'three'
 import {lerp,smooth} from '../math'
 
@@ -51,34 +52,60 @@ const arm=profile([
  [1430,185,45,0,0,1,1]
 ])
 
-// A continuous posterior surface in the dressed bind pose. The old centre
-// line reversed twice above the waistband. Set depth and transverse roll
-// independently, so the ribs can round off without a hollow at the sides.
-// Height, midline, depth lost at 100 mm lateral, lumbar columns, scapula.
+// The waistband, jacket and leg panels share the same depth guides.
+// Positive depths on both guides, measured in mm from the bind plane.
+// Front: centre, lateral roll at 100 mm and paired upper rib contours.
+const frontLine=profile([
+ [840,86,0,0],[900,89,1,0],[940,91,6,0],[980,93,15,0],
+ [1020,95,26,0],[1060,96,30,0],[1100,96,30,0],[1140,99,29,1],
+ [1180,103,29,5],[1215,107,31,12],[1255,110,29,19],[1290,105,27,17],
+ [1320,92,25,11],[1350,76,22,5],[1380,55,18,1],[1410,29,16,0]
+])
+// Back: centre, lateral roll, lumbar columns, scapula, pelvis.
 const backLine=profile([
- [944,99,6,0,0],[984,96,7,0,0],[1020,92,9,1,0],[1060,88,11,2,0],
- [1100,85,12,3.3,0],[1140,84,13,4.7,0],[1180,85,13,3.2,0],
- [1220,87,13,2.8,1.4],[1260,90,12,2,4],[1300,92,10,1.3,8.5],
- [1340,94,8,.7,12.3],[1370,97,6,0,9],[1400,99,4,0,5],
- [1420,98,2,0,4],[1460,90,0,0,0]
+ [815,81,4,0,0,4],[855,91,5,0,0,6],[895,96,6,0,0,8],
+ [935,96,7,0,0,5],[975,94,9,0,0,1],[1015,91,12,1,0,0],
+ [1060,88,14,2,0,0],[1100,86,13,3,0,0],[1140,85,13,5.6,0,0],
+ [1180,86,13,3,0,0],[1220,88,13,2,1,0],[1260,90,13,1.5,4,0],
+ [1300,93,11,1,8,0],[1340,96,9,.5,13.5,0],[1370,98,7,0,10,0],
+ [1400,99,5,0,6,0],[1430,98,2,0,4,0]
 ])
 const bell=(x:number)=>Math.exp(-x*x)
-function backSurface(u:number,h:number,z:number){
- if(h<=950||h>=1430||u>=175||z<=-16)return z
- const [centre,roll,columns,blade]=backLine(h)
- const arch=u*.01
- const rib=centre-roll*arch*arch
- const ridge=columns*(bell((u-34)/24)+bell((u+34)/24))
+function panelDepth(u:number,h:number,z:number){
+ if(h<=815||h>=1430||u>=175)return z
+ // Release the centre between the thighs and below the seat. End the
+ // lateral fit before the inside of the sleeve, even on the raised arm.
+ const lower=smooth(815,899,h)*smooth(942,885,h)*smooth(7,55,u)
+ const pelvis=Math.max(lower,smooth(882,955,h))
+ const radius=158+17*smooth(1240,1375,h)
+ const side=smooth(radius,radius-39,u)
+ const r=u*.01
+ if(z<0){
+  if(h>=1410)return z
+  const [centre,roll,volume]=frontLine(h)
+  const rib=volume*(bell((u-69)/51)+bell((u+69)/51))
+  const depth=centre-roll*r*r-r*r*r*r*3+rib
+  const cover=smooth(4,Math.max(30,depth-42),-z)
+  return lerp(z,-depth,.89*pelvis*side*cover*smooth(1410,1350,h))
+ }
+ const [centre,roll,columns,blade,seat]=backLine(h)
+ const ridge=columns*(bell((u-34)/21)+bell((u+34)/21))
  const tip=78+.16*(h-1310)
  const scapula=blade*bell((u-tip)/39)
- // Leave the neck and the separated sleeves outside the rib cage fit.
- const radius=lerp(156,175,smooth(1240,1375,h))
- const fade=smooth(950,995,h)*smooth(1430,1370,h)*smooth(radius,radius-44,u)
- const cover=smooth(-16,Math.max(34,rib-37),z)
- // Keep the small original cloth ripples, with a bounded depth derivative.
- const target=rib+ridge+scapula
- return lerp(z,target,.94*fade*cover)
+ const hip=seat*bell((u-74)/48)
+ const target=centre-roll*r*r-2*r**4+ridge+scapula+hip
+ const cover=smooth(1,Math.max(33,target-34),z)
+ return lerp(z,target,.92*pelvis*side*cover*smooth(1430,1370,h))
 }
+
+// Centre the sleeve around the hinge, with distinct transverse and
+// sagittal radii. Keep a little of the scan's asymmetry and taper back
+// to the untouched cuff. The fit never crosses the medial rib surface.
+const hinge=profile([
+ [965,228,4,34,33],[1010,224,9,38,37],[1040,222,11,39,38],
+ [1074,220,16,37,35],[1093,219,18,36,34],[1118,215,16,37,36],
+ [1160,208,11,40,41],[1195,204,7,42,43],[1235,201,4,42,41]
+])
 
 function fit(x:number,y:number,z:number,out:T.Vector3){
  const u=Math.abs(x),side=Math.sign(x)
@@ -122,7 +149,7 @@ function fit(x:number,y:number,z:number,out:T.Vector3){
   // lateral silhouette and posterior depth need separate control.
   const waist=smooth(995,1106,y)*smooth(1250,1118,y)
   const upper=smooth(1195,1270,y)*smooth(1350,1270,y)*smooth(-65,20,z)
-  dx+=sideSeam*(7.8*waist+3.3*upper)
+  dx+=sideSeam*(4.5*waist+4.5*upper)
  }
  // Reduce the flare where the jacket meets the waistband. Keep
  // the sleeve entirely outside this correction.
@@ -139,7 +166,15 @@ function fit(x:number,y:number,z:number,out:T.Vector3){
  dz-=22*ridge*smooth(4,64,z)
  // Round the triceps into the shoulder cap, above the biceps belly.
  dz+=4.5*triceps*smooth(-7,-44,z)
- return out.set(x+side*dx,y,backSurface(u+dx,y,z+dz))
+ const lateral=u+dx,depthZ=z+dz
+ if(y>965&&y<1235&&lateral>151){
+  const [cx,cz,rx,rz]=hinge(y)
+  const radius=Math.hypot((lateral-cx)/rx,(depthZ-cz)/rz)
+  const part=smooth(151,166,lateral)*smooth(965,1045,y)*smooth(1235,1168,y)
+  const scale=lerp(1,1/Math.max(.72,radius),.69*part)
+  return out.set(side*(cx+scale*(lateral-cx)),y,cz+scale*(depthZ-cz))
+ }
+ return out.set(side*lateral,y,panelDepth(lateral,y,depthZ))
 }
 
 export function fitProportions(g:T.BufferGeometry){
@@ -162,4 +197,6 @@ export function fitProportions(g:T.BufferGeometry){
   n.setXYZ(i,normal.x,normal.y,normal.z)
   p.setXYZ(i,d.x*.001,d.y*.001,d.z*.001)
  }
+ fairArmhole(g)
+ balanceSleeve(g)
 }

@@ -1,3 +1,4 @@
+import {fairArmhole} from './armhole'
 import {bindDualSkin} from './dual-skin'
 import * as T from 'three'
 import {smooth} from '../math'
@@ -53,14 +54,20 @@ function sleeveWeights(p:T.BufferAttribute|T.InterleavedBufferAttribute,bones:T.
  const chest=bones.findIndex(b=>b.name==='Chest')
  for(let i=0;i<p.count;i++){
   const h=p.getY(i)*1000,x=p.getX(i)*1000,z=p.getZ(i)*1000,u=Math.abs(x)
-  if(h<1000||h>1410||u<124)continue
+  if(h<1000||h>1410||u<90)continue
   const [arm,elbow,clavicle]=sides[x<0?0:1]
   if(h<1185){
    if(u<158)continue
    // Reserve some additional length on the concave side of the elbow
    // so adjacent rings do not invert at full flexion.
-   const half=39+21*smooth(44,-12,z)
-   const upper=smooth(1093-half,1093+half,h)
+   // Ease only the ends of the ramp. A cubic across the entire
+   // hinge concentrated most of the rotation on the middle ring.
+   const half=52+12*smooth(44,-12,z)
+   const t=Math.min(1,Math.max(0,.5+(h-1093)/(2*half)))
+   const ease=.16
+   const tail=Math.min(t,1-t)
+   const share=(tail<ease?tail*tail/(2*ease):tail-.5*ease)/(1-ease)
+   const upper=t<.5?share:1-share
    if(upper===0)ids.setXYZW(i,elbow,0,0,0)
    else ids.setXYZW(i,arm,elbow,0,0)
    weights.setXYZW(i,upper||1,upper?1-upper:0,0,0)
@@ -68,12 +75,14 @@ function sleeveWeights(p:T.BufferAttribute|T.InterleavedBufferAttribute,bones:T.
   }
   // Roll the sleeve over the ball of the shoulder. Keep the posterior
   // rim anchored to the shoulder girdle and avoid lifting the collar.
-  const seam=8*smooth(13,53,z)*smooth(1175,1248,h)
-  const reach=smooth(128,159+19*smooth(1230,1310,h)+seam,u)
-  const rear=smooth(1415,1240,h+24*smooth(26,69,z))
-  // When the humerus reaches forwards, the front deltoid wraps
-  // around its head. The posterior fibres stay closer to the scapula.
-  const front=smooth(23,-24,z)*smooth(146,184,u)
+  // Below the fold, the two surfaces approach within 10 mm but
+  // need opposite weights. Keep each side on its own joint until
+  // they actually meet, then fan the transition across the yoke.
+  const wall=smooth(48,-36,z)
+  const hollow=smooth(1240,1314,h+35*wall)
+  const reach=smooth(138-30*hollow,154+58*hollow,u)
+  const rear=smooth(1415,1246,h+15*smooth(26,69,z))
+  const front=wall*smooth(126,194,u)
   const anchor=rear+front*(smooth(1430,1287,h)-rear)
   const blend=smooth(1185,1220,h)*smooth(1410,1370,h)
   if(!blend)continue
@@ -111,6 +120,7 @@ export function fitForearms(root:T.Object3D){
  }
  const ids=attrs.skinIndex.clone(),weights=attrs.skinWeight.clone()
  sleeveWeights(attrs.position,bones,ids,weights)
+ fairArmhole(g,weights)
  for(let i=0;i<ids.count;i++){
   const h=attrs.position.getY(i)
   if(h<.865)continue

@@ -89,11 +89,11 @@ test('Posed surface offsets remain local and leave face, cuffs and feet untouche
    effort.values.set(weights)
    const mm=1000*a.distanceTo(b)
    if(fixed)assert.equal(mm,0)
-   assert(mm<4.1)
+   assert(mm<2.4)
    max=Math.max(max,mm)
    if(mm>.15)moved.add(i)
   }
  }
  console.log('Max offset (mm), affected vertices',max,moved.size)
- assert(max>3&&moved.size>900)
+ assert(max>1.7&&moved.size>900)
 })

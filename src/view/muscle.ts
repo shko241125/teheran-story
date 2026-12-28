@@ -33,7 +33,7 @@ export function bindMuscles(mesh:T.SkinnedMesh){
   function lobe(second:boolean,slot:number,y:number,span:number,mm:number){
    const t=(h-y)/span
    // The knit distributes muscle expansion along the sleeve.
-   if(slot<=Grip)mm*=.35
+   mm*=slot<=Grip?.31:slot===Hip?.42:.58
    const gain=mm*profile(t)*.001
    const slope=mm*(profile(t+.01)-profile(t-.01))/(.02*span)
    if(second){b=base+slot;gainB=gain;slopeB=slope}

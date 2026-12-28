@@ -36,11 +36,11 @@ async function rig(){
  return {actor,mesh:jacket,grip,motion,offset,sample}
 }
 
-test('The lumbar curve has one shallow minimum and rolls into paired scapular surfaces',async()=>{
+test('The fitted torso has one shallow lumbar curve and a continuous front over the waistband',async()=>{
  const {mesh}=await rig()
  const p=mesh.geometry.attributes.position,idx=[...mesh.geometry.index!.array,...(mesh.parent as T.SkinnedMesh).geometry.index!.array]
  // Intersect actual triangles, excluding unused vertices in the ponytail cut.
- function depth(x:number,y:number){
+ function depth(x:number,y:number,sign=1){
   let z=-Infinity
   for(let i=0;i<idx.length;i+=3){
    const a=idx[i],b=idx[i+1],c=idx[i+2]
@@ -51,9 +51,23 @@ test('The lumbar curve has one shallow minimum and rolls into paired scapular su
    if(Math.abs(det)<1e-12)continue
    const u=((x-ax)*cy-(y-ay)*cx)/det,v=((y-ay)*bx-(x-ax)*by)/det
    if(u<0||v<0||u+v>1)continue
-   z=Math.max(z,p.getZ(a)*(1-u-v)+p.getZ(b)*u+p.getZ(c)*v)
+   z=Math.max(z,sign*(p.getZ(a)*(1-u-v)+p.getZ(b)*u+p.getZ(c)*v))
   }
   return z*1000
+ }
+ // Measure surface intersections at the same lateral coordinates,
+ // including both sides of the garment split. A single vertex extreme
+ // cannot distinguish a projecting seam from a hollow below it.
+ for(const x of [-.07,-.03,0,.03,.07]){
+  const delta=Math.abs(depth(x,1.01,-1)-depth(x,.99,-1))
+  assert(delta<4.5)
+  const front=Array.from({length:17},(_,i)=>depth(x,.95+.02*i,-1))
+  assert(front.every(Number.isFinite))
+  for(let k=1;k<front.length-1;k++){
+   // The upper rib apex turns faster than the lower panel.
+   const curvature=Math.abs(front[k-1]+front[k+1]-2*front[k])
+   assert(curvature<(k>=13?6.5:5),`front curvature at ${x}, ${.95+.02*k} = ${curvature}`)
+  }
  }
  const centre=Array.from({length:21},(_,i)=>depth(0,(1000+i*20)/1000))
  console.log('Back depths every 20 mm',centre.map(Math.round))
@@ -71,7 +85,7 @@ test('The lumbar curve has one shallow minimum and rolls into paired scapular su
  }
 })
 
-test('Scapular travel, skin shear and cloth lag are distinct, bounded and reversible when paused',async()=>{
+test('Scapular travel stays distinct from submillimetre garment slip, including while paused',async()=>{
  const {sample,motion,offset,mesh}=await rig()
  const {position:p}=mesh.geometry.attributes
  const modes=[0,0,0,0],a=new T.Vector3(),b=new T.Vector3()
@@ -106,7 +120,7 @@ test('Scapular travel, skin shear and cloth lag are distinct, bounded and revers
    assert.equal(a.fromBufferAttribute(offset,i).lengthSq(),0)
  }
  console.log('Peak change (mm) blade, underarm, skin, cloth and total',maxBlade,maxPit,...modes.slice(2),peak)
- assert(maxPit>3&&maxBlade>5&&modes[2]>.8&&modes[3]>1&&peak<22)
+ assert(maxPit>3&&maxBlade>5&&modes[2]>.8&&modes[3]>.15&&modes[3]<.425&&peak<22)
  for(let frame=0;frame<75;frame++)sample('Idle',0,1/60)
  assert(motion.skin.state.every((v,i)=>Math.abs(v-motion.fabric.state[i])<.0001))
 })
@@ -249,4 +263,71 @@ test('Separate jacket faces maintain clearance and friction against the moving s
  assert(mesh.geometry.attributes.clothSlip.array.every(x=>x===0))
  motion.update(0,3)
  assert.deepEqual(offset.array,held)
+})
+
+test('Inner shoulder and elbow panels resist collapse and excessive stretch across both sides',async()=>{
+ const {actor,mesh,sample,grip,motion}=await rig()
+ const {position:p}=mesh.geometry.attributes,idx=mesh.geometry.index!.array
+ const points=new Map<number,T.Vector3>()
+ const a=new T.Vector3(),b=a.clone(),centre=a.clone()
+ function twiceArea(j:number){
+  const v=points.get(idx[j])!
+  return a.subVectors(points.get(idx[j+1])!,v).cross(b.subVectors(points.get(idx[j+2])!,v)).length()
+ }
+ const faces:{j:number,elbow:boolean,rest:number,min:number,max:number}[]=[]
+ for(let j=0;j<idx.length;j+=3){
+  centre.setScalar(0)
+  for(let k=j;k<j+3;k++)centre.add(a.fromBufferAttribute(p,idx[k]))
+  const x=Math.abs(centre.x)/3,h=centre.y/3
+  const elbow=x>.166&&h>=1.03&&h<1.155
+  if(!elbow&&!(x>.115&&x<.185&&h>=1.215&&h<=1.325))continue
+  for(let k=j;k<j+3;k++)points.set(idx[k],new T.Vector3().fromBufferAttribute(p,idx[k]))
+  const rest=twiceArea(j)
+  // Skip tiny stitches below 3 square mm and UV degeneracies.
+  if(rest>6e-6)faces.push({j,elbow,rest,min:1,max:1})
+ }
+ function measure(){
+  actor.root.updateMatrixWorld(true)
+  for(const [i,v] of points)mesh.getVertexPosition(i,v)
+  for(const t of faces){
+   const ratio=twiceArea(t.j)/t.rest
+   assert(Number.isFinite(ratio))
+   t.min=Math.min(t.min,ratio)
+   t.max=Math.max(t.max,ratio)
+  }
+ }
+ function check(action:string){
+  for(const elbow of [false,true]){
+   const group=faces.filter(t=>t.elbow===elbow)
+   const compressed=group.filter(t=>t.min<.25).length
+   const stretched=group.filter(t=>t.max>2).length
+   console.log(action,elbow?'elbow':'axilla',group.length,'below 25%',compressed,'above 200%',stretched)
+   assert(group.length>(elbow?1250:1600))
+   assert(compressed/group.length<(elbow?.005:.02))
+   assert(stretched/group.length<(elbow?.015:.12))
+  }
+  for(const t of faces)t.min=t.max=1
+ }
+ const dt=actor.actions.get('Run')!.getClip().duration/48
+ for(let k=0;k<48;k++){
+  sample('Run',k*dt,k?dt:.25)
+  measure()
+ }
+ check('Run')
+ const steering=new T.Group(),axis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
+ actor.root.add(steering)
+ steering.position.set(0,1.272,-.515)
+ const car={root:actor.root,steering,angle:0} as CarView
+ actor.play('Drive',1,0)
+ for(let k=0;k<48;k++){
+  grip.restore();actor.mixer.setTime(.25)
+  car.angle=STEERING_LIMIT*Math.sin(k*Math.PI/24)
+  steering.quaternion.setFromAxisAngle(axis,car.angle)
+  grip.pose(car,1/60,false)
+  grip.support!()
+  grip.effort!.update(1/60)
+  motion.update(1/60)
+  measure()
+ }
+ check('Drive')
 })

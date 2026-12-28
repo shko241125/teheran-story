@@ -38,7 +38,7 @@ class SleeveRig extends T.Skeleton {
 function envelope(x:number,y:number,z:number){
  if(y<.825)return smooth(.024,.086,y)*(1-.74*smooth(.62,.82,y))
  const arm=smooth(.13,.185,Math.abs(x))*smooth(.88,.977,y)*smooth(1.425,1.213,y)
- const cap=smooth(.148,.192,Math.abs(x))*smooth(.021,-.027,z)*smooth(1.226,1.303,y)*smooth(1.414,1.367,y)
+ const cap=smooth(.105,.187,Math.abs(x))*smooth(.036,-.012,z)*smooth(1.178,1.266,y)*smooth(1.414,1.367,y)
  return Math.max(arm,.93*cap,.26*smooth(1.035,.932,y))
 }
 
