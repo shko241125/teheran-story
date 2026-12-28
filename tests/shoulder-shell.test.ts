@@ -7,6 +7,7 @@ import {alignHan,centreJoints} from '../src/view/han-alignment'
 import {shapeHan} from '../src/view/han-form'
 import {releaseYoke} from '../src/view/han-yoke'
 import {DriverGrip} from '../src/view/grip'
+import {fields} from '../src/view/shoulder-shell'
 import {channels} from '../src/view/muscle'
 import {STEERING_LIMIT} from '../src/drive'
 
@@ -23,7 +24,8 @@ async function rig(){
   return [c.name,actor.mixer.clipAction(c)]
  }))
  const grip=new DriverGrip(actor),motion=grip.shell!
- const offset=mesh.geometry.attributes.shellOffset
+ const jacket=mesh.getObjectByName('Han_Jacket') as T.SkinnedMesh
+ const offset=jacket.geometry.attributes.shellOffset
  const sample=(name:string,t:number,dt:number)=>{
   actor.play(name,1,0)
   actor.mixer.setTime(t)
@@ -31,12 +33,12 @@ async function rig(){
   grip.effort!.update(dt)
   motion.update(dt)
  }
- return {actor,mesh,grip,motion,offset,sample}
+ return {actor,mesh:jacket,grip,motion,offset,sample}
 }
 
 test('The lumbar curve has one shallow minimum and rolls into paired scapular surfaces',async()=>{
  const {mesh}=await rig()
- const p=mesh.geometry.attributes.position,idx=mesh.geometry.index!.array
+ const p=mesh.geometry.attributes.position,idx=[...mesh.geometry.index!.array,...(mesh.parent as T.SkinnedMesh).geometry.index!.array]
  // Intersect actual triangles, excluding unused vertices in the ponytail cut.
  function depth(x:number,y:number){
   let z=-Infinity
@@ -55,8 +57,9 @@ test('The lumbar curve has one shallow minimum and rolls into paired scapular su
  }
  const centre=Array.from({length:21},(_,i)=>depth(0,(1000+i*20)/1000))
  console.log('Back depths every 20 mm',centre.map(Math.round))
- assert(centre[9]>60&&centre[9]<69)
- assert(centre[13]>70&&centre[13]<79)
+ assert(centre[9]>81&&centre[9]<88)
+ assert(centre[13]>86&&centre[13]<94)
+ assert(Math.max(...centre)-Math.min(...centre)<18)
  for(let i=1;i<centre.length-1;i++){
   assert(Math.abs(centre[i-1]-2*centre[i]+centre[i+1])<5)
   if(i>=9)assert(centre[i+1]>=centre[i]-.6)
@@ -130,6 +133,8 @@ test('Steering moves the loaded blade without displacing either grip target',asy
   if(i===0||i===30||i===60){
    const arms=motion.skin.state
    assert((arms[channels]-arms[channels+4])*Math.sign(car.angle)>.15)
+   // The elevated shoulder must activate, with opposite sides at lock.
+   assert((arms[channels+1]-arms[channels+5])*Math.sign(car.angle)>.22)
    const samples=new Map<number,T.Vector3>()
    for(const id of new Set(mesh.geometry.index!.array)){
     const p=mesh.geometry.attributes.position
@@ -165,4 +170,83 @@ test('Shoulder motion stays in phase across render rates and clears on a seat ch
  assert.deepEqual(motion.skin.state,motion.fabric.state)
  motion.update(0,0)
  assert(offset.array.every(v=>!v))
+})
+
+test('Both sleeve shafts keep a stable section throughout a sprint',async()=>{
+ const {mesh,sample,actor}=await rig()
+ const {position:p}=mesh.geometry.attributes
+ const bones=mesh.skeleton
+ const v=new T.Vector3(),bind=new T.Vector3(),mat=new T.Matrix4()
+ const panels=['ArmL','ArmR','ForearmL','ForearmR'].map((name,j)=>{
+  const bone=bones.bones.findIndex(b=>b.name===name)
+  const ids=[...new Set(mesh.geometry.index!.array)].filter(i=>{
+   const u=p.getX(i)*(j%2?1:-1),y=p.getY(i)
+   // Exclude the elbow crease, shoulder cap and cuff.
+   return j<2?u>.163&&y>=1.16&&y<=1.25:u>.182&&y>=.925&&y<=1.03
+  })
+  assert(ids.length>50)
+  return {bone,ids,peak:new Float32Array(ids.length)}
+ })
+ const dt=actor.actions.get('Run')!.getClip().duration/48
+ for(let k=0;k<48;k++){
+  sample('Run',k*dt,k?dt:.25)
+  actor.root.updateMatrixWorld(true)
+  for(const {bone,ids,peak} of panels){
+   mat.copy(bones.boneInverses[bone]).invert()
+    .multiply(bones.bones[bone].matrixWorld.clone().invert()).multiply(mesh.matrixWorld)
+   for(const [j,i] of ids.entries()){
+    mesh.getVertexPosition(i,v).applyMatrix4(mat)
+    peak[j]=Math.max(peak[j],1000*v.distanceTo(bind.fromBufferAttribute(p,i)))
+   }
+  }
+ }
+ const stats=panels.map(({peak})=>{
+  peak.sort()
+  return [peak.length,peak[Math.floor(.95*peak.length)],peak.at(-1)!]
+ })
+ console.log('Sleeve sample count, P95 and max bone-relative travel (mm)',stats)
+ for(const [j,[,p95,max]] of stats.entries()){
+  assert(p95<(j<2?1.6:.45))
+  assert(max<(j<2?3.5:.55))
+ }
+})
+
+test('Separate jacket faces maintain clearance and friction against the moving skin',async()=>{
+ const {mesh,offset,sample,motion}=await rig()
+ const body=mesh.parent as T.SkinnedMesh
+ const contact=fields.get(body)!.contact!
+ assert.equal(contact.jacket,mesh)
+ assert.notEqual(contact.skin.attributes.position.array,mesh.geometry.attributes.position.array)
+ assert.notEqual(body.geometry.attributes.position.array,mesh.geometry.attributes.position.array)
+ assert.equal(body.geometry.index!.count+mesh.geometry.index!.count,50670*3)
+ assert.equal(contact.skin.index!.count,mesh.geometry.index!.count)
+ const count=contact.skin.attributes.position.count
+ assert(count>5000&&count<contact.ids.length)
+ const first=contact.skin.attributes.position.array.slice()
+ const trial=(friction:number)=>{
+  contact.friction=friction
+  let min=Infinity,stick=0,slide=0
+  for(let k=0;k<36;k++){
+   sample('Run',k/60,k===0?.25:1/60)
+   min=Math.min(min,contact.minGap)
+   stick+=contact.sticking;slide+=contact.sliding
+   assert(contact.sticking+contact.sliding===contact.contacts)
+  }
+  assert(min>1.099&&min<1.101)
+  assert(slide>count)
+  if(friction)assert(stick>count)
+  console.log('Friction, minimum clearance (mm), sticks, slips',friction,min,stick,slide)
+  return offset.array.slice()
+ }
+ const free=trial(0),held=trial(1)
+ let changes=0
+ for(const i of contact.ids){
+  if(Math.abs(free[6*i+1]-held[6*i+1])>40)changes++
+ }
+ assert(changes>100)
+ assert.notDeepEqual(first,contact.skin.attributes.position.array)
+ motion.update(0,2)
+ assert(mesh.geometry.attributes.clothSlip.array.every(x=>x===0))
+ motion.update(0,3)
+ assert.deepEqual(offset.array,held)
 })

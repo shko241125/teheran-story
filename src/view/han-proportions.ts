@@ -56,11 +56,11 @@ const arm=profile([
 // independently, so the ribs can round off without a hollow at the sides.
 // Height, midline, depth lost at 100 mm lateral, lumbar columns, scapula.
 const backLine=profile([
- [948,96,9,0,0],[990,85,11,1,0],[1030,72,11,3,0],[1070,65,12,4,0],
- [1100,63.6,14,6.5,0],[1140,62,15,6.4,0],[1180,63,16,5.4,0],
- [1220,67,15,4.7,2],[1260,73,14,2.5,7],[1300,80,11,1.5,12],
- [1340,87,8,1,16],[1370,94,5,0,13],[1400,98,3,0,8],
- [1420,98,2,0,6],[1460,90,0,0,0]
+ [944,99,6,0,0],[984,96,7,0,0],[1020,92,9,1,0],[1060,88,11,2,0],
+ [1100,85,12,3.3,0],[1140,84,13,4.7,0],[1180,85,13,3.2,0],
+ [1220,87,13,2.8,1.4],[1260,90,12,2,4],[1300,92,10,1.3,8.5],
+ [1340,94,8,.7,12.3],[1370,97,6,0,9],[1400,99,4,0,5],
+ [1420,98,2,0,4],[1460,90,0,0,0]
 ])
 const bell=(x:number)=>Math.exp(-x*x)
 function backSurface(u:number,h:number,z:number){
@@ -72,12 +72,12 @@ function backSurface(u:number,h:number,z:number){
  const tip=78+.16*(h-1310)
  const scapula=blade*bell((u-tip)/39)
  // Leave the neck and the separated sleeves outside the rib cage fit.
- const radius=lerp(144,175,smooth(1240,1375,h))
- const fade=smooth(950,1030,h)*smooth(1430,1370,h)*smooth(radius,radius-48,u)
- const cover=smooth(-16,Math.max(36,rib-10),z)
+ const radius=lerp(156,175,smooth(1240,1375,h))
+ const fade=smooth(950,995,h)*smooth(1430,1370,h)*smooth(radius,radius-44,u)
+ const cover=smooth(-16,Math.max(34,rib-37),z)
  // Keep the small original cloth ripples, with a bounded depth derivative.
  const target=rib+ridge+scapula
- return lerp(z,target,.87*fade*cover)
+ return lerp(z,target,.94*fade*cover)
 }
 
 function fit(x:number,y:number,z:number,out:T.Vector3){
@@ -117,11 +117,28 @@ function fit(x:number,y:number,z:number,out:T.Vector3){
  }
  // Carry the lateral ribs into the waist instead of a straight extrusion.
  if(y>980&&y<1350){
-  const sideSeam=smooth(45,123,u)*smooth(157,135,u)
-  const waist=smooth(980,1102,y)*smooth(1210,1102,y)
+  const sideSeam=smooth(32,110,u)*smooth(156,135,u)
+  // Ease into the waistband across the full lower ribcage. The
+  // lateral silhouette and posterior depth need separate control.
+  const waist=smooth(995,1106,y)*smooth(1250,1118,y)
   const upper=smooth(1195,1270,y)*smooth(1350,1270,y)*smooth(-65,20,z)
-  dx+=sideSeam*(-5.6*waist+3.8*upper)
+  dx+=sideSeam*(7.8*waist+3.3*upper)
  }
+ // Reduce the flare where the jacket meets the waistband. Keep
+ // the sleeve entirely outside this correction.
+ const band=smooth(850,915,y)*smooth(1030,942,y)*smooth(182,159,u)
+ dz-=6.7*band*smooth(-17,74,z)
+ dx-=3.2*band*smooth(66,154,u)
+ // Centre the upper sleeve on the shoulder-elbow axis. Its back edge
+ // used to curve away from the straight humerus above the triceps.
+ const triceps=smooth(1115,1255,y)*smooth(1400,1290,y)*smooth(143,178,u)
+ dz-=triceps*(6+smooth(5,65,z)*4)
+ // The atlas included a fold of the back on the inner triceps.
+ // Taper that ridge before it can swing out with the humerus.
+ const ridge=bell((u-157)/24)*bell((y-1247)/78)
+ dz-=22*ridge*smooth(4,64,z)
+ // Round the triceps into the shoulder cap, above the biceps belly.
+ dz+=4.5*triceps*smooth(-7,-44,z)
  return out.set(x+side*dx,y,backSurface(u+dx,y,z+dz))
 }
 

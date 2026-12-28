@@ -4,12 +4,18 @@ import {smooth} from '../math'
 // Rear surface in the bind frame, in metres. Taken from cross sections of
 // Han's jacket beside the ponytail. Close the gap under the tie where the
 // scan fused the hair and the garment. The collar rolls in above the yoke.
-const sections=[
- [1.16,.067],[1.22,.072],[1.25,.077],[1.28,.082],[1.31,.09],
+const fitted=[
+ [1.16,.089],[1.22,.091],[1.25,.094],[1.28,.096],[1.31,.099],
  [1.35,.102],[1.39,.112],[1.42,.108],[1.437,.101],[1.45,.093],
  [1.46,.079],[1.472,.058],[1.48,.025],[1.50,0]
 ]
-export function jacketDepth(x:number,y:number){
+// The older fused ponytail still runs on the original, shallower
+// torso. Do not push its tip joint against a surface it does not wear.
+const fused=[
+ [1.16,.067],[1.22,.072],[1.25,.077],[1.28,.082],[1.31,.09],...fitted.slice(5)
+]
+export function jacketDepth(x:number,y:number,freeTail=false){
+ const sections=freeTail?fitted:fused
  if(y>1.5)return 0
  let i=1
  while(y>sections[i][0])i++

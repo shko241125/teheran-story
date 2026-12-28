@@ -91,7 +91,9 @@ test('Both sleeves taper through the elbow and wrist, with continuous flanks and
  const g=centreJoints(releaseYoke(shapeHan(mesh.geometry)))
  const jacket=Array.from({length:13},(_,i)=>tape(g,1080+i*10,x=>Math.abs(x)<150))
  console.log('Jacket sections (mm)',jacket)
- assert(Math.min(...jacket)>650&&Math.max(...jacket)<742)
+ // Measure the relaxed garment with ease over the lower rib cage.
+ assert(Math.min(...jacket)>730&&Math.max(...jacket)<800)
+ assert(Math.max(...jacket)-Math.min(...jacket)<54)
  for(let i=1;i<jacket.length-1;i++)assert(Math.abs(jacket[i+1]+jacket[i-1]-2*jacket[i])<10)
  const sleeves:number[][]=[]
  for(const side of [-1,1]){

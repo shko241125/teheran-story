@@ -61,7 +61,9 @@ export class Guide {
    const y=knot.y-length*u
    const x=-.006+.014*spread-.024*sweep
     +r*Math.cos(angle)*(.011+.022*spread-.012*sweep)+.004*u*Math.sin(11*u+phase)+drift*sweep
-   const z=.127+.021*spread-.059*smooth(.5,1,u)
+   // Let the free end rest over the refitted lower back. A target
+   // buried inside the new surface arrests the swing on every step.
+   const z=.127+.021*spread-.046*smooth(.5,1,u)
     +r*Math.sin(angle)*(.009+.012*spread)+.003*u*Math.cos(9*u+phase)+curl*sweep
    this.rest[k].set(x,y,z)
    if(k)this.length[k]=this.rest[k].distanceTo(this.rest[k-1])
@@ -118,7 +120,7 @@ export class Guide {
     if(i>1)parent.addScaledVector(delta,.46*error)
     p.addScaledVector(delta,-(i>1?.54:1)*error)
     const radius=this.radius+.005
-    const floor=jacketDepth(p.x,p.y)+radius
+    const floor=jacketDepth(p.x,p.y,true)+radius
     const neck=.088+radius-.53*Math.abs(p.x)
     p.z=Math.max(p.z,floor,neck*smooth(1.40,1.48,p.y))
    }

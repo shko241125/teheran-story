@@ -24,7 +24,7 @@ export const hanJacket=/* glsl */ `
  // Raglan shoulders, contoured side panels and low back yoke.
  float narrowing=1.-smoothstep(1103.,1328.,h);
  float shoulder=smoothstep(1302.,1468.,h);
- float panel=u-(132.-53.*narrowing-79.*shoulder+16.*(1.-smoothstep(1004.,1130.,h)));
+ float panel=u-(128.-36.*narrowing-71.*shoulder+9.*(1.-smoothstep(1004.,1130.,h)));
  float torso=1.-smoothstep(144.,166.,u);
  // The seam follows the lower angle of each shoulder blade.
  float yoke=h-(1291.+.0021*u*u+12.*smoothstep(50.,124.,u));
@@ -92,7 +92,7 @@ export const hanJacket=/* glsl */ `
  base=mix(base,max(base,vec3(.586,.363,.424)),.84*(1.-smoothstep(.21,1.36,hollowBack)));
  vec3 knit=base*mix(vec3(1.04,.91,.942),vec3(1.),shirt);
  knit*=1.-panelShade*vec3(.159,.287,.187)-vec3(.065,.146,.098)*highBack;
- knit*=1.-.115*spine+.057*scapular-.039*backPanel;
+ knit*=1.-.062*spine+.035*scapular-.023*backPanel;
  knit*=1.+.045*ribs-.339*seam+.219*thread-.047*welt-.16*placket;
  knit=mix(knit,vec3(.685,.414,.431),tape*.39);
  knit=mix(knit,vec3(.793,.643,.638)*(.89+.18*tooth),enamel);
@@ -123,15 +123,22 @@ export const hanJacket=/* glsl */ `
    float load=rear*max(-reach,0.)+(1.-rear)*max(reach,0.);
    float pitHold=gate*(.13+.54*load+.29*max(closeArm,0.))*
      smoothstep(1140.,1250.,h)*(1.-smoothstep(1320.,1410.,h));
-   float hinge=h-1277.+.53*(u-115.)+.23*(z-36.)+12.*twist+9.*raise;
+   // The solver supplies signed fabric lift and slip along the spine
+   // in mm. Compression bunches the fabric above a contact patch.
+   float shear=clamp(seamMotion.y,-2.,2.);
+   float squeeze=smoothstep(.05,1.65,-seamMotion.x);
+   float hinge=h-1277.+1.8*shear+.53*(u-115.)+.23*(z-36.)+12.*twist+9.*raise;
    tucks+=pressFold(hinge+.0019*bladeU*bladeU,9.8)*pitHold;
    tucks+=pressFold(hinge-21.-.22*bladeU,6.7)*pitHold*.67;
-   float fan=h-1247.-.56*(u-86.)-16.*reach+10.*twist;
+   float fan=h-1247.+2.3*shear-.56*(u-86.)-16.*reach+10.*twist;
    float wrap=gate*backPanel*smoothstep(1080.,1160.,h);
    tucks+=pressFold(fan,13.)*wrap*(.17+.44*max(0.,-reach));
    tucks+=pressFold(fan+27.+.24*bladeU,8.4)*wrap*(.13+.21*abs(twist));
-   float waistRoll=h-1084.+.4*(u-74.)-8.*reach;
-   tucks+=pressFold(waistRoll,9.5)*gate*backPanel*(.18+.19*abs(reach));
+   float waistRoll=h-1084.+.4*(u-74.)-8.*reach+shear;
+   float low=gate*backPanel*(.15+.15*abs(reach)+.24*squeeze);
+   tucks+=pressFold(waistRoll,10.5)*low;
+   tucks+=pressFold(waistRoll-27.-.21*bladeU,7.8)*low*.56;
+   liftMM+=backPanel*gate*.64*seamMotion.x;
  }
  if(h>856. && h<1310.){
    float asymmetric=sign(restMM.x);
@@ -316,8 +323,9 @@ vec2 pressFold(float mm,float width){
 `
 // Install only on the skinned Han atlas, after all previous material hooks.
 export function tailorHan(shader:{vertexShader:string,fragmentShader:string}){
- const vary='varying float clothBend;\n'
- shader.vertexShader=vary+gathers+shader.vertexShader.replace('#include <skinning_vertex>',`
+ const vary='varying vec2 seamMotion;\nvarying float clothBend;\n'
+ shader.vertexShader='attribute vec2 clothSlip;\n'+vary+gathers+shader.vertexShader.replace('#include <skinning_vertex>',`
+   seamMotion=clothSlip*.001;
    clothBend=0.;
    #ifdef USE_SKINNING
     // A weighted blend of two bone rotations shortens the longitudinal

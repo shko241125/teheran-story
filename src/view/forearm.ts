@@ -46,6 +46,50 @@ function hinges(bones:T.Bone[],bind:T.Matrix4[],ids:T.BufferAttribute,weights:T.
  }
 }
 
+// Bind the shafts to their own bones. Interpolating over the full
+// triceps pulled it towards the chest as the elbow swung backwards.
+function sleeveWeights(p:T.BufferAttribute|T.InterleavedBufferAttribute,bones:T.Bone[],ids:T.BufferAttribute,weights:T.BufferAttribute){
+ const sides=['L','R'].map(side=>['Arm','Forearm','Clavicle'].map(k=>bones.findIndex(b=>b.name===k+side)))
+ const chest=bones.findIndex(b=>b.name==='Chest')
+ for(let i=0;i<p.count;i++){
+  const h=p.getY(i)*1000,x=p.getX(i)*1000,z=p.getZ(i)*1000,u=Math.abs(x)
+  if(h<1000||h>1410||u<124)continue
+  const [arm,elbow,clavicle]=sides[x<0?0:1]
+  if(h<1185){
+   if(u<158)continue
+   // Reserve some additional length on the concave side of the elbow
+   // so adjacent rings do not invert at full flexion.
+   const half=39+21*smooth(44,-12,z)
+   const upper=smooth(1093-half,1093+half,h)
+   if(upper===0)ids.setXYZW(i,elbow,0,0,0)
+   else ids.setXYZW(i,arm,elbow,0,0)
+   weights.setXYZW(i,upper||1,upper?1-upper:0,0,0)
+   continue
+  }
+  // Roll the sleeve over the ball of the shoulder. Keep the posterior
+  // rim anchored to the shoulder girdle and avoid lifting the collar.
+  const seam=8*smooth(13,53,z)*smooth(1175,1248,h)
+  const reach=smooth(128,159+19*smooth(1230,1310,h)+seam,u)
+  const rear=smooth(1415,1240,h+24*smooth(26,69,z))
+  // When the humerus reaches forwards, the front deltoid wraps
+  // around its head. The posterior fibres stay closer to the scapula.
+  const front=smooth(23,-24,z)*smooth(146,184,u)
+  const anchor=rear+front*(smooth(1430,1287,h)-rear)
+  const blend=smooth(1185,1220,h)*smooth(1410,1370,h)
+  if(!blend)continue
+  let a=0,c=0
+  for(let k=0;k<4;k++){
+   const j=ids.getComponent(i,k),w=weights.getComponent(i,k)
+   if(j===arm)a+=w
+   else if(j===clavicle)c+=w
+  }
+  a+=(reach*anchor-a)*blend
+  c+=(reach*(1-anchor)-c)*blend
+  ids.setXYZW(i,arm,clavicle,chest,0)
+  weights.setXYZW(i,a,c,Math.max(0,1-a-c),0)
+ }
+}
+
 // The radius turns relative to the ulna along the forearm. Two extra
 // transforms per sleeve roll the distal fabric with the hand while the
 // proximal sleeve stays aligned with the elbow. No per-frame vertex edits.
@@ -66,6 +110,7 @@ export function fitForearms(root:T.Object3D){
   }
  }
  const ids=attrs.skinIndex.clone(),weights=attrs.skinWeight.clone()
+ sleeveWeights(attrs.position,bones,ids,weights)
  for(let i=0;i<ids.count;i++){
   const h=attrs.position.getY(i)
   if(h<.865)continue

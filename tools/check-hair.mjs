@@ -57,7 +57,9 @@ const groups=original?[select(body,true),select(hair,false),select(detail,false)
 ]
 console.log('groups',groups.map(g=>g.length))
 const {position:p,skinIndex:j,skinWeight:wt}=body.geometry.attributes
+// The jacket and exposed neck use separate triangle lists on one rig.
 const si=body.geometry.index
+const coat=body.getObjectByName('Han_Jacket')?.geometry.index
 const cloth=[]
 const clothv=new Map()
 const eligible=i=>{
@@ -65,8 +67,8 @@ const eligible=i=>{
  for(let k=0;k<4;k++)if(wt.getComponent(i,k)>.001&&body.skeleton.bones[j.getComponent(i,k)].name.startsWith('Tail'))return false
  return true
 }
-for(let n=0;n<si.count;n+=3){
- const ids=[si.getX(n),si.getX(n+1),si.getX(n+2)]
+for(const faces of coat?[si,coat]:[si])for(let n=0;n<faces.count;n+=3){
+ const ids=[faces.getX(n),faces.getX(n+1),faces.getX(n+2)]
  if(ids.every(eligible)){
   const tri=[]
   for(const i of ids){

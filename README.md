@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.32.0　허리선과 달리는 팔
+
+[교정 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#drape) · [옆에서 달리기 0.5배속](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#sprint) · [6초 동작 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/log/drape-motion.mp4) · [측정 방법과 한계](docs/DRAPE.md)
+
+허리 위의 깊은 굴곡을 채우고 위팔과 아래팔의 중앙이 뼈를 따라 움직이도록 고쳤습니다. 별도 재킷 메시가 피부 접촉면 위에서 밀리고 접힙니다. 옆에서 달리기를 멈춘 뒤 **+ 피부**와 **+ 옷감**을 바꿔 보세요.
+
 ## 1.31.0　등과 어깨
 
 [등·어깨 관찰실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#back) · [같은 자세에서 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#back) · [6초 동작 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/log/back-motion.mp4) · [구현과 검증](docs/BACK.md)

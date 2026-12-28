@@ -1,3 +1,4 @@
+import type {JacketContact} from './jacket-contact'
 import * as T from 'three'
 import {clamp,lerp,smooth} from '../math'
 import {channels} from './muscle'
@@ -25,9 +26,13 @@ function shapes(out:Float64Array,x:number,h:number,z:number){
  const pit=bell((u-144)/33)*bell((h-1272)/47)*bell((z-9)/96)
  const front=smooth(62,-40,z)
  const pitFold=pit*(front*2-1)
- const sleeve=smooth(141,181,u)*smooth(1425,1360,h)*smooth(1015,1170,h)
+ const sleeve=smooth(141,181,u)*smooth(1425,1360,h)*smooth(1220,1325,h)
  const upper=smooth(1183,1274,h)
  const shoulder=cap+.29*sleeve*upper
+ // As the hand rises, cover the anterior shoulder head between
+ // the clavicle and the rotated sleeve without stretching the shaft.
+ const dome=bell((u-189)/42)*bell((h-1371)/41)*smooth(16,-17,z)
+ const fold=bell((u-185)/35)*bell((h-1309)/55)*smooth(12,51,z)
  const scapularSlide=blade+.36*cap
  // The lower angle swings outward as the socket turns up. On reaching
  // forward the medial border spreads away from the spine and flattens.
@@ -35,8 +40,8 @@ function shapes(out:Float64Array,x:number,h:number,z:number){
  out[1]=1.7*blade-2.7*pitFold
  out[2]=-5.2*blade+4*edge-7.6*shoulder-3.5*pit-7*high
  out[3]=side*(10*tip-2*cap)
- out[4]=4*blade+5.4*cap+6*pit
- out[5]=2.8*edge-4*tip-3*pitFold-5*high
+ out[4]=4*blade+5.4*cap+6*pit+10*dome+4*fold
+ out[5]=2.8*edge-4*tip-3*pitFold-5*high-6*dome-8*fold
  // Rotate the anterior and posterior walls in opposite directions.
  out[6]=side*(pitFold*3-.047*(z-14)*sleeve*upper)
  out[7]=pitFold*4.8
@@ -75,9 +80,11 @@ export class ShoulderField {
  private readonly ids:number[]=[]
  private readonly weights:Float32Array
  private readonly split:number
- private readonly last=new Float32Array(2*modes)
+ private readonly tissue:Float32Array
+ contact?:JacketContact
  constructor(g:T.BufferGeometry){
   const {position:p,normal:n}=g.attributes
+  this.tissue=new Float32Array(p.count*3)
   this.stream=new T.InterleavedBuffer(new Int16Array(p.count*6),6).setUsage(T.DynamicDrawUsage)
   g.setAttribute('shellOffset',new T.InterleavedBufferAttribute(this.stream,3,0,false))
   g.setAttribute('shellSlope',new T.InterleavedBufferAttribute(this.stream,3,3,false))
@@ -109,14 +116,16 @@ export class ShoulderField {
    }
   }
  }
- update(values:Float32Array){
-  if(this.last.every((v,i)=>Math.abs(v-values[i])<.00001))return
-  this.last.set(values)
+ update(values:Float32Array,dt:number,active:boolean,reset:boolean,muscles:Float32Array){
   const data=this.stream.array,w=this.weights,k=3*modes
   for(let r=0;r<this.ids.length;r++){
    const start=r<this.split?0:modes
    let x=0,y=0,z=0,nx=0,ny=0,nz=0
    for(let j=0,a=r*2*k;j<modes;j++,a+=3){
+    if(j===6){
+     const b=this.ids[r]*3
+     this.tissue[b]=x;this.tissue[b+1]=y;this.tissue[b+2]=z
+    }
     const t=values[start+j]
     x+=w[a]*t;y+=w[a+1]*t;z+=w[a+2]*t
     nx+=w[a+k]*t;ny+=w[a+k+1]*t;nz+=w[a+k+2]*t
@@ -125,6 +134,7 @@ export class ShoulderField {
    data[i]=x*1000;data[i+1]=y*1000;data[i+2]=z*1000
    data[i+3]=clamp(nx,-1,1)*30000;data[i+4]=clamp(ny,-1,1)*30000;data[i+5]=clamp(nz,-1,1)*30000
   }
+  this.contact?.update(dt,active,reset,this.tissue,muscles)
   this.stream.needsUpdate=true
  }
 }
@@ -147,7 +157,7 @@ class Girdle {
   const axis=outer.set(1,0,0).applyQuaternion(orientation)
   const socket=outerSocket.copy(this.arm.position).applyQuaternion(this.clavicle.quaternion)
   values[i]=clamp(((this.index?.096:.185)-d.z)*1.08-3.9*socket.z,-1,1)
-  values[i+1]=clamp(1.78*((this.index?-.967:-.957)-d.y)+.38*Math.max(0,d.x*side-.24),0,1)
+  values[i+1]=clamp(1.48*(d.y+(this.index?.967:.957))+.38*Math.max(0,d.x*side-.24),0,1)
   values[i+2]=clamp((side*axis.z-(this.index?.123:.214))*2.16,-1,1)
   values[i+3]=clamp(((this.index?.238:.224)-side*d.x)*3.4,-.5,1)
  }
@@ -191,11 +201,12 @@ export class ShoulderMotion {
  }
  update(dt:number,stage:SurfaceStage=3,showMuscle=true){
   const seated=this.actor.current==='Drive'
+  const reset=this.seated!==seated||dt>.2
   const root=this.target
   if(this.seated!==seated||dt>0){
    root.set(this.muscle.activation)
    for(const s of this.sides)s.sample(root)
-   if(this.seated!==seated||dt>.2){
+   if(reset){
     this.skin.reset(root);this.fabric.reset(root)
    }else{
     const count=Math.ceil(dt*180),h=dt/count
@@ -228,6 +239,6 @@ export class ShoulderMotion {
    loads[4*j+2]=stage===3?cloth[k+2]:0
    loads[4*j+3]=stage===3?cloth[k+3]:0
   }
-  this.field.update(this.pose)
+  this.field.update(this.pose,dt,stage===3,reset,this.muscle.values)
  }
 }

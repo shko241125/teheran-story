@@ -147,7 +147,7 @@ const detail=curls()
 function outside(p:T.Vector3){
  if(p.y>1.50||p.z>.17||(Math.abs(p.x)<.054&&p.z>.136))return p.z
  const fold=.011*smooth(1.428,1.454,p.y)*smooth(1.50,1.46,p.y)
- return Math.max(p.z,jacketDepth(p.x,p.y)+.005+fold)
+ return Math.max(p.z,jacketDepth(p.x,p.y,true)+.005+fold)
 }
 export class HanGroom {
  readonly core=loft()

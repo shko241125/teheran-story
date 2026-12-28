@@ -1,3 +1,4 @@
+import {JacketContact,splitJacket} from './jacket-contact'
 import * as T from 'three'
 import {ShoulderField,fields} from './shoulder-shell'
 import {smooth} from '../math'
@@ -34,10 +35,11 @@ class SleeveRig extends T.Skeleton {
 
 // Skin pressure remains linear at the cuff seam and facial landmarks.
 // Preserve hinge volume, but avoid inflating the groin and underarm.
-function envelope(x:number,y:number){
+function envelope(x:number,y:number,z:number){
  if(y<.825)return smooth(.024,.086,y)*(1-.74*smooth(.62,.82,y))
  const arm=smooth(.13,.185,Math.abs(x))*smooth(.88,.977,y)*smooth(1.425,1.213,y)
- return Math.max(arm,.26*smooth(1.035,.932,y))
+ const cap=smooth(.148,.192,Math.abs(x))*smooth(.021,-.027,z)*smooth(1.226,1.303,y)*smooth(1.414,1.367,y)
+ return Math.max(arm,.93*cap,.26*smooth(1.035,.932,y))
 }
 
 const blend=/* glsl */`
@@ -161,7 +163,7 @@ export function bindDualSkin(mesh:T.SkinnedMesh,bones:T.Bone[],bind:T.Matrix4[])
  const {position:p,skinWeight:w}=mesh.geometry.attributes
  const mask=new T.BufferAttribute(new Float32Array(p.count),1)
  for(let i=0;i<p.count;i++){
-  if(w.getX(i)>0&&w.getX(i)<.99999)mask.setX(i,envelope(p.getX(i),p.getY(i)))
+  if(w.getX(i)>0&&w.getX(i)<.99999)mask.setX(i,envelope(p.getX(i),p.getY(i),p.getZ(i)))
  }
  mesh.geometry.setAttribute('rigidWeight',mask)
  const values=bindMuscles(mesh)
@@ -170,4 +172,6 @@ export function bindDualSkin(mesh:T.SkinnedMesh,bones:T.Bone[],bind:T.Matrix4[])
  install(mesh.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),rig,values)
  install(mesh.customDistanceMaterial=new T.MeshDistanceMaterial(),rig,values)
  surface(mesh,mask,values)
+ if(mesh.name==='Han_Isol_1'&&mesh.geometry.index)
+  rig.field.contact=new JacketContact(splitJacket(mesh))
 }
