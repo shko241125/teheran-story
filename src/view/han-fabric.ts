@@ -35,7 +35,10 @@ export const hanJacket=/* glsl */ `
  float scapular=rear*clothLobe(bladeU/49.)*clothLobe((h-1320.-6.*raise)/66.);
  float backPanel=rear*torso*smoothstep(1006.,1039.,h)*(1.-smoothstep(1404.,1436.,h));
  // Follow the outside of the sleeve, clear of its compressing inner pad.
- float rail=u-219.8+.105*(h-1093.)-12.*smoothstep(891.,1035.,h)*(1.-smoothstep(1170.,1310.,h));
+ // Keep the seam parallel to each shaft, with a continuous transition
+ // at the elbow. A curved longitudinal stripe can read as a bowed arm.
+ float lineAxis=219.8-mix(.084,.117,smoothstep(1040.,1140.,h))*(h-1093.);
+ float rail=u-lineAxis-11.5*smoothstep(850.,970.,h);
  float reflec=1.-smoothstep(1.-fw,1.8+fw,abs(rail-6.45));
  float shoulderArc=h-1359.+(u-180.)*.7;
  float hem=h-1017.+.00024*u*u;
@@ -82,9 +85,9 @@ export const hanJacket=/* glsl */ `
  // Use the same knit across the inside of the hinge. Strong contrast
  // between the two panels otherwise reads as a cut in the elbow.
  float inseam=clothLobe((h-1093.)/81.)*sleeve*(1.-smoothstep(-11.,22.,z));
- float panelShade=max(side,.83*outer)*(1.-.68*inseam);
- seam*=1.-.78*inseam;
- thread*=1.-.78*inseam;
+ float panelShade=max(side,.72*outer)*(1.-.82*inseam);
+ seam*=1.-.92*inseam;
+ thread*=1.-.92*inseam;
  // A mottled patch of the source atlas near the armholes is nearly
  // neutral. Pull it toward the surrounding pink while retaining shading.
  float fray=(1.-shirt)*max(smoothstep(-.132,-.038,diffuseColor.g-diffuseColor.r),
@@ -136,6 +139,7 @@ export const hanJacket=/* glsl */ `
 
  // The jacket gathers on the inside of each elbow and the low side
  // panels. Distances below are in rest mm so hems never swim with motion.
+ liftMM*=1.-.85*inseam;
  liftMM+=backPanel*(1.24*column+1.35*scapular)-.59*spine;
  vec2 tucks=vec2(0.);
  // Cloth gathers behind a retracted shoulder. The front is compressed
@@ -166,7 +170,8 @@ export const hanJacket=/* glsl */ `
    float low=.21*gate*backPanel*(.15+.15*abs(reach)+.24*squeeze);
    tucks+=pressFold(waistRoll,10.5)*low;
    tucks+=pressFold(waistRoll-27.-.21*bladeU,7.8)*low*.56;
-   liftMM+=backPanel*gate*.64*seamMotion.x;
+   liftMM*=1.-.85*inseam;
+ liftMM+=backPanel*gate*.64*seamMotion.x;
  }
  if(h>856. && h<1310.){
    float asymmetric=sign(restMM.x);

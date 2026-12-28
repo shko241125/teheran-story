@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
 <title>팔꿈치 굽힘과 달리기 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="테헤란로 블랙아웃 1.36에서 달라진 팔의 윤곽과 135°로 굽힌 팔꿈치을 같은 시점에서 비교하세요. 인물 관찰실에서 팔꿈치 각도를 직접 바꿀 수 있습니다.">
+<meta name="description" content="테헤란로 블랙아웃 1.37에서 달라진 팔의 윤곽과 135°로 굽힌 팔꿈치을 같은 시점에서 비교하세요. 인물 관찰실에서 팔꿈치 각도를 직접 바꿀 수 있습니다.">
 <meta property="og:image" content="/arrival.webp">
 <link rel="icon" href="/relay.svg">
 <style>
@@ -158,23 +158,85 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 #flex .strain b{color:#f3b77e;margin-left:12px}
 #flex .strain strong{color:#6ae8d0}
 #flex .strain svg{display:block;width:100%;height:auto}
-#bend .wipe{--wipe:50%;background:#142029}
-#bend .wipe img{height:auto}
-#bend .wipe input{touch-action:pan-y}
-#bend .wipe span{font:700 14px/1.5 TH,sans-serif}
-#bend .flowpair{margin-top:22px}
+:is(#bend,#arc) .wipe{--wipe:50%;background:#142029}
+:is(#bend,#arc) .wipe img{height:auto}
+:is(#bend,#arc) .wipe input{touch-action:pan-y}
+:is(#bend,#arc) .wipe span{font:700 14px/1.5 TH,sans-serif}
+:is(#bend,#arc) .flowpair{margin-top:22px}
+#arc .drive-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+#arc figure a{display:block}
+#arc figure a img{display:block;width:100%;height:auto}
+@media(max-width:740px){#arc .drive-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#bend">제작 기록</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#arc">제작 기록</a></nav>
 <main>
 <header class="curves story14">
 <img src="/arrival.webp" alt="테헤란로 위의 한이솔과 선율 GT" fetchpriority="high" width="1920" height="1080">
-<small>테헤란로　 /　1.36.0</small>
+<small>테헤란로　 /　1.37.0</small>
 <h1>팔을 내릴 때와<br>굽힐 때의 차이</h1>
 <p>이솔의 팔꿈치를 45°에서 135°까지 굽혀 보고, 달리는 동안 겨드랑이와 팔 안쪽이 어떻게 접히는지 살펴보세요.</p>
-<div class="cta"><a href="/character.html#flex-135">135°로 굽혀 보기</a><a href="#bend">전후 비교</a></div>
+<div class="cta"><a href="/character.html#flex-135">135°로 굽혀 보기</a><a href="#arc">전후 비교</a></div>
 </header>
+<section id="arc">
+<small>1.37　 /　한이솔의 팔</small>
+<h2>비스듬히 본 팔꿈치</h2>
+<p>세로선을 움직여 왼쪽 1.36과 오른쪽 1.37을 비교해 보세요. 양팔을 135°로 굽혔을 때 중앙에서 벗어난 부분까지 소매가 고르게 접히도록 조정했습니다. 팔과 몸통 사이에는 좁은 틈이 보입니다.</p>
+<div class="flowpair"><figure><div class="wipe">
+<img src="/log/arc-1.37-bend135a-2.webp" alt="1.37 앞쪽 사선 · 왼팔" width="484" height="412" loading="lazy">
+<img src="/log/arc-1.36-bend135a-2.webp" alt="1.36 앞쪽 사선 · 왼팔" width="484" height="412" loading="lazy">
+<span>1.36</span><span>1.37</span><i></i><input type="range" min="0" max="100" value="50" aria-label="앞쪽 사선 · 왼팔 전후 비교">
+</div><figcaption>앞쪽 사선 · 왼팔</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/arc-1.37-bend135a35.webp" alt="1.37 반대쪽 사선 · 오른팔" width="484" height="412" loading="lazy">
+<img src="/log/arc-1.36-bend135a35.webp" alt="1.36 반대쪽 사선 · 오른팔" width="484" height="412" loading="lazy">
+<span>1.36</span><span>1.37</span><i></i><input type="range" min="0" max="100" value="50" aria-label="반대쪽 사선 · 오른팔 전후 비교">
+</div><figcaption>반대쪽 사선 · 오른팔</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/arc-1.37-ArrowUp.webp" alt="1.37 위에서 본 소매 안쪽" width="484" height="412" loading="lazy">
+<img src="/log/arc-1.36-ArrowUp.webp" alt="1.36 위에서 본 소매 안쪽" width="484" height="412" loading="lazy">
+<span>1.36</span><span>1.37</span><i></i><input type="range" min="0" max="100" value="50" aria-label="위에서 본 소매 안쪽 전후 비교">
+</div><figcaption>위에서 본 소매 안쪽</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/arc-1.37-ArrowDown.webp" alt="1.37 아래에서 본 소매 안쪽" width="484" height="412" loading="lazy">
+<img src="/log/arc-1.36-ArrowDown.webp" alt="1.36 아래에서 본 소매 안쪽" width="484" height="412" loading="lazy">
+<span>1.36</span><span>1.37</span><i></i><input type="range" min="0" max="100" value="50" aria-label="아래에서 본 소매 안쪽 전후 비교">
+</div><figcaption>아래에서 본 소매 안쪽</figcaption></figure></div>
+<h2>팔을 내린 자세</h2>
+<p>팔꿈치가 바깥쪽으로 벌어지는 각도를 줄이고 손목으로 갈수록 소매 앞뒤가 가늘어지도록 다듬었습니다.</p>
+<div class="flowpair"><figure><div class="wipe">
+<img src="/log/arc-1.37-body-3.webp" alt="1.37 정면 · 어깨에서 손목까지" width="472" height="505" loading="lazy">
+<img src="/log/arc-1.36-body-3.webp" alt="1.36 정면 · 어깨에서 손목까지" width="472" height="505" loading="lazy">
+<span>1.36</span><span>1.37</span><i></i><input type="range" min="0" max="100" value="50" aria-label="정면 · 어깨에서 손목까지 전후 비교">
+</div><figcaption>정면 · 어깨에서 손목까지</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/arc-1.37-body28.webp" alt="1.37 후면 · 양팔의 윤곽" width="472" height="505" loading="lazy">
+<img src="/log/arc-1.36-body28.webp" alt="1.36 후면 · 양팔의 윤곽" width="472" height="505" loading="lazy">
+<span>1.36</span><span>1.37</span><i></i><input type="range" min="0" max="100" value="50" aria-label="후면 · 양팔의 윤곽 전후 비교">
+</div><figcaption>후면 · 양팔의 윤곽</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/arc-1.37-body12.webp" alt="1.37 측면 · 아래팔에서 손목까지" width="472" height="505" loading="lazy">
+<img src="/log/arc-1.36-body12.webp" alt="1.36 측면 · 아래팔에서 손목까지" width="472" height="505" loading="lazy">
+<span>1.36</span><span>1.37</span><i></i><input type="range" min="0" max="100" value="50" aria-label="측면 · 아래팔에서 손목까지 전후 비교">
+</div><figcaption>측면 · 아래팔에서 손목까지</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/arc-1.37-body4.webp" alt="1.37 사선 · 위팔과 아래팔의 연결" width="472" height="505" loading="lazy">
+<img src="/log/arc-1.36-body4.webp" alt="1.36 사선 · 위팔과 아래팔의 연결" width="472" height="505" loading="lazy">
+<span>1.36</span><span>1.37</span><i></i><input type="range" min="0" max="100" value="50" aria-label="사선 · 위팔과 아래팔의 연결 전후 비교">
+</div><figcaption>사선 · 위팔과 아래팔의 연결</figcaption></figure></div>
+<div class="cta"><a href="/character.html#flex-135">135° 굽힘 관찰</a><a href="/character.html#body">전신 관찰</a></div>
+<h2>거리와 운전석에서</h2>
+<p>달리는 도중 카메라를 돌리고, 운전석에서는 좌우로 끝까지 조향했습니다. 사진을 누르면 더 크게 볼 수 있습니다.</p>
+<div class="flowpair"><figure><a href="/log/arc-run121.webp"><img src="/log/arc-run121.webp" alt="전력 질주 · 뒤쪽 원본 보기" width="896" height="504" loading="lazy"></a><figcaption>전력 질주 · 뒤쪽</figcaption></figure>
+<figure><a href="/log/arc-run131.webp"><img src="/log/arc-run131.webp" alt="전력 질주 · 옆쪽 원본 보기" width="896" height="504" loading="lazy"></a><figcaption>전력 질주 · 옆쪽</figcaption></figure>
+<figure><a href="/log/arc-run139.webp"><img src="/log/arc-run139.webp" alt="전력 질주 · 앞쪽 원본 보기" width="896" height="504" loading="lazy"></a><figcaption>전력 질주 · 앞쪽</figcaption></figure>
+<figure><a href="/log/arc-run251.webp"><img src="/log/arc-run251.webp" alt="방향 전환 · 반대쪽 원본 보기" width="896" height="504" loading="lazy"></a><figcaption>방향 전환 · 반대쪽</figcaption></figure></div>
+<div class="drive-grid"><figure><a href="/log/arc-wide-touch1left.webp"><img src="/log/arc-wide-touch1left.webp" alt="좌회전 · 정면 원본 보기" width="390" height="844" loading="lazy"></a><figcaption>좌회전 · 정면</figcaption></figure>
+<figure><a href="/log/arc-side-1.webp"><img src="/log/arc-side-1.webp" alt="좌회전 · 사선 원본 보기" width="390" height="844" loading="lazy"></a><figcaption>좌회전 · 사선</figcaption></figure>
+<figure><a href="/log/arc-wide-touch1right.webp"><img src="/log/arc-wide-touch1right.webp" alt="우회전 · 정면 원본 보기" width="390" height="844" loading="lazy"></a><figcaption>우회전 · 정면</figcaption></figure>
+<figure><a href="/log/arc-side1.webp"><img src="/log/arc-side1.webp" alt="우회전 · 사선 원본 보기" width="390" height="844" loading="lazy"></a><figcaption>우회전 · 사선</figcaption></figure></div>
+</section>
 <section id="bend">
 <small>1.36　 /　한이솔의 팔</small>
 <h2>팔꿈치를 깊이 굽히면</h2>

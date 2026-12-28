@@ -11,14 +11,16 @@ export type SurfaceStage=0|1|2|3
 const modes=10,drivers=4,total=channels+2*drivers
 const bell=(v:number)=>Math.exp(-v*v)
 
-// Each row samples the fold at 0, 20, 40, 60 and 80 mm from the hinge.
-// Fitted to triangle areas over 60 deep bends. The first two
-// rows describe axial slip and the last two describe depth, in mm.
+// Five stations at 20 mm intervals from the hinge. The first three
+// rows describe axial slip, the next three describe depth (mm).
+// Each triplet separates the inner pad, rear cap and oblique margins.
 const foldSamples=[
- [4.626, 10.225, 14.000, 3.744, -3.822],
- [-0.089, -7.029, -8.000, -8.000, -1.997],
- [-19.433, -13.186, -7.454, -0.973, 1.109],
- [-6.000, -5.165, -2.650, -5.008, 0.983]
+ [8.904, 10.460, 14.033, 7.849, -6.909],
+ [-1.601, -8.872, -9.675, -8.726, -2.106],
+ [-0.786, 3.229, 6.189, 4.801, -1.621],
+ [-19.828, -13.565, -10.537, -3.082, -2.171],
+ [-8.813, -6.255, -2.441, -4.272, 1.136],
+ [-9.294, -8.355, -3.964, -2.154, -1.964]
 ]
 
 // Local deformation modes, in mm. Positive z is behind the wearer.
@@ -123,11 +125,14 @@ function shapes(out:Float64Array,x:number,h:number,z:number,fitted:boolean){
   const falloff=smooth(94,68,distance)*smooth(163,180,u)
   const inside=smooth(-19,37,padDepth-z)*smooth(172,190,u)
   const outside=smooth(14,55,z)
+  // Keep the cloth supported beyond the central slice. Fade before
+  // the side seam, without pushing the triceps or wrist outwards.
+  const margin=smooth(-22,17,18-z)*smooth(4,31,Math.abs(axis))*smooth(166,188,u)*smooth(88,60,distance)
   let length=0,depth=0,weight=0
   for(let j=0;j<5;j++){
    const w=bell((distance-20*j)/22)+bell((distance+20*j)/22)
-   length+=w*(inside*foldSamples[0][j]+outside*foldSamples[1][j])
-   depth+=w*(inside*foldSamples[2][j]+outside*foldSamples[3][j])
+   length+=w*(inside*foldSamples[0][j]+outside*foldSamples[1][j]+margin*foldSamples[2][j])
+   depth+=w*(inside*foldSamples[3][j]+outside*foldSamples[4][j]+margin*foldSamples[5][j])
    weight+=w
   }
   out[22]+=length*falloff*Math.tanh((h-1093)/19)/weight

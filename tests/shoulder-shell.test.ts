@@ -470,20 +470,37 @@ test('Deep bend inspection preserves both bones, the sampled inner gap and the o
     mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld).sub(centre)
     section.set(i,{x:point.dot(axis),y:point.dot(bisect),z:point.dot(forward)})
    }
-   let count=0,min=Infinity,baseDepth=Infinity
-   for(let k=0;k<idx.length;k+=3)for(let j=0;j<3;j++){
-    const a=idx[k+j],b=idx[k+(j+1)%3]
-    const q=section.get(a),r=section.get(b)
-    if(!q||!r||q.x<0||r.x>=0)continue
-    const t=q.x/(q.x-r.x)
-    const h=T.MathUtils.lerp(p.getY(a),p.getY(b),t)-1.093
-    // Track the floor of the hollow along the inner bisector.
-    // A narrow divot can leave every triangle area in range.
-    if(Math.abs(h)<.015&&T.MathUtils.lerp(p.getZ(a),p.getZ(b),t)<.01)
-     baseDepth=Math.min(baseDepth,T.MathUtils.lerp(q.z,r.z,t))
-    if(Math.abs(h)<.019||Math.abs(h)>.08||T.MathUtils.lerp(p.getZ(a),p.getZ(b),t)>.018)continue
-    min=Math.min(min,T.MathUtils.lerp(q.y,r.y,t)*Math.sign(h))
-    count++
+   // A centre section misses a notch beside the biceps. Move the
+   // cutting plane across the elbow axis, keeping the same bisector.
+   const measure=(cut:number)=>{
+    let count=0,min=Infinity,baseDepth=Infinity
+    for(let k=0;k<idx.length;k+=3)for(let j=0;j<3;j++){
+     const a=idx[k+j],b=idx[k+(j+1)%3]
+     const q=section.get(a),r=section.get(b)
+     if(!q||!r||q.x<cut||r.x>=cut)continue
+     const t=(q.x-cut)/(q.x-r.x)
+     const h=T.MathUtils.lerp(p.getY(a),p.getY(b),t)-1.093
+     // Track the floor of the hollow along the inner bisector.
+     // A narrow divot can leave every triangle area in range.
+     if(Math.abs(h)<.015&&T.MathUtils.lerp(p.getZ(a),p.getZ(b),t)<.01)
+      baseDepth=Math.min(baseDepth,T.MathUtils.lerp(q.z,r.z,t))
+     if(Math.abs(h)<.019||Math.abs(h)>.08||T.MathUtils.lerp(p.getZ(a),p.getZ(b),t)>.018)continue
+     min=Math.min(min,T.MathUtils.lerp(q.y,r.y,t)*Math.sign(h))
+     count++
+    }
+    return {count,min,baseDepth}
+   }
+   const {count,min,baseDepth}=measure(0)
+   if(deg===135){
+    let shallowest=Infinity,smallestGap=Infinity
+    for(let mm=-24;mm<=24;mm+=3){
+     const slice=mm===0?{count,min,baseDepth}:measure(mm*.001)
+     assert(slice.count>=8&&slice.baseDepth>.044&&slice.baseDepth<.061)
+     assert(slice.min>.0016,joint.name+' at '+mm+' mm')
+     shallowest=Math.min(shallowest,slice.baseDepth)
+     smallestGap=Math.min(smallestGap,slice.min)
+    }
+    console.log('17 sections, minimum depth and clearance (mm)',joint.name,shallowest*1000,smallestGap*1000)
    }
    // A sharp V used to deepen by nearly a centimetre after 90°.
    // The fabric should bridge the two pads without filling the joint.

@@ -137,12 +137,12 @@ const hinge=profile([
 // Translate each ring as a unit. Leave the elbow crease and cuff fixed.
 // Height, L/R lateral offsets, L/R posterior offsets.
 const shaft=profile([
- [878,0,0,0,0],[898,1.6,-2.75,-1.65,-2.1],[930,6,-.43,-4,-4.3],
- [960,8,2.3,-4.1,-3.8],[984,5.78,2.5,-1.96,-2.21],
+ [878,0,0,0,0],[898,1.6,-3.45,-1.65,-2.35],[916,4.58,-1.51,-5.37,-4.61],[930,6.24,-.25,-6.51,-5.32],
+ [960,8.42,2.46,-5.02,-4.01],[984,5.78,2.5,-1.96,-2.21],
  [1010,2.55,1.25,-.26,-.31],[1030,.88,.5,.29,.23],[1045,0,0,0,0],[1130,0,0,0,0],
  [1160,1.2,.86,2.4,2.1],[1185,2.1,1.4,4.9,4],
- [1212,6.35,4.1,10.4,7.45],[1235,10.55,6.4,8.65,8.8],
- [1260,11.8,6.85,3.6,5.4],[1280,9.8,7.2,2.3,3.1],
+ [1212,7.35,4.38,11.1,7.1],[1235,12.25,7.05,9.45,8.15],
+ [1260,12.5,7.35,3.8,5.2],[1280,9.8,7.2,2.3,3.1],
  [1310,5,4.5,1,2],[1350,0,0,0,0]
 ])
 function centreSleeve(point:T.Vector3){
@@ -165,6 +165,11 @@ function centreSleeve(point:T.Vector3){
  const [l,r,zl,zr]=shaft(h)
  point.x+=blend*(point.x<0?-l:r)
  point.z+=blend*(point.x<0?zl:zr)
+ // The distal forearm narrows in depth as well as breadth. Taper
+ // around the radius-ulna axis and meet the original cuff smoothly.
+ const taper=blend*smooth(879,921,h)*smooth(1015,928,h)
+ const axis=-17+.1395*(h-842)
+ point.z-=.108*taper*(point.z-axis)
  return point
 }
 
