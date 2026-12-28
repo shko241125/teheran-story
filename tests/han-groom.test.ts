@@ -45,6 +45,26 @@ test('the exported scan loses the solid tail, retains the tie and closes all thr
  assert.equal(core.geometry.attributes.position.count,5040)
  assert.equal(hairs.geometry.attributes.position.count,16128)
  assert.equal(hairs.castShadow,false)
+ const triangles=()=>(core.geometry.drawRange.count+hairs.geometry.drawRange.count)/3
+ assert.equal(triangles(),24000)
+ motion.groom!.compact=true
+ motion.update(1/60,false,false)
+ assert.equal(triangles(),7200)
+ for(const attr of [hairs.geometry.attributes.normal,hairs.geometry.attributes.position] as T.BufferAttribute[]){
+  assert.deepEqual(attr.updateRanges,[{start:0,count:attr.array.length*6/16}])
+ }
+ for(const [mesh,stride] of [[core,10],[hairs,2]] as const){
+  const {drawRange,index}=mesh.geometry
+  for(let i=drawRange.start;i<drawRange.start+drawRange.count;i++){
+   const v=index!.getX(i)
+   assert.equal(Math.floor(v/stride)%21%2,0)
+   if(mesh===hairs)assert(v<16128*6/16)
+  }
+ }
+ motion.groom!.compact=false
+ motion.update(1/60,false,false)
+ assert.equal(triangles(),24000)
+ assert.equal((hairs.geometry.attributes.position as T.BufferAttribute).updateRanges.length,0)
  const camera=new T.PerspectiveCamera(60,16/9,.05,100)
  camera.position.set(0,1.4,8)
  const version=(hairs.geometry.attributes.position as T.BufferAttribute).version

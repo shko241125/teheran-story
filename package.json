@@ -1,7 +1,7 @@
 {
   "name": "teheran-ro-blackout",
   "private": true,
-  "version": "1.24.0",
+  "version": "1.25.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -10,6 +10,7 @@
     "sim:build": "bash tools/build-sim.sh",
     "test:story": "tsx tools/fleet.ts",
     "test:hair": "node --import tsx tools/check-hair.mjs",
+    "test:seat": "node --import tsx tools/check-cushion.mjs",
     "check:release": "node tools/check-release.mjs"
   },
   "dependencies": {

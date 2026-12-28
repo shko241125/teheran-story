@@ -165,9 +165,9 @@ export class HairMotion{
   }
  }
  get count(){return this.guides.length}
- update(dt:number,seated:boolean,quiet:boolean,camera?:T.PerspectiveCamera,height=0){
+ update(dt:number,seated:boolean,quiet:boolean,camera?:T.PerspectiveCamera,height=0,load?:number){
   const changed=this.sitting!==seated
-  this.groom?.update(dt,seated,quiet,camera,height)
+  this.groom?.update(dt,seated,quiet,camera,height,load)
   if(!changed&&((quiet&&this.frozen)||dt<=0)){
    this.contact?.update(0,quiet)
    return

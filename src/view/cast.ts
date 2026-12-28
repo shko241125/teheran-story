@@ -162,6 +162,7 @@ export class Cast {
  private eyePosition=new T.Vector3()
  private eyeDirection=new T.Vector3()
  private incident=new T.Vector3()
+ private lastSpeed?:number
  private setPlayer(dt:number){
   this.attention.restore()
   const g=this.game,k=g.state.kind,hero=this.cars[k],p=this.person
@@ -254,8 +255,12 @@ export class Cast {
    p.pupils.update(dt,lighting.atEye(this.eyePosition,hemi.intensity,sun.intensity,
        p.glass,this.eyeDirection.dot(this.incident)))
   }
+  const driving=!g.walking&&!g.move&&!g.ride.riding
+  const load=this.lastSpeed!==undefined&&dt>0&&dt<.12&&!g.state.settings.reduced?
+   clamp((g.car.speed-this.lastSpeed)/dt,-7,7):0
+  this.lastSpeed=driving?g.car.speed:undefined
   if(p.root.visible)p.hair?.update(dt,!g.walking&&!g.move||g.ride.riding,g.state.settings.reduced,
-   this.district.camera,this.district.renderer.domElement.height)
+   this.district.camera,this.district.renderer.domElement.height,driving?load:undefined)
  }
  private passenger(dt:number){
   const g=this.game,p=g.passenger

@@ -120,7 +120,7 @@ for(const name of files){
   img++
  }
 }
-const required=['models/isol-han.glb','models/isol-fit.glb','models/isol-day.glb','models/dawn.glb','models/dawn-rider.glb','city/dawn.webp','models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','updates.html','iris.html','index.html','arrival.webp','arrival-vertical.webp']
+const required=['models/isol-han.glb','models/isol-fit.glb','models/isol-day.glb','models/dawn.glb','models/dawn-rider.glb','city/dawn.webp','models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','updates.html','character.html','iris.html','index.html','arrival.webp','arrival-vertical.webp']
 for(const asset of ['sidewalk','wings','cyclebell','storefront','morning','cup','cabin','busbell','passcard','city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch','cane','crosswalk','shuttle','reprise'])required.push('audio/'+asset+'.mp3')
 for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','stone-n','iron','iron-n','grass','bark0','bark1','spray','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station','probe-west'])required.push('textures/'+asset+'.webp')
 for(const shot of ['front','side','back','roof','door','cab'])required.push('garage/crew-'+shot+'.webp')
@@ -129,6 +129,12 @@ for(const id of ['hatch','van','sport']){
  required.push('models/'+id+'.glb','models/'+id+'-low.glb')
 }
 for(const f of [...required,'city/walk.bin','models/minseo.glb','models/taeseong.glb','models/traffic.glb','models/haru.glb','models/haru-low.glb','models/haru-cabin.glb','models/isol.glb','models/citizen.glb','models/citizen_f.glb','models/courier.glb'])assert.ok(has.has(f),f)
+// Isol can be examined without booting the campaign, city or drivetrain.
+const study=(await open('character.html')).toString()
+assert.match((await open('index.html')).toString(),/href="\/character.html"/)
+assert.match(study,/src="\/assets\/study-[^"]+\.js"/)
+assert.doesNotMatch(study,/assets\/index-|drive\.wasm|city\/world/)
+assert.deepEqual([...study.matchAll(/data-view="([^"]+)"/g)].map(m=>m[1]),['face','body','hair','nape','seat','grip'])
 // The standalone shader must also work on a cold visit, without the city.
 const lab=(await open('iris.html')).toString()
 const modules=[...lab.matchAll(/(?:src|href)="\/(assets\/[^"]+\.js)"/g)].map(m=>m[1])

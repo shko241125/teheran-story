@@ -4,7 +4,7 @@ export default defineConfig({
  build:{
   target:['es2022','safari16.4'],
   rolldownOptions:{
-   input:{index:'index.html',iris:'iris.html'},
+   input:{index:'index.html',iris:'iris.html',study:'character.html'},
    output:{
     codeSplitting:{
      groups:[

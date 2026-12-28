@@ -63,6 +63,8 @@ void main(){
   float longitudinal=dot(h,t)*inversesqrt(max(.0001,dot(h,h)));
   incoming+=light*.19*sqrt(max(0.,1.-pow2(dot(t,l))));
   shine=light*exp(-88.*pow2(longitudinal+.09))*.012;
+  float back=smoothstep(.18,.97,-dot(l,vFibreV))*(1.-pow2(dot(t,l)));
+  shine+=light*back*vec3(.095,.054,.032)*(.64+.5*fibre.y);
  #endif
  gl_FragColor=vec4(tint*incoming+shine,coverage);
  #include <tonemapping_fragment>

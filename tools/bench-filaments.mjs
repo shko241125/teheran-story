@@ -1,4 +1,4 @@
-// Warm both rigs and interleave batches. This measures process CPU time,
+// Warm all rigs and interleave batches. This measures process CPU time,
 // not device FPS, GPU time, or the draw cost of additional triangles.
 import {PerspectiveCamera} from 'three'
 import {readRig} from './read-rig.ts'
@@ -10,7 +10,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js'
 const {scene:source}=await readRig('isol-han')
 const camera=new PerspectiveCamera(60,16/9,.05,100)
 camera.position.set(0,1.4,8)
-const rigs=['original','close','far'].map(mode=>{
+const rigs=['original','close','compact','far'].map(mode=>{
  const free=mode!=='original'
  const scene=clone(source),head=scene.getObjectByName('Head')
  const body=scene.getObjectByName('Han_Isol_1'),hair=scene.getObjectByName('Han_Isol_4')
@@ -18,6 +18,7 @@ const rigs=['original','close','far'].map(mode=>{
  if(free)body.geometry=releaseYoke(body.geometry)
  scene.updateMatrixWorld(true)
  const motion=new HairMotion(hair,head,scene,false,true)
+ if(motion.groom)motion.groom.compact=mode==='compact'
  if(Boolean(motion.groom)!==free)throw Error('mismatched hair rig')
  return frame=>{
   head.rotation.y=.3*Math.sin(Math.PI*frame/23)
@@ -33,8 +34,8 @@ for(let trial=0;trial<12;trial++)for(let k=0;k<rigs.length;k++){
  const delta=process.cpuUsage(start)
  timings[side].push((delta.user+delta.system)/90000)
 }
-const [original,groom,far]=timings.map(list=>{
+const [original,groom,compact,far]=timings.map(list=>{
  list.sort((a,b)=>a-b)
  return (list[5]+list[6])/2
 })
-console.log('Median CPU ms/update',{original,groom,far})
+console.log('Median CPU ms/update',{original,groom,compact,far})

@@ -88,7 +88,8 @@ export class Studio {
  shade=false
  private eyeDirection=new T.Vector3()
  private incident=new T.Vector3()
- cars=CARS.map((_,i)=>i===2?new Recovery(true):new CarView(i))
+ cars:CarView[]=[]
+ backlight=false
  actor=new ActorView('isol')
  private gesture=new RadioGesture(this.actor)
  private attention=new Attention(this.actor.skin)
@@ -105,6 +106,7 @@ export class Studio {
  private readonly wheelAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
  seated=false
  steering=0
+ seatLoad=0
  subject=0
  spin=true
  horizontal=-2.43
@@ -133,10 +135,18 @@ export class Studio {
  private readonly panels=new ExhibitPanels()
  private open=0
  private points=new Map<number,[number,number]>()
- constructor(readonly view:District,readonly game:Game){
+ private readonly standalone:boolean
+ private get reduced(){return this.game?.state.settings.reduced??false}
+ // The standalone study needs only Isol until the first interior shot.
+ addCar(index:number){
+  if(this.cars[index])return
+  const car=this.cars[index]=index===2?new Recovery(true):new CarView(index)
+  car.shadow.position.y=.018
+  this.scene.add(car.root)
+ }
+ constructor(readonly view:Pick<District,'renderer'>,readonly game?:Game){
+  this.standalone=!game
   const scene=this.scene
-  scene.background=new T.Color(0x192732)
-  scene.fog=new T.FogExp2(0x192d39,.044)
   scene.environment=lightRoom()
   scene.environmentIntensity=.69
   const sun=this.keyLight
@@ -147,6 +157,15 @@ export class Studio {
   const rim=this.edgeLight
   rim.position.set(1.8,1.9,4.1)
   scene.add(sun,this.fillLight,rim)
+  if(game){
+   this.room(scene)
+   CARS.forEach((_,i)=>this.addCar(i))
+  }else if(matchMedia('(pointer: coarse)').matches)sun.shadow.mapSize.setScalar(512)
+  this.actor.root.position.y=.012;scene.add(this.actor.root)
+ }
+ private room(scene:T.Scene){
+  scene.background=new T.Color(0x192732)
+  scene.fog=new T.FogExp2(0x192d39,.044)
   const floor=new T.Mesh(new T.CylinderGeometry(24,24,.25,80),new T.MeshStandardMaterial({color:0x33424d,metalness:.21,roughness:.44}))
   floor.position.y=-.225;floor.receiveShadow=true;scene.add(floor)
   const pedestal=new T.Mesh(new T.CylinderGeometry(3.66,3.66,.18,100),new T.MeshStandardMaterial({color:0x586975,roughness:.37,metalness:.26}))
@@ -166,8 +185,6 @@ export class Studio {
    lines.box(cs*3.28,.002,sn*3.28,.035,.004,i%4===0?.16:.085,0xcafcfa,-a)
   }
   scene.add(walls.mesh(lambert({side:T.DoubleSide})),lit.mesh(luminous),lines.mesh(stripe))
-  for(const car of this.cars){scene.add(car.root);car.shadow.position.y=.018}
-  this.actor.root.position.y=.012;scene.add(this.actor.root)
  }
  get offDuty(){return this.actor!==this.uniform}
  select(index:number,offDuty=false){
@@ -177,7 +194,7 @@ export class Studio {
   this.grip.restore()
   this.grip.release()
   this.actor.drivingLids?.restore()
-  this.seated=false;this.steering=0;this.belt.visible=false
+  this.seated=false;this.seatLoad=0;this.steering=0;this.belt.visible=false
   const next=index===3&&offDuty?(this.day??=new ActorView('isol-day')):this.uniform
   if(next!==this.actor){
    this.actor.root.removeFromParent()
@@ -195,7 +212,7 @@ export class Studio {
   this.actor.root.visible=index===3
   this.cars.forEach((car,i)=>car.root.visible=i===index)
   this.open=0;this.doors=false;this.cabin=false
-  this.spin=!this.game.state.settings.reduced
+  this.spin=!this.reduced
   this.horizontal=index===3?-2.94:-2.43;this.elevation=index===3?.1:.27
   this.zoom=index===1?1.19:1;this.focus=0
   if(index===1)this.elevation=.17
@@ -229,7 +246,7 @@ export class Studio {
   this.gesture.restore()
   this.portrait=!this.portrait;this.takeTime=0
   this.spin=false
-  const still=this.portrait&&this.game.state.settings.reduced
+  const still=this.portrait&&this.reduced
   this.actor.play('Idle',1,still?0:.12)
   if(still)this.actor.actions.get('Idle')!.time=0
   this.horizontal=this.portrait?-2.68:-2.94
@@ -257,7 +274,7 @@ export class Studio {
    return
   }
   if(this.rim)this.horizontal=clamp(this.horizontal,-.77,.99)
-  this.elevation=clamp(this.elevation+dy,-(this.cabin?.85:.012),1.33)
+  this.elevation=clamp(this.elevation+dy,-(this.cabin?.85:this.standalone?.68:.012),1.33)
  }
  control(area:HTMLElement){
   area.addEventListener('pointerdown',e=>{
@@ -294,7 +311,7 @@ export class Studio {
   area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up);area.addEventListener('lostpointercapture',up)
   area.addEventListener('wheel',e=>{e.preventDefault();this.adjustZoom(Math.exp(-e.deltaY*.0014))},{passive:false})
  }
- adjustZoom(factor:number){this.zoom=clamp(this.zoom*factor,.73,this.portrait?10.32:this.subject===3?6.24:2.33)}
+ adjustZoom(factor:number){this.zoom=clamp(this.zoom*factor,.73,this.standalone?7:this.portrait?10.32:this.subject===3?6.24:2.33)}
  private turn(car:CarView,v:number){
   car.angle=v*.916
   car.steering.quaternion.setFromAxisAngle(this.wheelAxis,car.angle)
@@ -339,7 +356,7 @@ export class Studio {
   this.cabin=!this.cabin
   this.composition()
  }
- frame(dt:number){
+ frame(dt:number,compose?:(camera:T.PerspectiveCamera)=>void){
   const {subject:i,camera,scene}=this
   const driver=i===3,car=this.cars[i],aspect=innerWidth/innerHeight
   // A short macro focus range keeps nearby dashboard trim outside the frame.
@@ -358,12 +375,12 @@ export class Studio {
   if(driver){
    this.attention.restore()
    this.gesture.restore()
-   const quiet=this.game.state.settings.reduced
+   const quiet=this.reduced
    this.actor.mixer.update(this.portrait&&quiet?0:dt)
    const m=this.portrait?this.mood:-1
    this.takeTime+=dt
    const pose={...dispatch(m,this.takeTime,quiet,this.horizontal),quiet}
-   if(this.portrait&&!quiet)this.gesture.apply(m,this.takeTime)
+   if(this.portrait&&m>=0&&!quiet)this.gesture.apply(m,this.takeTime)
    if(this.fixation)this.attention.aim(dt,pose,...this.fixation,quiet)
    else if(this.portrait&&!quiet)this.attention.release(dt)
    rig(this.actor).update(dt,pose,this.clock)
@@ -373,10 +390,10 @@ export class Studio {
     this.grip.restore()
     this.actor.drivingLids?.restore()
     this.actor.mixer.update(dt)
-    if(!this.game.state.settings.reduced)this.actor.drivingLids?.apply(this.clock,2.13)
-    const smooth=this.game.state.settings.reduced?1:ease(8.8,dt)
+    if(!this.reduced)this.actor.drivingLids?.apply(this.clock,2.13)
+    const smooth=this.reduced?1:ease(8.8,dt)
     this.turn(car,lerp(car.angle/.916,this.steering,smooth))
-    this.grip.pose(car,dt,this.game.state.settings.reduced)
+    this.grip.pose(car,dt,this.reduced)
     // Sample the solved hand *after* steering IK. Move around the rim
     // with it while keeping the horizon level for small touch screens.
     if(this.handView&&this.fingers){
@@ -391,22 +408,24 @@ export class Studio {
      camera.fov=360/Math.PI*Math.atan(.398*Math.max(1,1.04/aspect)/this.zoom)
      camera.updateProjectionMatrix()
     }
-    const pose={smile:.082,speech:0,brow:.06,squint:.08,quiet:this.game.state.settings.reduced}
-    this.attention.drive(dt,pose,car.angle,this.clock,this.game.state.settings.reduced)
+    const pose={smile:.082,speech:0,brow:.06,squint:.08,quiet:this.reduced}
+    this.attention.drive(dt,pose,car.angle,this.clock,this.reduced)
     rig(this.actor).update(dt,pose,this.clock)
    }
-   if(car instanceof Recovery)car.outfit(this.game,this.clock)
+   if(this.game&&car instanceof Recovery)car.outfit(this.game,this.clock)
    if(i===1){
-    this.extension=lerp(this.extension,+this.wing,this.game.state.settings.reduced?1:ease(4.6,dt))
+    this.extension=lerp(this.extension,+this.wing,this.reduced?1:ease(4.6,dt))
     car.deploy(this.extension)
    }
-   car.color(this.game.state.settings.paints[i])
-   this.panels.show(car,this.game)
+   if(this.game){
+    car.color(this.game.state.settings.paints[i])
+    this.panels.show(car,this.game)
+   }
    this.open=lerp(this.open,this.doors?1:0,ease(6,dt))
    if(car.door)car.door.rotation.y=-1.082*this.open
    if(car.rightDoor)car.rightDoor.rotation.y=1.082*this.open
   }
-  if(driver||this.seated)this.actor.hair?.update(dt,this.seated,this.game.state.settings.reduced)
+  if(driver||this.seated)this.actor.hair?.update(dt,this.seated,this.reduced,undefined,0,this.seated?this.seatLoad:undefined)
   // Reuse the turntable lights. A lower key in portrait mode reaches
   // the eyes and avoids a hot specular strip at the bridge of the nose.
   const windowSeat=this.seated&&this.cabin
@@ -417,7 +436,12 @@ export class Studio {
   this.edgeLight.intensity=this.portrait?1.89:2.9
   this.fillLight.intensity=windowSeat?1.47:this.portrait?.97:1.16
   scene.environmentIntensity=windowSeat?.42:this.portrait?.30:.69
-  if(this.portrait&&this.shade){
+  if(this.backlight){
+   this.keyLight.position.set(-3.8*Math.sin(this.horizontal)+.45,2.4,-3.8*Math.cos(this.horizontal))
+   this.keyLight.intensity=3.9
+   this.edgeLight.intensity=.36
+  }
+  if((this.portrait||this.standalone)&&this.shade){
    this.keyLight.intensity*=.14
    this.fillLight.intensity*=.36
    this.edgeLight.intensity*=.51
@@ -439,6 +463,7 @@ export class Studio {
   if((windowSeat||this.portrait)&&this.actor.skin.getObjectByName('Han_Isol')){
    renderer.toneMappingExposure*=windowSeat?.64:.75
   }
+  compose?.(camera)
   try{renderer.render(scene,camera)}
   finally{renderer.toneMappingExposure=exposure}
  }

@@ -1,0 +1,210 @@
+import * as T from 'three'
+import {clamp} from './math'
+import {cache,model} from './view/assets'
+import {Studio} from './view/studio'
+
+const get=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!
+const buttons=(s:string)=>Array.from(document.querySelectorAll<HTMLButtonElement>(s))
+const canvas=get<HTMLCanvasElement>('#subject'),loading=get('#loading')
+const zoom=get<HTMLInputElement>('.zoom input'),height=get<HTMLInputElement>('.scale input')
+const tabs=buttons('nav button'),lights=buttons('.light button')
+const clips=['Idle','Walk','Run','Repair']
+const walk=['대기','걷기','달리기','수리']
+const steer=['좌회전','정면','우회전']
+// Frame heights in metres. Change the lens instead of pushing the camera
+// through the face or the headrest. In the hand view follow the wrist after IK.
+const shots=[
+ {target:[0,1.557,-.01],h:-2.88,v:.063,d:.75,span:.353,width:.68,pan:.15,choices:['기본','미소','집중','대화'],tip:'화면을 누르면 시선이 따라옵니다.'},
+ {target:[0,.86,0],h:-2.79,v:.025,d:2.73,span:2.12,width:.44,pan:.81,choices:walk,tip:'높이를 옮겨 발을 디디는 순간까지 살펴보세요.'},
+ {target:[0,1.43,.084],h:-.32,v:.16,d:.72,span:.59,width:.56,pan:.23,choices:walk,tip:'달리다 멈출 때 머리카락이 가라앉는 모습을 보세요.'},
+ {target:[-.018,1.51,.049],h:-.85,v:.16,d:.49,span:.208,width:.84,pan:.13,choices:walk,tip:'귓불 아래부터 옷깃까지 돌려 보세요.'},
+ {target:[-.413,1.039,.12],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'가속과 제동을 바꿔 머리받침에 닿는 머리카락을 확인하세요.'},
+ {target:[-.014,.016,-.074],h:.85,v:.49,d:.397,span:.215,width:.94,pan:.078,choices:steer,tip:'손가락을 따라가며 운전대를 쥔 모양을 보여 줍니다.'}
+]
+const mark=(b:HTMLElement,active:boolean)=>b.setAttribute('aria-pressed',String(active))
+function error(reason:unknown){
+ console.error(reason)
+ loading.textContent='모델을 열 수 없습니다. 연결과 WebGL 2 지원을 확인해 주세요.'
+ const retry=document.createElement('a')
+ retry.href=location.href;retry.textContent='다시 불러오기';retry.onclick=e=>{e.preventDefault();location.reload()}
+ const records=document.createElement('a')
+ records.href='/updates.html#contact';records.textContent='촬영한 장면 보기'
+ loading.append(retry,records);loading.hidden=false
+}
+
+async function start(){
+ const coarse=matchMedia('(pointer: coarse)').matches
+ cache.set('isol',await model('isol-han'))
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ renderer.toneMappingExposure=.88
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.type=T.PCFShadowMap
+ const s=new Studio({renderer})
+ const wrist=s.actor.skin.getObjectByName('HandR')!,target=new T.Vector3()
+ s.control(canvas)
+ let view=-1,choice=0,token=0,lighting=0,dirty=true,slow=false,spin=false,clock=0,step=0
+ let paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+ let w=1,h=1,mainHeight=1,previous=0
+ function resize(){
+  mainHeight=get('main').clientHeight
+  w=Math.max(1,canvas.clientWidth);h=Math.max(1,canvas.clientHeight)
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt((coarse?1180000:3200000)/(w*h))))
+  renderer.setSize(w,h,false)
+  dirty=true
+ }
+ function setSpin(active:boolean){
+  spin=active;mark(get('#spin'),spin);clock=0
+ }
+ function sync(){
+  zoom.value=String(Math.round(s.zoom*100/1.48))
+  dirty=true
+ }
+ function reset(){
+  setSpin(false)
+  const shot=shots[view]
+  s.horizontal=shot.h;s.elevation=shot.v;s.zoom=1.48;s.spin=false
+  height.value='0'
+  s.directGaze(0,0)
+  sync()
+ }
+ function light(n:number){
+  lighting=n;s.shade=n===2;s.backlight=n===1
+  lights.forEach((b,i)=>mark(b,i===n));dirty=true
+ }
+ function pause(active:boolean){
+  paused=active
+  const b=get('#play')
+  b.dataset.paused=String(paused)
+  b.setAttribute('aria-label',paused?'재생':'일시 정지')
+  b.title=(paused?'재생':'일시 정지')+' (Space)'
+  dirty=true
+ }
+ function action(n:number,initial=false){
+  choice=n
+  if(view===0)s.speak(n-1)
+  else if(view<=3)s.actor.play(clips[n],1,initial?0:.16)
+  else{
+   s.steering=n<3?n-1:0
+   s.seatLoad=n===3?7:n===4?-6:0
+  }
+  buttons('#poses button').forEach((b,i)=>mark(b,i===n))
+  if(!initial)pause(false)
+ }
+ async function choose(n:number){
+  const job=++token
+  try{
+   if(n>=4&&!s.cars[1]){
+    loading.hidden=false;loading.textContent='운전석을 불러오는 중'
+    await model('sport')
+    if(job!==token)return
+    s.addCar(1)
+   }
+   // Changing the lens should preserve a paused running stride or
+   // steering angle. Only a different rig needs to rebind the actor.
+   const sameWalk=view>=1&&view<=3&&n>=1&&n<=3
+   const sameSeat=view>=4&&n>=4
+   const shot=shots[n]
+   if(!sameWalk&&!sameSeat){
+    s.select(n>=4?1:3)
+    if(n===0)s.face()
+    if(n>=4){s.passenger();s.interior()}
+   }
+   view=n
+   reset();light(lighting)
+   get('#tip').textContent=shot.tip
+   get('#poses').replaceChildren(...shot.choices.map((text,i)=>{
+    const b=document.createElement('button')
+    b.textContent=text;b.onclick=()=>action(i)
+    return b
+   }))
+   if(sameWalk||sameSeat){
+    buttons('#poses button').forEach((b,i)=>mark(b,i===choice))
+   }else action(n>=4?1:0,true)
+   tabs.forEach((b,i)=>mark(b,n===i))
+   loading.hidden=true
+  }catch(reason){if(job===token)error(reason)}
+ }
+ function compose(camera:T.PerspectiveCamera){
+  const a=w/h,shot=shots[view]
+  camera.aspect=a
+  // Reserve space for the floating controls on a wide screen.
+  const pad=h===mainHeight?Math.min(.32,(h<470?93:136)/h):0
+  const span=shot.span*Math.max(1,shot.width/a)*1.48/(s.zoom*(1-pad))
+  const [x,base,z]=shot.target
+  if(view===5)wrist.getWorldPosition(target)
+  else target.set(0,0,0)
+  target.x+=x;target.y+=base+shot.pan*Number(height.value)/100;target.z+=z
+  const d=shot.d*Math.cos(s.elevation),angle=s.horizontal
+  camera.position.set(d*Math.sin(angle),shot.d*Math.sin(s.elevation),d*Math.cos(angle)).add(target)
+  camera.lookAt(target)
+  camera.fov=360/Math.PI*Math.atan(.5*span/shot.d)
+  camera.setViewOffset(w,h,0,h*pad*.46,w,h)
+ }
+ function bound(){
+  if(view===4){
+   s.horizontal=clamp(s.horizontal,1.17,2.29)
+   s.elevation=clamp(s.elevation,-.24,.415)
+  }else if(view===5){
+   s.horizontal=clamp(s.horizontal,-.06,1.79)
+   s.elevation=clamp(s.elevation,-.21,.93)
+  }
+ }
+ function render(now:number){
+  const dt=Math.min(.05,Math.max(0,(now-previous)/1000))
+  previous=now
+  if(view>=0&&!document.hidden&&(dirty||!paused||spin||step)){
+   if(spin){
+    clock+=dt*.85
+    if(view>=4)s.horizontal=view===4?1.73+.52*Math.sin(clock):.85+.78*Math.sin(clock)
+    else s.horizontal+=dt*.39
+   }
+   bound()
+   s.frame(step||(paused?0:dt*(slow?.5:1)),compose)
+   step=0;dirty=false
+  }
+  requestAnimationFrame(render)
+ }
+ function scale(factor:number){s.adjustZoom(factor);sync()}
+ function frame(){pause(true);step+=1/60}
+ const fromHash=()=>Math.max(0,tabs.findIndex(t=>t.dataset.view===location.hash.slice(1)))
+ tabs.forEach((b,i)=>b.onclick=()=>{
+  if(i===view&&location.hash==='#'+b.dataset.view)void choose(i)
+  else location.hash=b.dataset.view!
+ })
+ addEventListener('hashchange',()=>void choose(fromHash()))
+ lights.forEach((b,i)=>b.onclick=()=>light(i))
+ get('#play').onclick=()=>pause(!paused)
+ get('#step').onclick=frame
+ get('#spin').onclick=()=>setSpin(!spin)
+ get('#slow').onclick=()=>{slow=!slow;mark(get('#slow'),slow)}
+ get('#reset').onclick=reset
+ get('#less').onclick=()=>scale(1/1.21)
+ get('#more').onclick=()=>scale(1.21)
+ height.oninput=()=>{dirty=true}
+ zoom.oninput=()=>{s.zoom=Number(zoom.value)*.0148;dirty=true}
+ canvas.ondblclick=reset
+ canvas.addEventListener('pointerdown',()=>setSpin(false))
+ for(const type of ['pointermove','pointerup','wheel'])canvas.addEventListener(type,sync,{passive:true})
+ addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLInputElement)return
+  if(e.key===' '&&(e.target as HTMLElement)?.tagName==='BUTTON'&&document.activeElement?.matches(':focus-visible'))return
+  if(e.key===' ')pause(!paused)
+  else if(e.key==='.')frame()
+  else if(e.code==='KeyR')reset()
+  else if(e.key==='+'||e.key==='=')scale(1.12)
+  else if(e.key==='-')scale(1/1.12)
+  else if(/^[1-6]$/.test(e.key))tabs[Number(e.key)-1].click()
+  else if(e.key.startsWith('Arrow')){
+   setSpin(false)
+   s.orbit(e.key==='ArrowLeft'?-.1:e.key==='ArrowRight'?.1:0,e.key==='ArrowUp'?.07:e.key==='ArrowDown'?-.07:0)
+   dirty=true
+  }else return
+  e.preventDefault()
+ })
+ new ResizeObserver(resize).observe(canvas)
+ resize();pause(paused)
+ await choose(fromHash())
+ render(performance.now())
+}
+start().catch(error)

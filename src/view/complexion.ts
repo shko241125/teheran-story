@@ -1,6 +1,6 @@
 import {hanJacket} from './han-fabric'
 import {hanHair,hairGloss} from './han-strands'
-import {hanLobe} from './han-lobe'
+import {hanLobe,hanNape} from './han-lobe'
 import * as T from 'three'
 
 /** One 16 mm patch. RG holds signed slopes, B holds the height and A
@@ -295,19 +295,24 @@ const hanSurface=`
  float jawZone=smoothstep(-65.,-48.,restMM.z)*(1.-smoothstep(1.,26.,restMM.z))*skinMask;
  diffuseColor.rgb*=1.-jawZone*(.065*cords+.087*throat);
  vec2 chart=vec2(restMM.x+sign(restMM.x)*max(restMM.z+41.,0.)*.53,y);
+ // Around the back, x and z change in opposite directions. Bend the
+ // chart around the neck so pores never stretch into horizontal bands.
+ float around=restMM.x*(2.036-.013*restMM.z);
+ float napeArea=smoothstep(1432.,1459.,restMM.y)*(1.-smoothstep(1542.,1579.,restMM.y))
+               *(1.-smoothstep(62.,84.,ax));
+ chart.x=mix(chart.x,around,napeArea*smoothstep(21.,42.,restMM.z));
  vec4 pore=texture2D(uRelief,chart/16.)*2.-1.;
  // The freed yoke has no source UVs across its new seam. Project
  // continuous rose jersey here, fading out on intact shoulder fabric.
  float rearCloth=smoothstep(1184.,1237.,restMM.y)*smoothstep(44.,67.,restMM.z)
                  *(1.-smoothstep(49.,75.,ax))*(1.-smoothstep(1486.,1498.,restMM.y));
- float binding=restMM.y-1484.+.0046*ax*ax;
+ float binding=restMM.y-1486.+.0039*ax*ax;
  float collarAA=clamp(fwidth(binding),.22,3.);
  float welt=1.-smoothstep(.3,.79+collarAA,abs(binding+3.2));
  float roll=exp(-.126*binding*binding);
  vec3 knit=vec3(.563,.36,.459)*(1.+.026*pore.b+.105*roll-.115*welt);
  knit*=1.-.18*smoothstep(1476.,1495.,restMM.y);
- vec3 neckline=mix(knit,vec3(.502,.294,.206),smoothstep(4.,7.,binding));
- diffuseColor.rgb=mix(diffuseColor.rgb,neckline,rearCloth);
+ diffuseColor.rgb=mix(diffuseColor.rgb,knit,rearCloth);
  roughnessFactor=mix(roughnessFactor,.79,rearCloth);
  // On the inside fold of the rolled collar use the continuous outer
  // normal. The atlas is two-sided and Three flips the lining at grazing angles.
@@ -363,10 +368,7 @@ const hanSurface=`
  diffuseColor.rgb*=1.+skinMask*(.191*min(0.,pore.z)+.014*cheek);
 ${hanHair}
 ${hanLobe}
- // Keep a projected sliver of the jacket off the side of the neck.
- float collar=smoothstep(1447.,1457.,restMM.y)*(1.-smoothstep(1478.,1506.,restMM.y));
- float spillNeck=collar*smoothstep(9.,22.,restMM.z)*(1.-smoothstep(42.,52.,ax));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.492,.285,.194),spillNeck*(1.-rearCloth)*smoothstep(.26,.47,diffuseColor.g));
+${hanNape}
 ${hanJacket}
 `
 const hanDepth=cartilage+`

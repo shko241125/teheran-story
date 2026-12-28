@@ -5,6 +5,7 @@ import {followers,Guide,knot,locks,Mane,segments} from './han-guide'
 import {jacketDepth} from './hairContact'
 
 const rows=segments*2+1,sides=9,ring=sides+1
+const compactCount=6,fullIndices=locks*followers*(rows-1)*6,coreIndices=locks*(rows-1)*sides*6
 const V=T.Vector3
 // Double rolled elastic fitted over the cut at the base of the scan.
 function tie(){
@@ -51,7 +52,17 @@ function keratin(){
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.026,.014,.015),band);`)
    .replace('#include <opaque_fragment>',`
     #if NUM_DIR_LIGHTS > 0
-     vec3 halfRay=normalize(directionalLights[0].direction+normalize(vViewPosition));
+     // Approximate the transmitted lobe across an absorbing hair cylinder.
+     // The optical path is shorter at grazing angles and near a tapered tip.
+     vec3 eyeRay=normalize(vViewPosition),lightRay=directionalLights[0].direction;
+     float rimPath=.22+1.83*abs(dot(normal,eyeRay))*(1.-.66*smoothstep(.43,.99,v));
+     float rearBeam=smoothstep(.19,.96,-dot(eyeRay,lightRay));
+     float incidence=1.-pow2(dot(normalize(flow),lightRay));
+     vec3 through=exp(-vec3(1.12,1.94,2.76)*rimPath);
+     outgoingLight+=min(directionalLights[0].color,vec3(3.5))*through*rearBeam*incidence*
+       (.024+.051*v)*(1.-band)*clamp(.8+grain,.16,1.4);
+     vec3 halfRay=lightRay+eyeRay;
+     halfRay*=inversesqrt(max(.00001,dot(halfRay,halfRay)));
      float cut=dot(halfRay,normalize(flow));
      float gloss=exp(-67.*pow2(cut+.095))+.27*exp(-32.*pow2(cut-.19));
      float side=.21+.79*max(0.,dot(normal,halfRay));
@@ -73,6 +84,9 @@ function loft(){
    if(j<rows-1&&k<sides)quad(index,(i*rows+j)*ring+k,ring)
   }
  }
+ // Append a second index range that connects every other row.
+ for(let i=0;i<locks;i++)for(let j=0;j<rows-1;j+=2)for(let k=0;k<sides;k++)
+  quad(index,(i*rows+j)*ring+k,ring*2)
  g.setIndex(index)
  g.setAttribute('pigment',new T.Float32BufferAttribute(pigment,3))
  g.setAttribute('axis',new T.BufferAttribute(new Float32Array(pigment.length),3).setUsage(T.DynamicDrawUsage))
@@ -93,6 +107,8 @@ function fringe(){
    if(j<rows-1)quad(index,(k*rows+j)*2,2)
   }
  }
+ for(let k=0;k<locks*compactCount;k++)for(let j=0;j<rows-1;j+=2)
+  quad(index,(k*rows+j)*2,4)
  g.setIndex(index)
  g.setAttribute('filament',new T.Float32BufferAttribute(attrs,3))
  const mesh=new T.Mesh(g,filamentMaterial()),view=new T.Vector4(),p=new V()
@@ -101,7 +117,9 @@ function fringe(){
   const height=renderer.getCurrentViewport(view).w
   mesh.material.uniforms.viewportHeight.value=height
   const d=-p.set(0,1.38,.13).applyMatrix4(mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z
-  g.setDrawRange(0,d>height*camera.projectionMatrix.elements[5]*.0016+.43?0:index.length)
+  const compact=g.drawRange.start===fullIndices
+  g.setDrawRange(g.drawRange.start,d>height*camera.projectionMatrix.elements[5]*.0016+.43?0:
+   compact?index.length-fullIndices:fullIndices)
  }
  return mesh
 }
@@ -112,7 +130,7 @@ const radial=Array.from({length:ring},(_,k)=>[Math.cos(TAU*k/sides),Math.sin(TAU
 function curls(){
  const rand=rng(33812),result=[]
  for(let k=0;k<locks*followers;k++){
-  const phase=rand()*TAU,a=(k+rand())*TAU/followers,rate=5+rand()*8
+  const phase=rand()*TAU,a=(Math.floor(k/locks)*7+rand())*TAU/followers,rate=5+rand()*8
   const extra=.005+rand()**2*.043,frizz=.0018+rand()**2*.0066
   for(let j=0;j<rows;j++){
    const u=j/(rows-1),angle=a+.45*Math.sin(phase+rate*u)
@@ -135,6 +153,7 @@ export class HanGroom {
  readonly core=loft()
  readonly hairs=fringe()
  readonly motion=new Mane()
+ compact=typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse)').matches
  private toChest=new T.Matrix4()
  private chestToWorld=new T.Matrix4()
  private chest:T.Bone
@@ -165,27 +184,37 @@ export class HanGroom {
  // Skip subpixel followers in distant gameplay shots. Keep their spring
  // history so the first close frame is already settled. Studio shots
  // and the exported pose sweep can still request a full-resolution mesh.
- update(dt:number,seated:boolean,quiet:boolean,camera?:T.PerspectiveCamera,height=0){
+ update(dt:number,seated:boolean,quiet:boolean,camera?:T.PerspectiveCamera,height=0,load?:number){
   this.head.updateWorldMatrix(true,false)
   this.chestToWorld.multiplyMatrices(this.chest.matrixWorld,this.chestInverse)
   this.toChest.copy(this.chestToWorld).invert().multiply(this.head.matrixWorld).multiply(this.headInverse)
-  this.motion.update(this.toChest,this.chestToWorld,this.actor,dt,seated,quiet)
-  let fine=true
+  this.motion.update(this.toChest,this.chestToWorld,this.actor,dt,seated,quiet,load)
+  let fine=true,compact=this.compact
   if(camera){
    const eye=this.pt.set(0,1.38,.13).applyMatrix4(this.chestToWorld)
-   fine=eye.distanceTo(camera.position)<height*camera.projectionMatrix.elements[5]*.0016+.7
+   const scale=height*camera.projectionMatrix.elements[5],distance=eye.distanceTo(camera.position)
+   fine=distance<scale*.0016+.7
+   compact||=distance>scale*.001
   }
   this.hairs.visible=fine
-  for(let i=0;i<locks;i++)this.sweep(this.motion.guides[i],i,fine)
+  const stride=compact?2:1
+  this.core.geometry.setDrawRange(compact?coreIndices:0,coreIndices/stride)
+  this.hairs.geometry.setDrawRange(compact?fullIndices:0,compact?locks*compactCount*segments*6:fullIndices)
+  for(let i=0;i<locks;i++)this.sweep(this.motion.guides[i],i,fine,stride)
   const a=this.core.geometry.attributes,b=this.hairs.geometry.attributes
   a.position.needsUpdate=a.normal.needsUpdate=a.axis.needsUpdate=true
-  if(fine)b.position.needsUpdate=b.normal.needsUpdate=true
+  if(fine)for(const field of [b.position,b.normal] as T.BufferAttribute[]){
+   field.clearUpdateRanges()
+   if(compact)field.addUpdateRange(0,locks*compactCount*rows*6)
+   field.needsUpdate=true
+  }
  }
- private sweep(guide:Guide,i:number,fine:boolean){
+ private sweep(guide:Guide,i:number,fine:boolean,stride:number){
   const {nodes,radius}=guide,{x,z,tangent:t,pt,norm,centres:c}=this
   const a=this.core.geometry.attributes,b=this.hairs.geometry.attributes
-  const pos=b.position.array,dir=b.normal.array
-  for(let j=0;j<rows;j++){
+  const pos=b.position.array,dir=b.normal.array,seat=this.motion.seat
+  const bulk=a.position.array,normals=a.normal.array,axes=a.axis.array
+  for(let j=0;j<rows;j+=stride){
    const k=j>>1
    c[j].copy(nodes[k])
    if(j%2)c[j].lerp(nodes[k+1],.5).multiplyScalar(1.125)
@@ -193,9 +222,9 @@ export class HanGroom {
     .addScaledVector(nodes[Math.min(segments,k+2)],-.0625)
   }
   x.set(1,0,0).transformDirection(this.toChest)
-  for(let j=0;j<rows;j++){
+  for(let j=0;j<rows;j+=stride){
    const u=j/(rows-1),centre=c[j]
-   t.subVectors(c[Math.min(rows-1,j+1)],c[Math.max(0,j-1)]).normalize()
+   t.subVectors(c[Math.min(rows-1,j+stride)],c[Math.max(0,j-stride)]).normalize()
    z.crossVectors(t,x).normalize()
    x.crossVectors(z,t).normalize()
    const width=radius*(.61+.52*smooth(.03,.37,u))*(1-.997*smooth(.46,1,u))**1.46
@@ -204,15 +233,19 @@ export class HanGroom {
     const [l,h]=radial[k],v=(i*rows+j)*ring+k
     pt.copy(centre).addScaledVector(x,l*width).addScaledVector(z,h*depth)
     norm.copy(x).multiplyScalar(l*depth).addScaledVector(z,h*width).normalize()
-    a.position.setXYZ(v,pt.x,pt.y,outside(pt))
-    a.normal.setXYZ(v,norm.x,norm.y,norm.z)
-    a.axis.setXYZ(v,t.x,t.y,t.z)
+    const start=v*3
+    if(seat.active)pt.z=seat.depth(pt.x,pt.y,pt.z,.0012)
+    bulk[start]=pt.x;bulk[start+1]=pt.y;bulk[start+2]=outside(pt)
+    normals[start]=norm.x;normals[start+1]=norm.y;normals[start+2]=norm.z
+    axes[start]=t.x;axes[start+1]=t.y;axes[start+2]=t.z
    }
    if(!fine)continue
-   for(let k=0;k<followers;k++){
-    const v=(i*followers+k)*rows+j,d=detail[v]
+   // Interleave locks within each layer. Mobile uploads just the prefix.
+   for(let k=0;k<(stride===2?compactCount:followers);k++){
+    const v=(k*locks+i)*rows+j,d=detail[v]
     pt.copy(centre).addScaledVector(x,d.x*(width+d.fan)).addScaledVector(z,d.z*(depth+d.fan))
      .addScaledVector(guide.fibres[k].displacement,u*u).addScaledVector(t,d.drop)
+    if(seat.active)pt.z=seat.depth(pt.x,pt.y,pt.z,.0012)
     pt.z=outside(pt)
     const r=v*6
     pos[r]=pos[r+3]=pt.x;pos[r+1]=pos[r+4]=pt.y;pos[r+2]=pos[r+5]=pt.z

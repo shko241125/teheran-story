@@ -81,6 +81,7 @@ export function summary(g:Game){
  ${action('tab-map','지도에서 위치 보기','map','row-action')}
  ${action('tab-jobs','자유 주행과 현장 의뢰','flag','row-action')}
  ${action('tab-help','조작 방법','info','row-action')}
+ <a class="study-link" href="/character.html">인물 관찰실 <span>얼굴 · 자세 · 운전석 ↗</span></a>
  <p><a href="/updates.html" target="_blank" rel="noopener">첫차의 두 잔과 제작 기록 ↗</a></p>
  </section></div>
  ${s.received.length?'<section class="logbook"><h3>'+svg('radio',22)+'수신한 무전</h3><ol>'+s.received.slice().reverse().map(key=>{
@@ -141,7 +142,7 @@ export function garage(g:Game){
  </section>`).join('')}
  </div>
  <section class="box profile"><div>${caption('이음 V  /  특수 사양')}<h3>회수반 12호</h3><p>${g.state.badges.includes('pair')?'센터필드 공동 복구 기념 장비입니다. 전용 도장, 광학 판독기와 경광등을 장착합니다.':'명령 반송 뒤 07호와 함께 센터필드의 전원을 켜면 잠금이 풀립니다.'}</p></div>${g.state.badges.includes('pair')?action('crew',g.state.settings.crewVan?'기본 사양으로':'장착하고 보기','car','',g.state.settings.crewVan):action('tab-badges','배지 보기','badge')}</section>
- <section class="box profile"><div>${caption('현장 복구팀')}<h3>한이솔</h3><p>신호를 수리하고 잠든 거리를 다시 잇는 현장 기사.</p></div>${action('inspect-3','인물과 동작 보기','run')}</section>`
+ <section class="box profile"><div>${caption('현장 복구팀')}<h3>한이솔</h3><p>신호를 수리하고 잠든 거리를 다시 잇는 현장 기사.</p><a class="study-link" href="/character.html">인물 관찰실 ↗</a></div>${action('inspect-3','인물과 동작 보기','run')}</section>`
 }
 export function collection(g:Game){
  const s=g.state,total=Object.keys(awards).length

@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.25.0　인물 관찰실
+
+[인물 관찰실 열기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html) · [같은 구도에서 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#contact) · [설계와 검증](docs/CONTACT.md)
+
+게임 시작 화면, 현장 보고, 차고에서 관찰실로 이동할 수 있습니다. 이솔의 표정과 시선, 걷기와 달리기, 머리카락과 목덜미, 운전 자세와 손가락을 여섯 시점에서 살펴보세요. 모발 묶음 사이의 충돌과 마찰을 계산하고, 가속할 때는 머리받침을 따라 휘어지게 했습니다.
+
 ## 1.24.0　걸음과 머릿결
 
 [묶은 머리 직접 움직여 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-hair) · [8초 영상과 일곱 장면 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#groom) · [설계, 참고 자료와 검증](docs/GROOM.md)

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {clamp,rng,smooth,TAU} from '../math'
+import {Cushion,LockContact} from './han-contact'
 import {jacketDepth} from './hairContact'
 
 export const locks=24,segments=10,followers=16
@@ -36,7 +37,7 @@ export class Guide {
  readonly radius:number
  readonly shade:number
  private rest=chain()
- private prev=chain()
+ readonly prev=chain()
  private targets=chain()
  private length:number[]=[]
  private delta=new V()
@@ -67,71 +68,87 @@ export class Guide {
   }
   this.fibres=Array.from({length:followers},()=>new Fibre(rand))
  }
- pose(toChest:T.Matrix4){
+ pose(toChest:T.Matrix4,seat:Cushion){
   for(let i=0;i<=segments;i++){
    const p=this.targets[i].copy(this.rest[i])
    const local=this.next.copy(p).applyMatrix4(toChest)
-   p.lerp(local,1-.88*smooth(0,.8,i/segments))
+   const u=i/segments
+   p.lerp(local,1-.88*smooth(0,.8,u))
+   // Longitudinal load bows the free section below the knot. Keep the
+   // lower part draped over the shoulder and off the backrest.
+   if(seat.active)p.z+=(.009+.071*seat.pressure)*smooth(0,.23,u)*smooth(.88,.26,u)
   }
   this.root.copy(this.targets[0])
  }
- advance(force:T.Vector3,dt:number,seated:boolean){
-  const steps=dt?Math.ceil(dt*120):1,h=dt/steps
+ advance(force:T.Vector3,h:number,seated:boolean,progress:number){
   const {nodes,prev,delta,next,targets}=this
   const resistance=Math.exp(-this.drag*h)
-  for(let k=1;k<=steps;k++){
-   const progress=k/steps
-   nodes[0].lerpVectors(this.oldRoot,this.root,progress)
-   for(let i=1;i<=segments;i++){
-    const p=nodes[i],u=i/segments
-    const target=targets[i]
-    if(!h){p.copy(target);continue}
-    // Variable-step Verlet. Restore the styled bend more strongly near
-    // the root. Accelerations act on loose ends even at a steady head yaw.
-    const restore=this.omega+17*(1-u)**3
-    next.subVectors(p,prev[i]).multiplyScalar(resistance*(this.step?h/this.step:0))
-     .addScaledVector(force,h*h*u*(seated?.2:.83))
-     .addScaledVector(delta.subVectors(target,p),h*h*restore*restore)
-    prev[i].copy(p)
-    p.add(next)
-    delta.subVectors(p,target).clampLength(0,(seated?.019:.093)*u+.013)
-    p.copy(target).add(delta)
-   }
-   // Alternate distance projection and clearance. The last operation
-   // gives the garment priority at the shoulder, even after a pose cut.
-   for(let pass=0;pass<4;pass++){
-    // Preserve local curvature instead of allowing the arc to buckle
-    // into a zigzag when the animated root drops on a running stride.
-    for(let i=1;i<segments;i++){
-     next.addVectors(nodes[i-1],nodes[i+1]).multiplyScalar(.5).sub(nodes[i])
-     delta.addVectors(targets[i-1],targets[i+1]).multiplyScalar(.5).sub(targets[i])
-     nodes[i].addScaledVector(next.sub(delta),.39)
-    }
-    for(let n=1;n<=segments;n++){
-     const i=pass%2?n:segments+1-n
-     const p=nodes[i],parent=nodes[i-1]
-     delta.subVectors(p,parent)
-     const error=1-this.length[i]/Math.max(.0001,delta.length())
-     if(error<0)delta.multiplyScalar(.24)
-     if(i>1)parent.addScaledVector(delta,.46*error)
-     p.addScaledVector(delta,-(i>1?.54:1)*error)
-     const radius=this.radius+.005
-     const floor=jacketDepth(p.x,p.y)+radius
-     const neck=.088+radius-.53*Math.abs(p.x)
-     p.z=Math.max(p.z,floor,neck*smooth(1.40,1.48,p.y))
-    }
-   }
-   this.step=h
-   for(const fibre of this.fibres)fibre.advance(force,h)
+  nodes[0].lerpVectors(this.oldRoot,this.root,progress)
+  for(let i=1;i<=segments;i++){
+   const p=nodes[i],u=i/segments
+   const target=targets[i]
+   if(!h){p.copy(target);continue}
+   // Variable-step Verlet. Restore the styled bend more strongly near
+   // the root. Accelerations act on loose ends even at a steady head yaw.
+   const restore=this.omega+17*(1-u)**3
+   next.subVectors(p,prev[i]).multiplyScalar(resistance*(this.step?h/this.step:0))
+    .addScaledVector(force,h*h*u*(seated?.2:.83))
+    .addScaledVector(delta.subVectors(target,p),h*h*restore*restore)
+   prev[i].copy(p)
+   p.add(next)
+   delta.subVectors(p,target).clampLength(0,(seated?.019:.093)*u+.013)
+   p.copy(target).add(delta)
   }
-  if(!dt)for(let i=0;i<=segments;i++)prev[i].copy(nodes[i])
-  this.oldRoot.copy(this.root)
+  // Alternate distance projection and clearance. The last operation
+  // gives the garment priority at the shoulder, even after a pose cut.
+  for(let pass=0;pass<4;pass++){
+   // Preserve local curvature instead of allowing the arc to buckle
+   // into a zigzag when the animated root drops on a running stride.
+   for(let i=1;i<segments;i++){
+    next.addVectors(nodes[i-1],nodes[i+1]).multiplyScalar(.5).sub(nodes[i])
+    delta.addVectors(targets[i-1],targets[i+1]).multiplyScalar(.5).sub(targets[i])
+    nodes[i].addScaledVector(next.sub(delta),.39)
+   }
+   for(let n=1;n<=segments;n++){
+    const i=pass%2?n:segments+1-n
+    const p=nodes[i],parent=nodes[i-1]
+    delta.subVectors(p,parent)
+    const error=1-this.length[i]/Math.max(.0001,delta.length())
+    if(error<0)delta.multiplyScalar(.24)
+    if(i>1)parent.addScaledVector(delta,.46*error)
+    p.addScaledVector(delta,-(i>1?.54:1)*error)
+    const radius=this.radius+.005
+    const floor=jacketDepth(p.x,p.y)+radius
+    const neck=.088+radius-.53*Math.abs(p.x)
+    p.z=Math.max(p.z,floor,neck*smooth(1.40,1.48,p.y))
+   }
+  }
+  this.step=h
+  for(const fibre of this.fibres)fibre.advance(force,h)
+  if(progress===1)this.oldRoot.copy(this.root)
+ }
+ constrain(seat:Cushion,reset:boolean){
+  for(let i=1;i<=segments;i++){
+   const p=this.nodes[i],prev=this.prev[i]
+   if(seat.active){
+    const margin=this.radius*.76*(1-smooth(.53,1,i/segments))+.001
+    const limit=seat.depth(p.x,p.y,p.z,margin)
+    if(limit<p.z){
+     p.z=limit
+     prev.z=Math.max(limit,prev.z)
+     prev.x+=(p.x-prev.x)*.34
+    }
+   }
+   if(reset)prev.copy(p)
+  }
  }
 }
 
 // Sample the attachment in world space outdoors and actor space inside
 // a car. A camera cut or a teleport must not kick the new pose sideways.
 export class Mane {
+ readonly contact=new LockContact(locks)
+ readonly seat=new Cushion()
  readonly guides=Array.from({length:locks},(_,i)=>new Guide(i))
  private previous=new V()
  private velocity=new V()
@@ -144,12 +161,13 @@ export class Mane {
  private seated?:boolean
  private ready=false
  private quiet=false
- update(toChest:T.Matrix4,chestToWorld:T.Matrix4,actor:T.Object3D,dt:number,seated:boolean,quiet:boolean){
+ update(toChest:T.Matrix4,chestToWorld:T.Matrix4,actor:T.Object3D,dt:number,seated:boolean,quiet:boolean,load?:number){
   this.frame.copy(chestToWorld)
   if(seated)this.frame.premultiply(this.car.copy(actor.matrixWorld).invert())
   this.point.copy(knot).applyMatrix4(toChest).applyMatrix4(this.frame)
   const reset=dt>.12||this.seated!==seated||quiet||this.quiet||this.previous.distanceToSquared(this.point)>.64
   if(!reset&&dt<=0)return
+  this.seat.begin(this.frame,seated?load:undefined,reset?0:dt)
   if(reset){
    this.ready=false
    this.force.setScalar(0)
@@ -168,9 +186,12 @@ export class Mane {
   this.quiet=quiet
   this.seated=seated
   this.previous.copy(this.point)
-  for(const guide of this.guides){
-   guide.pose(toChest)
-   guide.advance(this.force,reset?0:dt,seated)
+  for(const guide of this.guides)guide.pose(toChest,this.seat)
+  const steps=reset?1:Math.ceil(dt*120),h=reset?0:dt/steps
+  for(let k=1;k<=steps;k++){
+   for(const guide of this.guides)guide.advance(this.force,h,seated,k/steps)
+   this.contact.solve(this.guides,reset?0:.42)
+   for(const guide of this.guides)guide.constrain(this.seat,reset)
   }
  }
 }

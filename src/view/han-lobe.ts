@@ -42,3 +42,51 @@ export const hanLobe=`
  vec3 behind=vec3(ax,restMM.y-1574.,restMM.z);
 ${nape}
 `
+
+// The scan has two discontinuous UV islands at the back of the neck.
+// Resolve the overlapping lining and skin by radius, then carry short
+// hairs across both islands in the same rest-space chart.
+export const hanNape=/* glsl */ `
+ {
+  float h=restMM.y,z=restMM.z;
+  float patchWeight=napeArea*smoothstep(1.,27.,z);
+  // Explicit derivatives outside the branch for reliable mobile mip levels.
+  float comb=around+.005*restMM.x*(h-1518.);
+  vec2 sweep=vec2(comb,h);
+  vec2 du=dFdx(sweep),dv=dFdy(sweep);
+  if(patchWeight>.001){
+   float radius=length(vec2(ax,z-32.));
+   float rim=radius-52.-.13*(h-1482.);
+   float lining=max((1.-smoothstep(1474.,1481.,h))*smoothstep(44.,63.,z),
+                    smoothstep(-1.,2.,rim)*(1.-smoothstep(1486.,1492.,h)));
+   float edge=smoothstep(1481.,1498.,h);
+   float weight=patchWeight*mix(1.,smoothstep(30.,57.,z),edge);
+   // A narrow return on the rolled rim, fading out below a pixel.
+   float thread=(1.-smoothstep(.21,.4+collarAA,abs(binding+2.)))*closeDetail;
+   vec3 trim=knit*(1.+.12*thread+.056*scatterPatch.a*closeDetail);
+   float contactShade=.28*smoothstep(-12.,.8,rim)*(1.-edge);
+   vec3 skin=vec3(.461,.266,.185)*(1.-contactShade+.11*tissueNoise+.16*pore.z*closeDetail+.05*scatterPatch.a);
+   // Sweep towards the tie. A coarse tuft changes the root contour and
+   // finer fibres taper off independently in the shadow below.
+   float rise=h-1516.+.57*(z-65.)+1.4*sin(.39*comb)+1.7*sin(.179*comb+.41);
+   float cover=smoothstep(-13.,10.,rise);
+   float fade=1.-smoothstep(.53,1.8,length(vec2(du.x,dv.x)));
+   if(fade>0.&&rise>-30.){
+    vec2 uv=sweep+vec2(.83*sin(.147*h+.19*comb)+.34*sin(.28*h-.38*comb),0.);
+    vec2 rate=vec2(3.2,.114)/256.;
+    float grain=textureGrad(uRelief,uv*rate,du*rate,dv*rate).a*2.-1.;
+    vec2 fine=vec2(5.9,.23)/256.;
+    vec2 wisp=sweep+vec2(.73*sin(.24*h+.45*comb)+.19*h,0.);
+    float stray=textureGrad(uRelief,wisp*fine,du*fine,dv*fine).a*2.-1.;
+    cover=mix(cover,smoothstep(-13.,10.,rise+8.7*grain+7.4*stray),fade);
+    hairColour=mix(hairColour,.41*grain+.39*stray,weight*fade);
+   }
+   vec3 root=vec3(.051,.029,.022)*(1.+hairColour);
+   vec3 colour=mix(skin*(1.-.46*smoothstep(-19.,4.,rise)),root,cover);
+   diffuseColor.rgb=mix(diffuseColor.rgb,mix(colour,trim,lining),weight);
+   roughnessFactor=mix(roughnessFactor,mix(.651,.79,lining),weight);
+   hairMask=mix(hairMask,cover*(1.-lining),weight);
+   skinMask=mix(skinMask,(1.-cover)*(1.-lining),weight);
+  }
+ }
+`
