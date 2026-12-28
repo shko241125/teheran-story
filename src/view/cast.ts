@@ -157,7 +157,7 @@ export class Cast {
   this.grip=new DriverGrip(this.person)
   this.seat=-9;this.lastCar=-1
   this.castsDriver=g.walking
-  mats(this.person.skin,o=>o.castShadow=this.castsDriver)
+  mats(this.person.skin,o=>o.castShadow=this.castsDriver&&o.name!=='Han_Filaments')
  }
  private eyePosition=new T.Vector3()
  private eyeDirection=new T.Vector3()
@@ -178,7 +178,7 @@ export class Cast {
   const castDriver=g.walking||!!g.move||cockpitActive(g)
   if(castDriver!==this.castsDriver){
    this.castsDriver=castDriver
-   mats(p.skin,m=>m.castShadow=castDriver)
+   mats(p.skin,m=>m.castShadow=castDriver&&m.name!=='Han_Filaments')
   }
   const street=g.walking&&!g.move&&!g.fixing&&g.state.stage!==9&&!g.ride.active&&!g.dawn.active
   let onFoot=street

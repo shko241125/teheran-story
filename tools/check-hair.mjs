@@ -26,7 +26,7 @@ const select=(mesh,main)=>{
  const {skinIndex:s,skinWeight:w,position:p}=mesh.geometry.attributes
  const out=[]
  for(let i=0;i<p.count;i++){
-  if(p.getY(i)>1.475||p.getZ(i)<.02||p.getY(i)<1.21)continue
+  if(p.getY(i)>1.475||p.getZ(i)<.02||p.getY(i)<1.17)continue
   let sum=0
   for(let j=0;j<4;j++)if(mesh.skeleton.bones[s.getComponent(i,j)].name==='TailTip')sum+=w.getComponent(i,j)
   if(main&&sum<.285)continue
@@ -34,7 +34,9 @@ const select=(mesh,main)=>{
  }
  return out
 }
-const groups=[select(body,true),select(hair,false)]
+const detail=motion.filaments.mesh
+// The two generated vertices share a centre and expand only in the shader.
+const groups=[select(body,true),select(hair,false),select(detail,false).filter(i=>i%2===0)]
 console.log('groups',groups.map(g=>g.length))
 const {position:p,skinIndex:j,skinWeight:wt}=body.geometry.attributes
 const si=body.geometry.index
@@ -73,7 +75,7 @@ function fitCloth(){
   }
  }
 }
-const hit=[0,0]
+const hit=[0,0,0]
 function ray(x,y,z,k){
  const tris=grid.get(cell(ix(x),ix(y)))
  let near=1
@@ -95,7 +97,7 @@ if(control)motion.contact.update=()=>{}
 let poses=0,penetrations=0
 for(const stress of [false,true])for(const clip of animations){
  hit.fill(0)
- const min=[Infinity,Infinity],negative=[0,0]
+ const min=[Infinity,Infinity,Infinity],negative=[0,0,0]
  look.clear()
  anim.stopAllAction()
  anim.clipAction(clip).play()
@@ -113,7 +115,7 @@ for(const stress of [false,true])for(const clip of animations){
   scene.updateMatrixWorld(true)
   t.copy(chest.matrixWorld).invert().premultiply(bind)
   fitCloth()
-  for(const [k,m] of [body,hair].entries())for(const i of groups[k]){
+  for(const [k,m] of [body,hair,detail].entries())for(const i of groups[k]){
    m.getVertexPosition(i,v).applyMatrix4(m.matrixWorld).applyMatrix4(t)
    const distance=ray(v.x,v.y,v.z,k)
    if(distance<0)negative[k]++
@@ -122,7 +124,7 @@ for(const stress of [false,true])for(const clip of animations){
   poses++
  }
  assert(hit.every(n=>n>0))
- penetrations+=negative[0]+negative[1]
+ penetrations+=negative[0]+negative[1]+negative[2]
  console.log(clip.name,stress?'turned':'normal','minimum gap (mm)',min.map(x=>(x*1e3).toFixed(2)),'overlaps',negative)
 }
 console.log({poses,penetrations,control})

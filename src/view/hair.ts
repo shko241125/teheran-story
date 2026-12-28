@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {HairContact} from './hairContact'
+import {Filaments} from './han-filaments'
 import {clamp,smooth} from '../math'
 
 // A connected component is one continuous strip of hair in the exported
@@ -122,6 +123,7 @@ export class Bend{
 }
 
 export class HairMotion{
+ readonly filaments?:Filaments
  private guides:Lock[]
  private contact?:HairContact
  private rest:T.BufferAttribute
@@ -151,6 +153,7 @@ export class HairMotion{
    const body=mesh.parent?.children.find(o=>o instanceof T.SkinnedMesh&&o.skeleton.bones[0]===mesh.skeleton.bones[0]&&
     o.geometry.boundingBox&&o.geometry.boundingBox.min.y<.2&&o.geometry.boundingBox.max.y>1.65)
    if(body instanceof T.SkinnedMesh)this.contact=new HairContact(mesh.skeleton,mesh,body)
+   if(g.attributes.uv&&mesh.name==='Han_Isol_4')this.filaments=new Filaments(mesh,this.rest,this.guides)
   }
  }
  get count(){return this.guides.length}
@@ -216,6 +219,7 @@ export class HairMotion{
    }
   }
   this.contact?.update(dt,changed||quiet||dt>.12)
+  this.filaments?.update()
   this.normals.needsUpdate=this.flex.needsUpdate=true
   this.sitting=seated
   this.frozen=quiet

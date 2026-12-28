@@ -209,6 +209,7 @@ export class ActorView {
    this.facialMotion=new T.Vector4(0,0,0,0)
   }
   mats(this.skin,(m,mat)=>{
+   if(m.name==='Han_Filaments')return
    m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false
    if(this.windowLight){
     // Production GLBs already carry this fit. In dev keep edits to the

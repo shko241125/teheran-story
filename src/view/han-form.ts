@@ -4,6 +4,36 @@ import {smooth} from '../math'
 // Fit in rest-space millimetres. Pin the animated mouth and eyelid seams,
 // fingertips, shoe soles, collar, ponytail and the back of the seated hips.
 const bell=(d:number)=>Math.exp(-d*d)
+
+// The original FaceJaw weight falls from 1 to almost 0 over a few mm
+// at the chin. At full speech that folds the underside through the face.
+// Distribute the displacement over depth towards the hyoid, keeping
+// FaceLip, smile controls and the two sides of the mouth seam intact.
+function jawEnvelope(points:number[],bones:number[],weights:number[]){
+ const neck=3,head=4,jaw=8 // indices in Han's 38-joint palette
+ for(let i=0;i<points.length/3;i++){
+  const x=Math.abs(points[3*i]*1000),y=points[3*i+1]*1000,z=points[3*i+2]*1000
+  if(y<=1463||y>=1512||z>=8||x>60)continue
+  const gain=smooth(1463,1482,y)*smooth(1512,1500,y)*smooth(8,-14,z)*smooth(60,43,x)
+  let available=0,oldNeck=0,oldJaw=0
+  const extra:number[]=[]
+  for(let k=i*4;k<i*4+4;k++){
+   if(bones[k]===neck)oldNeck+=weights[k]
+   if(bones[k]===jaw)oldJaw+=weights[k]
+   if([neck,head,jaw].includes(bones[k]))available+=weights[k]
+   else if(weights[k])extra.push(k)
+  }
+  if(extra.length>1||available<.001)continue
+  const tip=smooth(3,64,-z)*smooth(58,25,x)
+  const hinge=smooth(1494,1460,y)*smooth(-52,-10,z)
+  const j=oldJaw*(1-gain)+available*gain*tip
+  const n=oldNeck*(1-gain)+available*gain*hinge*(1-tip)
+  const k=extra[0]
+  const rest=k===undefined?0:weights[k],joint=k===undefined?0:bones[k]
+  bones.splice(i*4,4,head,neck,jaw,joint)
+  weights.splice(i*4,4,Math.max(0,available-j-n),n,j,rest)
+ }
+}
 function strength(x:number,y:number,z:number){
  const u=Math.abs(x)
  if(y>1473){
@@ -78,6 +108,14 @@ export function shapeHan(source:T.BufferGeometry){
   }
  }
  for(let i=0;i<size;i++){
+  // Taper the scanned core into the loose ends. The jacket stays below
+  // 70 mm depth here. Bound the horizontal shift on the outer locks.
+  const end=points[i]
+  if(end.y>1210&&end.y<1283&&end.z>80&&end.x<22&&end.x> -56){
+   const fold=.52*smooth(1283,1237,end.y)*smooth(80,94,end.z)
+   const core=-34+.52*(end.y-1238)
+   end.x+=fold*12*Math.tanh((core-end.x)/12)
+  }
   if(!power[i])continue
   const p=points[i],{x,y,z}=rest[i],u=Math.abs(x),side=Math.sign(x)
   if(y>1473){
@@ -165,6 +203,7 @@ export function shapeHan(source:T.BufferGeometry){
   else if(e>=0&&d<0)fan(b,c,a,e,f,d)
   else fan(c,a,b,f,d,e)
  }
+ jawEnvelope(xyz,bones,weights)
  const g=new T.BufferGeometry()
  g.name='Han fitted surface'
  for(let i=0;i<attrs.length;i++){

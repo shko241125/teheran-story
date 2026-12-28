@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>빛을 따라 변하는 눈 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="테헤란로 블랙아웃 1.22. 햇빛과 그늘에 따라 달라지는 한이솔의 눈을 보고 턱선, 귓불, 머릿결과 운동복을 같은 각도에서 비교해 보세요.">
-<meta property="og:image" content="/log/adapt-live-hero.webp">
+<title>바람결과 눈빛 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="테헤란로 블랙아웃 1.23. 한이솔의 움직이는 잔머리, 눈꺼풀의 반사광과 말할 때 달라지는 턱선을 게임 장면으로 비교해 보세요.">
+<meta property="og:image" content="/log/fibre-live-hero.webp">
 <link rel="icon" href="/relay.svg">
 <style>
 @font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
@@ -109,41 +109,139 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 #record:has([value=before]:checked) .wipe span:last-of-type,
 #record:has([value=after]:checked) .wipe span:first-of-type,
 #record:has([value=split]:not(:checked)) .wipe :is(input,i){display:none}
-:is(#turn,#pulse,#optics,#adapt) video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
-:is(#turn,#pulse,#optics,#adapt) .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
-:is(#turn,#pulse,#optics,#adapt) .film p{margin:10px 0 19px}
-:is(#turn,#pulse,#optics,#adapt) .film h2{margin-top:0}
-:is(#turn,#pulse,#optics,#adapt) summary{cursor:pointer;color:var(--sky);font-weight:680}
-:is(#turn,#pulse,#optics,#adapt) .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
-:is(#turn,#pulse,#optics,#adapt) .hero-room{margin:2rem 0}
-:is(#turn,#pulse,#optics,#adapt) .wipe span{font-size:1.16rem}
-:is(#turn,#pulse,#optics,#adapt) details{margin:26px 0 38px}
-@media(max-width:740px){:is(#turn,#pulse,#optics,#adapt) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
-:is(#pulse,#optics,#adapt) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-:is(#pulse,#optics,#adapt) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
-:is(#pulse,#optics,#adapt) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
-:is(#pulse,#optics,#adapt) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
-:is(#pulse,#optics,#adapt) h3{margin-top:1.5em}
-:is(#pulse,#optics,#adapt) .mobile img{border-radius:13px}
-:is(#pulse,#optics,#adapt) .wipe input{touch-action:pan-y}
+:is(#turn,#pulse,#optics,#adapt,#fibre) video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
+:is(#turn,#pulse,#optics,#adapt,#fibre) .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
+:is(#turn,#pulse,#optics,#adapt,#fibre) .film p{margin:10px 0 19px}
+:is(#turn,#pulse,#optics,#adapt,#fibre) .film h2{margin-top:0}
+:is(#turn,#pulse,#optics,#adapt,#fibre) summary{cursor:pointer;color:var(--sky);font-weight:680}
+:is(#turn,#pulse,#optics,#adapt,#fibre) .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
+:is(#turn,#pulse,#optics,#adapt,#fibre) .hero-room{margin:2rem 0}
+:is(#turn,#pulse,#optics,#adapt,#fibre) .wipe span{font-size:1.16rem}
+:is(#turn,#pulse,#optics,#adapt,#fibre) details{margin:26px 0 38px}
+@media(max-width:740px){:is(#turn,#pulse,#optics,#adapt,#fibre) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
+:is(#pulse,#optics,#adapt,#fibre) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+:is(#pulse,#optics,#adapt,#fibre) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
+:is(#pulse,#optics,#adapt,#fibre) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
+:is(#pulse,#optics,#adapt,#fibre) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
+:is(#pulse,#optics,#adapt,#fibre) h3{margin-top:1.5em}
+:is(#pulse,#optics,#adapt,#fibre) .mobile img{border-radius:13px}
+:is(#pulse,#optics,#adapt,#fibre) .wipe input{touch-action:pan-y}
 #adapt .sequence{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);margin:1.4rem 0 3rem}
 #adapt .sequence img{display:block;width:100%;height:auto;border-radius:10px}
 #adapt .sequence b{color:var(--sky);font-variant-numeric:tabular-nums}
 #adapt .sequence figcaption{font-size:.9rem;margin-top:10px}
 #adapt kbd{border:1px solid #668490;border-radius:6px;padding:0 6px;font-family:monospace}
 @media(max-width:640px){#adapt .sequence{grid-template-columns:1fr;gap:20px}#adapt .sequence img{aspect-ratio:3.1;object-fit:cover;object-position:50% 64%}}
+#fibre .jog{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#fibre .jog output{color:var(--sky);font-variant-numeric:tabular-nums}
+#fibre .jog button{flex:0 1 33%}
+#fibre kbd{font-family:monospace;padding:0 7px;border:1px solid #738b94;border-radius:4px}
+#fibre .flowpair{margin:24px auto}
+#fibre .log-shot{width:100%;height:auto;border-radius:12px;display:block}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#adapt">제작 기록</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#fibre">제작 기록</a></nav>
 <main>
 <header class="curves story14">
-<img src="/log/adapt-live-hero.webp" alt="빛을 받으며 무전을 듣는 한이솔" fetchpriority="high" width="1120" height="630">
-<small>테헤란로　 /　1.22.0</small>
-<h1>빛을 따라<br>변하는 눈</h1>
-<p>빌딩 그늘에 들어서면 이솔의 동공이 천천히 커집니다.<br> 햇빛 아래로 돌아오면 조금 더 빠르게 줄어듭니다.</p>
-<div class="cta"><a href="/?episode=han-face">이솔의 표정 보기</a><a href="/iris.html">홍채 연구실</a><a href="/?episode=han-walk">삼성역에서 걷기</a></div>
+<img src="/log/fibre-live-hero.webp" alt="빛을 받으며 무전을 듣는 한이솔" fetchpriority="high" width="1120" height="630">
+<small>테헤란로　 /　1.23.0</small>
+<h1>바람결과<br>눈빛</h1>
+<p>시선이 돌아오고, 머리끝이 한 박자 늦게 따라옵니다.<br>이솔이 무전에 답하는 순간을 가까이에서 살펴보세요.</p>
+<div class="cta"><a href="/?episode=han-face">이솔의 표정 보기</a><a href="/?episode=han-walk">삼성역에서 걷기</a><a href="/?episode=han-drive">운전석에 앉기</a></div>
 </header>
+<section id="fibre">
+<small>한이솔　 /　움직임 관찰</small>
+<div class="film">
+<figure>
+<video controls preload="none" playsinline muted loop width="704" height="396" poster="/log/fibre-live-iris.webp" aria-label="한이솔의 눈가와 턱, 달릴 때의 머리카락과 운전 자세를 담은 8초 무음 영상">
+<source src="/log/fibre-motion.mp4" type="video/mp4">
+<a href="/log/fibre-motion.mp4">8초 영상 열기</a>
+</video>
+<div class="chapters" role="group" aria-label="장면 선택">
+<button type="button" data-at="0"><time>0:00</time>시선</button>
+<button type="button" data-at="2"><time>0:02</time>턱선</button>
+<button type="button" data-at="4"><time>0:04</time>머리카락</button>
+<button type="button" data-at="6"><time>0:06</time>운전</button>
+</div>
+<div class="chapters jog" role="group" aria-label="한 장씩 보기">
+<button type="button" data-step="-1">이전 장</button><output aria-label="영상 위치">1 / 160</output><button type="button" data-step="1">다음 장</button>
+</div>
+</figure>
+<div><h2>한 장씩 들여다보기</h2>
+<p>영상에서 장면을 고르고 ‘이전 장’과 ‘다음 장’으로 0.05초씩 움직일 수 있습니다.</p>
+<p>게임에서는 ‘눈가 확대’ 버튼이나 <kbd>K</kbd>를 누르세요. 눈가, 턱선, 묶은 머리, 처음 구도 순으로 바뀝니다. 드래그로 각도를 바꾸거나 <kbd>I</kbd>로 그늘을 만들 수 있습니다.</p>
+<div class="cta"><a href="/?episode=han-face">직접 움직여 보기</a><a href="/?episode=han-driver">조수석에서 보기</a></div></div>
+</div>
+<h2>무전에 답할 때</h2>
+<p>경계선을 움직여 같은 자세를 비교하세요. 왼쪽은 1.22, 오른쪽은 1.23입니다.</p>
+<figure>
+<div class="wipe">
+<img src="/log/fibre-live-below.webp" alt="1.23 한이솔의 입을 벌린 턱 아래" width="1120" height="630" loading="lazy">
+<img src="/log/fibre-prior-below.webp" alt="1.22 한이솔의 입을 벌린 턱 아래" width="1120" height="630" loading="lazy">
+<span>1.22</span><span>1.23</span><i></i><input type="range" min="0" max="100" value="43" aria-label="입을 벌린 턱 아래 전후 비교">
+</div>
+<figcaption>아래에서 올려다본 턱입니다. 입을 크게 벌려도 피부가 접히면서 생기던 밝은 선이 보이지 않습니다.</figcaption>
+</figure>
+<div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/fibre-live-voice.webp" alt="1.23 한이솔의 대화 중인 옆모습" width="1120" height="630" loading="lazy">
+<img src="/log/fibre-prior-voice.webp" alt="1.22 한이솔의 대화 중인 옆모습" width="1120" height="630" loading="lazy">
+<span>1.22</span><span>1.23</span><i></i><input type="range" min="0" max="100" value="43" aria-label="대화 중인 옆모습 전후 비교">
+</div>
+<figcaption>턱 아래에서 목으로 이어지는 피부가 함께 움직입니다.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/fibre-live-ear.webp" alt="1.23 한이솔의 귓불 뒷면" width="1120" height="630" loading="lazy">
+<img src="/log/fibre-prior-ear.webp" alt="1.22 한이솔의 귓불 뒷면" width="1120" height="630" loading="lazy">
+<span>1.22</span><span>1.23</span><i></i><input type="range" min="0" max="100" value="43" aria-label="귓불 뒷면 전후 비교">
+</div>
+<figcaption>귓불 뒤에 둥근 곡면을 덧대고 머리카락 아래의 그림자를 부드럽게 연결했습니다.</figcaption>
+</figure>
+</div><h2>눈꺼풀을 따라 움직이는 빛</h2><figure>
+<div class="wipe">
+<img src="/log/fibre-live-iris.webp" alt="1.23 한이솔의 아래 눈꺼풀과 홍채" width="1120" height="630" loading="lazy">
+<img src="/log/fibre-prior-iris.webp" alt="1.22 한이솔의 아래 눈꺼풀과 홍채" width="1120" height="630" loading="lazy">
+<span>1.22</span><span>1.23</span><i></i><input type="range" min="0" max="100" value="43" aria-label="아래 눈꺼풀과 홍채 전후 비교">
+</div>
+<figcaption>눈이 감길 때 아래 눈꺼풀의 가느다란 반사광도 함께 사라집니다.</figcaption>
+</figure>
+<h2>걸음을 따라 흔들리는 잔머리</h2><p>머리카락 70묶음의 움직임에 가는 모발 318가닥을 연결했습니다. 뿌리 쪽은 고정하고 끝으로 갈수록 서로 다른 길이와 폭으로 흩어지도록 했습니다.</p><figure>
+<div class="wipe">
+<img src="/log/fibre-live-ends.webp" alt="1.23 한이솔의 묶은 머리 끝" width="1120" height="630" loading="lazy">
+<img src="/log/fibre-prior-ends.webp" alt="1.22 한이솔의 묶은 머리 끝" width="1120" height="630" loading="lazy">
+<span>1.22</span><span>1.23</span><i></i><input type="range" min="0" max="100" value="43" aria-label="묶은 머리 끝 전후 비교">
+</div>
+<figcaption>묶음 아래로 길이가 다른 머리카락이 내려옵니다.</figcaption>
+</figure>
+<div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/fibre-live-fall.webp" alt="1.23 한이솔의 뒤에서 본 머리카락" width="1120" height="630" loading="lazy">
+<img src="/log/fibre-prior-fall.webp" alt="1.22 한이솔의 뒤에서 본 머리카락" width="1120" height="630" loading="lazy">
+<span>1.22</span><span>1.23</span><i></i><input type="range" min="0" max="100" value="43" aria-label="뒤에서 본 머리카락 전후 비교">
+</div>
+<figcaption>머리와 재킷 사이에 남는 간격을 확인한 구도입니다.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/fibre-live-temple.webp" alt="1.23 한이솔의 관자놀이 잔머리" width="1120" height="630" loading="lazy">
+<img src="/log/fibre-prior-temple.webp" alt="1.22 한이솔의 관자놀이 잔머리" width="1120" height="630" loading="lazy">
+<span>1.22</span><span>1.23</span><i></i><input type="range" min="0" max="100" value="43" aria-label="관자놀이 잔머리 전후 비교">
+</div>
+<figcaption>귀 옆의 짧은 머리는 고개를 돌릴 때 움직임의 폭이 작습니다.</figcaption>
+</figure>
+</div><h2>삼성역에서 출발하기</h2>
+<div class="flowpair">
+<figure><img class="log-shot" src="/log/fibre-foot.webp" width="1120" height="630" alt="삼성역 도로 옆에서 걷는 이솔" loading="lazy"><figcaption>키보드로 걷다가 F로 탑승</figcaption></figure>
+<figure><img class="log-shot" src="/log/fibre-corner.webp" width="1120" height="630" alt="운전석에서 오른쪽으로 조향하는 모습" loading="lazy"><figcaption>C로 운전석 전환 후 조향</figcaption></figure>
+</div>
+<details><summary>세로 화면의 도보와 운전석 보기</summary><div class="mobile">
+<img src="/log/fibre-mobile-foot.webp" alt="세로 화면의 도보 조작" width="390" height="844" loading="lazy">
+<img src="/log/fibre-mobile-cockpit.webp" alt="세로 화면의 운전석 시점" width="390" height="844" loading="lazy">
+</div></details>
+<p>가는 선의 표현과 움직임 검증에는 <a href="https://github.com/aimrdy/dotta-experiments/tree/723a16424dc9f146b3f53aeacc255a2e074b400f">dotta-experiments</a>의 제작 방식을 참고했습니다. <a href="/credits.html#fibre">출처와 적용 범위</a></p>
+</section>
 <section id="adapt">
 <small>한이솔　 /　빛과 움직임</small>
 <div class="film">
@@ -1237,6 +1335,23 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 </main>
 <footer><span>지도 © OpenStreetMap contributors · 서울특별시</span><a href="/credits.html">자료와 제작 정보</a><a href="https://github.com/shko241125/teheran-story">GitHub ↗</a></footer>
 <script>
+{
+ const film=document.querySelector('#fibre video')
+ const counter=document.querySelector('#fibre output')
+ const current=()=>Math.max(0,Math.min(159,Math.floor(film.currentTime*20+.0001)))
+ const refresh=()=>counter.textContent=(current()+1)+' / 160'
+ for(const event of ['timeupdate','seeked','loadedmetadata'])film.addEventListener(event,refresh)
+ for(const step of document.querySelectorAll('#fibre [data-step]')){
+  step.onclick=()=>{
+   film.pause()
+   const frame=Math.max(0,Math.min(159,current()+Number(step.dataset.step)))
+   // Seek into the middle of a frame to avoid rounding across a boundary.
+   if(!film.readyState&&film.preload==='none')film.preload='auto'
+   film.currentTime=(frame+.5)/20
+   refresh()
+  }
+ }
+}
 for(const part of document.querySelectorAll('.chapters [data-at]')){
  const film=part.closest('figure').querySelector('video')
  part.addEventListener('click',()=>{

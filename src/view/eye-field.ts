@@ -37,18 +37,22 @@ struct HanOptics{
  float white;
  float rim;
 };
+// Distances to the actual animated rim, positive inside the opening.
+// The inner row of the upper lid extends 0.4 mm below its lash line.
+vec2 hanAperture(vec2 p,vec2 margins,float side){
+ float x=side*p.x/14.2;
+ float arc=pow(max(0.,1.-x*x),.76);
+ float y=p.y+1.54-1.33*x;
+ return vec2((4.93+margins.x)*arc-.40-y,y+(2.84-.95*margins.y)*arc);
+}
 // Surface coordinates are in the gaze frame. The two aperture edges and
 // tear film live in the head frame, so only the pigment follows the iris.
-HanOptics hanOptics(vec2 surfaceXY,vec3 viewer,vec2 socketXY,vec2 margins,
+HanOptics hanOptics(vec2 surfaceXY,vec3 viewer,vec2 socketXY,vec2 opening,float rimPixel,
                     float side,float pupil,float key,float pixelMM){
  float aa=clamp(pixelMM*.53,.018,1.6);
  float closeUp=1.-smoothstep(.45,1.85,pixelMM);
  float arcX=side*socketXY.x/14.2;
- float curve=pow(max(0.,1.-arcX*arcX),.76);
- float center=-1.54+1.33*arcX;
- float upper=center+(4.93+margins.x)*curve;
- float lower=center+(-2.84+.95*margins.y)*curve;
- float overhang=1.-smoothstep(-.4,4.7,upper-socketXY.y);
+ float overhang=1.-smoothstep(-.15,4.7,opening.x);
  float duct=smoothstep(7.2,14.,abs(socketXY.x));
  float inner=smoothstep(.54,.95,-arcX);
 
@@ -106,12 +110,20 @@ HanOptics hanOptics(vec2 surfaceXY,vec3 viewer,vec2 socketXY,vec2 margins,
  float glint=exp(-dot(g,g*vec2(1.5,3.6)));
  vec2 fill=surfaceXY-viewer.xy*3.85+vec2(key,1.82);
  float reflected=exp(-dot(fill,fill*vec2(.94,6.2)));
- float tearLine=(socketXY.y-lower-.15)/(.16+aa);
- float wet=exp(-tearLine*tearLine)*(1.-duct*.76)*(1.-smoothstep(.14,.76,pixelMM));
- field.reflection=vec3(.93,1.,1.1)*((.56*pane+.25*glint)*(1.-.68*overhang)+.076*wet)
+ // The contact band widens near the inner canthus. Integrate its
+ // narrow centre over the footprint normal to the curved edge.
+ float gap=opening.x+opening.y;
+ float width=.092+.079*inner+.031*(1.-smoothstep(1.,4.,gap));
+ float filtered=sqrt(width*width+.22*rimPixel*rimPixel);
+ float film=(opening.y-.199-.068*inner)/filtered;
+ float catchment=.24+.76*exp(-pow(abs(socketXY.x-viewer.x*6.+2.2)*.15,2.));
+ float wet=exp(-film*film)*width/filtered*catchment*(1.-.49*duct);
+ float rimShade=1.-smoothstep(-.06,.76+aa,opening.y);
+ field.pigment=mix(field.pigment,vec3(.394,.167,.127),.21*rimShade*field.white);
+ field.reflection=vec3(.93,1.,1.1)*((.56*pane+.25*glint)*(1.-.73*overhang)+.325*wet)
                  +vec3(.096,.070,.041)*reflected*limbus;
- field.reflection*=closeUp;
- field.rim=(1.-.37*overhang)*(1.-.27*duct);
+ field.reflection*=closeUp*smoothstep(.07,.92,gap)*smoothstep(-.15,.36,opening.x);
+ field.rim=(1.-.37*overhang)*(1.-.27*duct)*(1.-.18*rimShade);
  return field;
 }
 `

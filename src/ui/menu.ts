@@ -57,9 +57,9 @@ export class Menu {
     this.act('hold');return
    }
    if(this.open&&this.page==='inspect'&&!this.galleryOpen&&this.studio&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
-    if(this.stage===3&&this.studio.portrait&&e.code==='KeyI'){
+    if(this.stage===3&&this.studio.portrait&&(e.code==='KeyI'||e.code==='KeyK')){
      e.preventDefault()
-     if(!e.repeat)this.act('shade')
+     if(!e.repeat)this.act(e.code==='KeyI'?'shade':'detail')
      return
     }
     if(this.stage===3&&e.code==='KeyT'){
@@ -341,7 +341,7 @@ export class Menu {
     })
     return
    }
-   const {portrait,mood,spin,horizontal,elevation,zoom}=view
+   const {portrait,mood,spin,horizontal,elevation,zoom,focus}=view
    const pose=this.root.querySelector<HTMLElement>('[data-act^="pose-"].chosen')
    const active=Number(pose?.dataset.act?.slice(5)??0)
    const day=!view.offDuty
@@ -351,15 +351,24 @@ export class Menu {
     view.mood=mood
     this.inspectAction('face',0)
    }else this.inspectAction('pose',active)
-   Object.assign(view,{horizontal,elevation,zoom,spin})
+   if(!focus)Object.assign(view,{horizontal,elevation,zoom,spin})
    this.root.querySelector('.studio-hd small')!.textContent=day?'아침 운동':'낮게 묶은 머리'
-   toggle('spin',spin)
+   toggle('spin',view.spin)
    toggle('pose-3',active===3,day?'인사':'수리')
    toggle(op,day,day?'새 모델':'기존 모델')
   }
   if(op==='wheel'){view.wheel();pilot()}
+  const focusButton=()=>{
+   const button=this.root.querySelector<HTMLButtonElement>('[data-act="detail"]')!
+   button.hidden=!view.portrait||view.offDuty
+   toggle('detail',view.focus!==0,['눈가 확대','턱선 보기','머리 보기','기본 구도'][view.focus])
+  }
+  if(op==='detail'&&view.portrait&&!view.offDuty){
+   view.detail();focusButton();toggle('spin',false)
+  }
   if(op==='face'){
    view.face()
+   focusButton()
    this.root.querySelector<HTMLElement>('.transmission')!.hidden=!view.portrait
    if(view.portrait)this.inspectAction('mood',view.mood)
    toggle('face',view.portrait,view.portrait?'전신 보기':'표정 보기')

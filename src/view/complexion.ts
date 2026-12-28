@@ -285,8 +285,25 @@ const hanSurface=`
  float lips=1.-smoothstep(.61,1.,length(vec2(ax,y)/vec2(22.,8.)));
  float cheek=1.-smoothstep(.1,1.,length(vec2(ax-35.,y-39.)/vec2(28.,21.)));
  float skinMask=max(face*(1.-eye),neck);
+ // The two sternomastoid ridges separate toward the ears. A speaking
+ // pose tensions the floor of the mouth and rounds the throat below it.
+ float neckY=restMM.y-1470.;
+ float ridgeD=(ax-25.-.38*neckY)/9.5;
+ float floorD=(neckY-11.+2.2*uAct.w)/9.3;
+ float cords=exp(-ridgeD*ridgeD)*smoothstep(-36.,-9.,neckY)*(1.-smoothstep(15.,60.,neckY));
+ float throat=exp(-floorD*floorD)*(1.-smoothstep(6.,24.,ax));
+ float jawZone=smoothstep(-65.,-48.,restMM.z)*(1.-smoothstep(1.,26.,restMM.z))*skinMask;
+ diffuseColor.rgb*=1.-jawZone*(.065*cords+.087*throat);
  vec2 chart=vec2(restMM.x+sign(restMM.x)*max(restMM.z+41.,0.)*.53,y);
  vec4 pore=texture2D(uRelief,chart/16.)*2.-1.;
+ // The source capture baked dark ponytail colour into the jacket.
+ // Classify the underlying fabric by its Tail / TailTip weights before
+ // treating dark pigment as hair. The two surfaces separate on a run.
+ float yoke=smoothstep(1210.,1262.,restMM.y)*(1.-smoothstep(1449.,1467.,restMM.y))
+           *smoothstep(34.,73.,restMM.z)*(1.-smoothstep(48.,76.,ax));
+ float threshold=mix(.076,.31,smoothstep(1398.,1432.,restMM.y));
+ float dye=yoke*(1.-smoothstep(.004,threshold,hanTail))*(1.-smoothstep(.165,.325,diffuseColor.g));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.586,.385,.483)*(1.+.034*pore.b),dye);
  float footprint=length(fwidth(chart));
  float closeDetail=1.-smoothstep(.45,1.8,footprint);
  // Expression-driven folds. The centre of the nasolabial groove moves
@@ -323,6 +340,8 @@ const hanSurface=`
  diffuseColor.rgb*=1.+skinMask*(vec3(.23,-.37,-.32)*blush+vec3(.38,.88,1.)*tint);
  diffuseColor.rgb*=1.-vec3(.115,.186,.201)*crease;
  vec2 reliefSlope=(pore.rg*(.15+.081*cheek)+.053*scatterPatch.xy)*skinMask*closeDetail;
+ reliefSlope+=jawZone*vec2(.166*sign(restMM.x)*ridgeD*cords,
+   (.058+.162*uAct.w)*floorD*throat-.045*ridgeD*cords);
  reliefSlope+=.113*vec2(squeeze*arcD*sign(restMM.x),lift*eyeD)*skinMask*closeDetail;
  vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
  vec3 a=cross(dy,normal),b=cross(normal,dx);
@@ -410,6 +429,12 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0},
   }
   if(han){
    mat.map!.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4)
+   const tag='varying float hanTail;\n'
+   shader.vertexShader=tag+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    hanTail=dot(skinWeight,step(vec4(4.5),skinIndex)-step(vec4(6.5),skinIndex));
+   `)
+   shader.fragmentShader=tag+shader.fragmentShader
    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',hanSurface+tissue)
     .replace('#include <opaque_fragment>',hanBounce+'\n#include <opaque_fragment>')
    return

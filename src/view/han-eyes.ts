@@ -48,7 +48,9 @@ const rotateEye=`
 
 const surface=`
  float eyePixel=length(fwidth(orbitMM.xy))*.7071;
- HanOptics optic=hanOptics(irisMM,normalize(eyeViewer),orbitMM.xy,marginMM,
+ vec2 opening=hanAperture(orbitMM.xy,marginMM,eyeSide);
+ float rimPixel=clamp(fwidth(opening.y),.013,1.8);
+ HanOptics optic=hanOptics(irisMM,normalize(eyeViewer),orbitMM.xy,opening,rimPixel,
    eyeSide,uIrisRadius,-1.48,eyePixel);
  diffuseColor.rgb=optic.pigment;
 `

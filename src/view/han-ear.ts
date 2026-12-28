@@ -71,21 +71,22 @@ function shell(){
    if(side===1)indices.push(a,b,c)
    else indices.push(a,c,b)
   }
-  // Round the measured profiles without duplicating polar seam vertices.
-  const rings=2*radii.length-1
+  // Spend the last two subdivisions on the return behind the lobe.
+  // The broad bowl can interpolate directly between its inner rings.
+  const rings=2*radii.length-3
   for(let j=1;j<=rings;j++){
-   const m=Math.floor(j/2),f=(j%2)*.5
-   // The last ring curls back to bury the margin in the existing head.
-   const inside=j===rings
-   const r=inside ? .41 : radii[m]*(1-f)+radii[Math.ceil(j/2)]*f
+   const u=Math.min(10,j<=4?j:(j+4)*.5),m=Math.floor(u),f=u-m
+   const back=Math.max(0,j-(rings-3))
+   const r=back?[0,1.002,.925,.49][back]:radii[m]*(1-f)+radii[Math.ceil(u)]*f
    const ring=points.length/3
    for(let i=0;i<steps;i++){
     const k=Math.floor(i/2)
     const sample=(col:number)=>cubic(section(k-1)[col],section(k)[col],section(k+1)[col],section(k+2)[col],(i%2)*.5)
     const x=(p:number)=>p>0?sample(1+Math.min(radii.length,p)):68.3
-    const outward=inside?54:cubic(x(m-1),x(m),x(m+1),x(m+2),f)
-    const z=17+r*(sample(0)-17),y=r*sample(1)
-    add(side,inside?1.3:r,outward,z,y)
+    const outward=back?[0,x(10)-2,x(10)*.63+18,52][back]:cubic(x(m-1),x(m),x(m+1),x(m+2),f)
+    const rear=smooth(17,28,sample(0))*smooth(6,-11,sample(1))
+    const z=17+r*(sample(0)-17)+rear*[0,.68,2.5,1.1][back],y=r*sample(1)
+    add(side,back?1+[0,.024,.067,.30][back]:r,outward,z,y)
     const a=ring+i,b=ring+(i+1)%steps
     if(j===1)face(center,a,b)
     else {face(a-steps,a,b);face(a-steps,b,b-steps)}
@@ -142,9 +143,10 @@ const detail=`
  duct.x+=.35*duct.y-.41*duct.y*duct.y;
  float canal=exp(-dot(duct,duct));
  float root=smoothstep(.87,1.,radius);
- float attachment=smoothstep(1.,1.08,radius);
+ float attachment=smoothstep(.973,1.11,radius);
  float crown=smoothstep(15.,24.,mm.y);
- vec3 skinPatch=texture2D(earPatch,mm/16.).rgb*2.-1.;
+ vec2 dermal=mm+vec2(earForm.z-70.,.17*(earForm.z-70.))*smoothstep(.95,1.06,radius);
+ vec3 skinPatch=texture2D(earPatch,dermal/16.).rgb*2.-1.;
  float grain=skinPatch.b;
  // Keep slopes in chart space as the character turns.
  vec3 a=cross(normal,dFdx(-vViewPosition)),b=cross(dFdy(-vViewPosition),normal);
@@ -172,9 +174,9 @@ export function installEars(root:T.Object3D,cabin:{value:number}){
  mat.onBeforeCompile=shader=>{
   shader.uniforms.earPatch={value:relief()}
   shader.uniforms.earCabin=cabin
-  const vary='varying vec3 earChart; varying vec2 earForm;\n'
+  const vary='varying vec3 earChart; varying vec3 earForm;\n'
   shader.vertexShader=vary+'attribute vec3 earRadius;\n'+shader.vertexShader.replace(
-   '#include <begin_vertex>','#include <begin_vertex>\n earChart=vec3(uv,earRadius.x);earForm=earRadius.yz;')
+   '#include <begin_vertex>','#include <begin_vertex>\n earChart=vec3(uv,earRadius.x);earForm=vec3(earRadius.yz,abs(position.x)*1000.);')
   shader.fragmentShader=vary+'uniform float earCabin; uniform sampler2D earPatch;\n'+shader.fragmentShader
    .replace('#include <normal_fragment_maps>',detail)
    .replace('#include <opaque_fragment>',`
@@ -185,7 +187,8 @@ export function installEars(root:T.Object3D,cabin:{value:number}){
     outgoingLight=mix(outgoingLight,diffuseColor.rgb*(.31+.1*earCabin),scattering);
     outgoingLight+=diffuseColor.rgb*(.04+.16*earCabin);
     outgoingLight+=vec3(.025,.009,.006)*rim;
-    outgoingLight*=1.-.56*attachment;
+    float hollow=smoothstep(.99,1.045,radius)*(1.-smoothstep(56.,69.,earForm.z));
+    outgoingLight*=vec3(1.,1.-.09*attachment,1.-.14*attachment)*(1.-.68*attachment)*(1.-.49*hollow);
     #include <opaque_fragment>
    `)
  }

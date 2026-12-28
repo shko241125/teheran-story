@@ -34,12 +34,31 @@ function lightRoom(){
  return grid
 }
 
-type Exhibit=Pick<Studio,'subject'|'horizontal'|'elevation'|'seated'|'zoom'|'cabin'>
+// Orbit centres measured from the on-foot mesh in the inspection room.
+// h and v are initial angles. Drag, pinch and keyboard zoom remain live.
+const frames=[
+ {y:1.57,z:0,span:0,h:-2.68,v:.054},
+ {y:1.596,z:-.054,span:.105,h:-3.08,v:.018},
+ {y:1.513,z:-.028,span:.193,h:-2.25,v:-.112},
+ {y:1.427,z:.094,span:.515,h:.27,v:.073}
+]
+type Exhibit=Pick<Studio,'subject'|'horizontal'|'elevation'|'seated'|'zoom'|'cabin'>&{focus?:number}
+
 export function studioProjection(camera:T.PerspectiveCamera,aspect:number,state:Exhibit){
   const driver=state.subject===3,info=CARS[state.subject]
   const h=state.horizontal,v=state.elevation
   camera.aspect=aspect
   const portrait=clamp((1.24-aspect)/.79,0,1)
+  if(driver&&state.focus){
+   const crop=frames[state.focus]
+   const span=crop.span*Math.max(1,.95/aspect)*6.32/state.zoom
+   const radius=Math.max(.63,span*1.13)
+   camera.fov=360/PI*Math.atan(.5*span/radius)
+   camera.updateProjectionMatrix()
+   camera.position.set(Math.sin(h)*Math.cos(v)*radius,crop.y+Math.sin(v)*radius,crop.z+Math.cos(h)*Math.cos(v)*radius)
+   camera.lookAt(0,crop.y,crop.z)
+   return
+  }
   const wide=state.seated?portrait*36:0
   const wanted=(driver?3.79:info.l*1.285)*(driver?Math.max(1,.62/aspect):Math.max(1,1.82/aspect))/state.zoom
   // The showroom walls are only eight metres from the turntable. For
@@ -191,7 +210,15 @@ export class Studio {
   this.zoom=1.19
  }
  animate(name:string){this.actor.play(name)}
+ detail(){
+  if(!this.portrait||this.offDuty)return
+  this.focus=(this.focus+1)%frames.length
+  const crop=frames[this.focus]
+  this.horizontal=crop.h;this.elevation=crop.v
+  this.spin=false;this.zoom=6.32
+ }
  face(){
+  this.focus=0
   this.fixation=this.tap=undefined
   this.attention.clear()
   this.gesture.restore()

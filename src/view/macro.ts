@@ -67,7 +67,7 @@ void main(){
  vec2 xy=hit.xy;
  vec3 col=mix(vec3(.026,.045,.059),vec3(.013,.023,.034),smoothstep(4.,7.4,r));
  if(r<6.18&&delta>0.&&hit.z>5.86){
-  HanOptics f=hanOptics(xy,view,xy,vec2(8.,-8.),1.,pupil,key,mm);
+  HanOptics f=hanOptics(xy,view,xy,vec2(15.),mm,1.,pupil,key,mm);
   float mask=hanDisc(length(xy)-5.57,.14);
   vec3 dye=max(f.pigment-vec3(.0053,.0031,.004),vec3(0.));
   vec3 layer=dye*vec3(2.88,2.72,2.51)+f.reflection;

@@ -77,3 +77,30 @@ test('tap to look tolerates jitter and never captures a drag, pinch or cancellat
  emit('pointerdown',220);emit('pointerup',220)
  assert.deepEqual(aims[1],[0,0])
 })
+
+test('Close-ups frame the eye corners, jaw and loose ends across the supported aspect ratios',()=>{
+ const actor={}
+ const view=Object.assign(Object.create(Studio.prototype),{
+  portrait:true,subject:3,spin:true,focus:0,actor,uniform:actor
+ })
+ const camera=new T.PerspectiveCamera(35,1,.025,88)
+ for(const points of [
+  [[-.042,1.598,-.064],[.042,1.601,-.064]],
+  [[0,1.477,-.02],[0,1.563,-.06]],
+  [[-.047,1.202,.08],[.03,1.614,.14]]
+ ]){
+  view.detail()
+  assert(!view.spin)
+  for(const aspect of displays){
+   studioProjection(camera,aspect,view)
+   camera.updateMatrixWorld()
+   for(const xyz of points){
+    const v=new T.Vector3().fromArray(xyz).project(camera)
+    assert(Math.max(Math.abs(v.x),Math.abs(v.y))<.96&&v.z>=0&&v.z<1)
+   }
+  }
+ }
+ view.detail()
+ assert.equal(view.focus,0)
+ assert.equal(view.zoom,6.32)
+})

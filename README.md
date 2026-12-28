@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.23.0　바람결과 눈빛
+
+[눈가·턱선·머리 가까이 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [8초 영상과 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#fibre) · [참고 자료와 구현 기록](docs/FIBRE.md)
+
+표정 화면에서 **눈가 확대** 또는 **K**를 눌러 구도를 바꿔 보세요. 70개 머리 묶음을 따라 움직이는 가는 모발 318가닥을 덧붙였습니다. 눈을 감을 때 반사광을 줄이고 입을 크게 벌릴 때 턱 아래 피부가 접히던 문제를 고쳤습니다.
+
 ## 1.22.0　빛을 따라 변하는 눈
 
 [한이솔 만나기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [전후 비교와 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#adapt) · [홍채 연구실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/iris.html) · [구현과 검증](docs/ADAPT.md)
