@@ -58,20 +58,26 @@ const cartilage=`
 const hands=`
  #include <normal_fragment_maps>
  float palmMask=smoothstep(180.,199.,abs(restMM.x))*(1.-smoothstep(819.,831.,restMM.y));
- float pad=1.-smoothstep(736.,765.,restMM.y);
+ float nail=palmMask*smoothstep(.13,.87,handUV.x);
+ float fold=palmMask*(1.-handUV.y);
+ float pad=(1.-smoothstep(736.,765.,restMM.y))*(1.-nail);
  vec2 palmUV=vec2(-restMM.z+.39*abs(restMM.x),restMM.y);
  vec2 du=dFdx(palmUV),dv=dFdy(palmUV);
  float visiblePalm=palmMask*(1.-smoothstep(.58,2.14,length(fwidth(palmUV))));
  vec4 skinGrain=texture2D(uRelief,palmUV/14.)*2.-1.;
  vec2 ridges=texture2D(uRelief,palmUV/vec2(41.,8.8)).xy*2.-1.;
- vec2 slope=(skinGrain.xy*.081+ridges*vec2(.018,.064))*visiblePalm;
+ // Raised nail plates have a broad reflection, fine longitudinal
+ // striations and a soft transition at the cuticle.
+ vec2 slope=mix(skinGrain.xy*.116+ridges*vec2(.024,.08),ridges*vec2(.026,.006),nail)*visiblePalm;
  vec3 dpdx=dFdx(-vViewPosition),dpdy=dFdy(-vViewPosition);
  vec3 a=cross(normal,dpdx),b=cross(dpdy,normal);
  vec3 sx=b*du.x+a*dv.x,sy=b*du.y+a*dv.y;
  normal=normalize(normal+(sx*slope.x+sy*slope.y)*inversesqrt(max(1e-20,max(dot(sx,sx),dot(sy,sy)))));
- diffuseColor.rgb*=1.+visiblePalm*(.142*skinGrain.z+.04*skinGrain.w);
- diffuseColor.rgb*=mix(vec3(1.),vec3(.985,.924,.893),palmMask);
- roughnessFactor+=.064*visiblePalm*skinGrain.w;
+ diffuseColor.rgb*=1.+visiblePalm*(1.-nail)*(.205*skinGrain.z+.054*skinGrain.w);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.962,.882,.842),palmMask);
+ diffuseColor.rgb*=1.-vec3(.16,.23,.24)*fold;
+ roughnessFactor=mix(roughnessFactor+.052*fold+.084*visiblePalm*skinGrain.w,
+                     .33+.028*ridges.x,nail);
 `
 const faceDepth=`
  float nostrilWing=(1.-smoothstep(1.,8.,abs(abs(x)-10.5)))*(1.-smoothstep(2.,10.,abs(y-26.)));
@@ -164,6 +170,8 @@ const socketLight=`
  float softReturn=(.034+.238*uCabin)*(.35+.65*shadeAroundLids);
  outgoingLight+=diffuseColor.rgb*vec3(.982,1.009,1.05)*softReturn*orbital;
  outgoingLight+=totalSpecular*.13*orbital;
+ // Cut reflected light from the teeth under closed lips.
+ outgoingLight*=1.-oral*tooth*(1.-smoothstep(.015,.15,uAct.w))*.89;
 `
 const skin=`
  #include <normal_fragment_maps>
@@ -276,15 +284,40 @@ const hanSurface=`
  float skinMask=max(face*(1.-eye),neck);
  vec2 chart=vec2(restMM.x+sign(restMM.x)*max(restMM.z+41.,0.)*.53,y);
  vec4 pore=texture2D(uRelief,chart/16.)*2.-1.;
- float closeDetail=1.-smoothstep(.45,1.8,length(fwidth(chart)));
+ float footprint=length(fwidth(chart));
+ float closeDetail=1.-smoothstep(.45,1.8,footprint);
+ // Expression-driven folds. The centre of the nasolabial groove moves
+ // outwards as the cheek rises. Broaden the lobes below a pixel.
+ float pull=mix(uAct.y,uAct.x,step(0.,restMM.x));
+ float smileArc=clamp((23.-y)/34.,0.,1.);
+ float distanceMM=ax-12.2-12.9*smileArc*(1.73-.73*smileArc)-1.15*pull;
+ float spreadMM=1.36+.54*footprint;
+ float arcD=distanceMM/spreadMM;
+ float groove=exp(-arcD*arcD)*smoothstep(-11.,-.5,y)*(1.-smoothstep(13.,23.,y));
+ float eyeD=(y-50.7-.016*(ax-30.)*(ax-30.)+1.3*uAct.z)/(.74+.59*footprint);
+ float crescent=exp(-eyeD*eyeD)*smoothstep(20.,30.,ax)*(1.-smoothstep(38.,45.,ax));
+ float squeeze=(.12+.88*pull)*groove;
+ float lift=(.17+.58*uAct.z+.25*pull)*crescent;
+ float crease=(squeeze+.67*lift)*skinMask*closeDetail;
+ // Local blood colour and gloss remain stable when looking around.
+ // Reuse the tile with a second frequency and a rotated grain direction.
+ vec2 mottlingUV=vec2(.8*chart.x+.6*y,.8*y-.6*chart.x);
+ vec4 scatterPatch=texture2D(uRelief,mottlingUV/54.)*2.-1.;
+ float blush=(.12*pull+.035*uAct.w)*cheek;
+ float tint=cheek*(.044*scatterPatch.w+.074*scatterPatch.z)*closeDetail;
+ diffuseColor.rgb*=1.+skinMask*(vec3(.23,-.37,-.32)*blush+vec3(.38,.88,1.)*tint);
+ diffuseColor.rgb*=1.-vec3(.115,.186,.201)*crease;
+ vec2 reliefSlope=(pore.rg*(.15+.081*cheek)+.053*scatterPatch.xy)*skinMask*closeDetail;
+ reliefSlope+=.113*vec2(squeeze*arcD*sign(restMM.x),lift*eyeD)*skinMask*closeDetail;
  vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
  vec3 a=cross(dy,normal),b=cross(normal,dx);
  vec3 sx=a*dFdx(chart.x)+b*dFdy(chart.x),sy=a*dFdx(chart.y)+b*dFdy(chart.y);
  float scale=inversesqrt(max(1e-20,max(dot(sx,sx),dot(sy,sy))));
- normal=normalize(normal+(sx*pore.r+sy*pore.g)*scale*skinMask*closeDetail*(.11+.061*cheek));
- roughnessFactor=mix(roughnessFactor,.607-.16*lips+.055*pore.w,skinMask);
+ normal=normalize(normal+(sx*reliefSlope.x+sy*reliefSlope.y)*scale);
+ float noseSheen=1.-smoothstep(.36,1.,length(vec2(ax,y-30.)/vec2(12.,22.)));
+ roughnessFactor=mix(roughnessFactor,.617-.15*lips-.116*noseSheen+.081*pore.w+.036*crease,skinMask);
  roughnessFactor=mix(roughnessFactor,.552,face*eye);
- diffuseColor.rgb*=1.+skinMask*(.105*min(0.,pore.z)+.022*cheek);
+ diffuseColor.rgb*=1.+skinMask*(.191*min(0.,pore.z)+.014*cheek);
  // Tame isolated projection spill in the hair above the ears and nape.
  float temple=smoothstep(53.,68.,ax)*smoothstep(53.,74.,y)*(1.-smoothstep(104.,131.,y))
              *smoothstep(-52.,-38.,restMM.z);
@@ -321,7 +354,7 @@ const hanBounce=`
 `
 
 const applied=new WeakSet<T.MeshStandardMaterial>()
-export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0}){
+export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0},activity?:T.Vector4){
  const wetEye=mat.name==='Isol_Cornea'
  const locks=mat.name==='Han_Locks'
  const hair=mat.name==='Isol_Hair'
@@ -337,6 +370,10 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0})
   hook(shader,renderer)
   shader.uniforms.uCabin=windowLight
   shader.fragmentShader='uniform float uCabin;\n'+shader.fragmentShader
+  if(han||palms){
+   shader.uniforms.uAct={value:activity??new T.Vector4(0,0,0,0)}
+   shader.fragmentShader='uniform vec4 uAct;\n'+shader.fragmentShader
+  }
   if(locks){
    const varying='varying vec2 loomUV;\n'
    shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n loomUV=uv;')
@@ -353,7 +390,11 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0})
   }
   if(!wetEye){
    const depth=palms?cartilage+'\n thin+=palmMask*(.09+.52*pad); exposed+=palmMask*.59;':han?hanDepth:shared?cartilage:faceDepth
-   if(palms)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',hands+tissue)
+   if(palms){
+    const uv='varying vec2 handUV;\n'
+    shader.vertexShader=uv+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n handUV=uv;')
+    shader.fragmentShader=uv+shader.fragmentShader.replace('#include <normal_fragment_maps>',hands+tissue)
+   }
    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',direct(depth,han||palms?diffuseSkin:dermis))
    const rest='varying vec3 restMM;\n'
    shader.uniforms.uRelief={value:relief()}
@@ -370,7 +411,7 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0})
    const varying='varying float oral;\n'
    shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
-    oral=float(abs(position.x)<.024&&abs(position.y-1.528)<.007&&position.z<-.062);
+    oral=float(abs(position.x)<.024&&abs(position.y-1.526)<.007&&position.z<-.05);
    `)
    shader.fragmentShader=varying+shader.fragmentShader
   }else if(wetEye){
@@ -384,6 +425,6 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0})
   }else{
    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',skin)
   }
-  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',(palms?cavity+socketLight:shared?cavity:wetEye?wet:scatter)+'\n#include <opaque_fragment>')
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',(palms?cavity+socketLight+'\n outgoingLight+=.59*totalSpecular*nail;\n':shared?cavity:wetEye?wet:scatter)+'\n#include <opaque_fragment>')
  }
 }

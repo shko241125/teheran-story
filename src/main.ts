@@ -165,11 +165,12 @@ async function start(){
  }else if(direct==='rose'&&!game.page){
   menu.act('inspect-3')
   menu.act('outfit')
- }else if(direct==='driver'&&!game.page){
+ }else if((direct==='driver'||direct==='hands')&&!game.page){
   menu.act('inspect-1')
   menu.act('seat')
   menu.act('cabin')
-  menu.studio?.driverPortrait()
+  if(direct==='hands')menu.act('wheel')
+  else menu.studio?.driverPortrait()
  }else if(direct==='ev'&&!game.page)menu.act('inspect-0')
  else if(episode==='gt')menu.act('inspect-1')
  else if(game.dawn.active&&!game.dawn.signal&&!game.dawn.delivery)menu.show('story')

@@ -109,9 +109,14 @@ def face_weight(x,y,z,upper):
     if z>1576:
         t=smooth(6,17,ax)*smooth(62,43,ax)*smooth(1576,1582,z)*smooth(1607,1594,z)
         return wmix('Head','FaceBrow'+suffix,t)
+    # Fan the mouth corner's pull up the cheekbone. Keep both the
+    # lower-lid margin and the nose stable. Socket vertices interpolate
+    # these same weights, so the skin still joins during a smile.
+    malar=.31*gauss(ax,35,12)*gauss(z,1535,17)
+    malar*=smooth(9,22,ax)*smooth(52,74,y)*smooth(1559,1545,z)
     if z>1544:
         lid=gauss(ax,32,14)*smooth(1550,1558,z)*smooth(1565,1560,z)
-        return wmix('Head','FaceLids',lid)
+        return wmix(wmix('Head','FaceLids',lid),'FaceSmile'+suffix,malar)
     w='Head'
     if not upper:
         w=wmix(w,'FaceJaw',smooth(58,25,ax)*smooth(36,77,y))
@@ -119,7 +124,7 @@ def face_weight(x,y,z,upper):
         w=wmix(w,'FaceLip',smooth(25,11,ax)*smooth(1514,1497,z))
     cheek=.15*gauss(ax,33,10)*gauss(z,1512,10)
     smile=smooth(3,21,ax)*smooth(46,21,ax)*gauss(z,1495,11)
-    return wmix(w,'FaceSmile'+suffix,clamp(smile+cheek))
+    return wmix(w,'FaceSmile'+suffix,clamp(smile+cheek+malar*(1.-smile)))
 
 def arm(x,y,z,s):
     # Repose each sleeve and centre its lower section on the new cuff.

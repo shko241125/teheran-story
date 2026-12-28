@@ -45,6 +45,8 @@ export class Attention {
  // the instrument cluster. Keep the head envelope below the roof lining.
  drive(dt:number,pose:ExpressionParams,angle:number,clock:number,still:boolean){
   if(still){this.clear();return}
+  // A brief tightening around the eyes as the driver loads the wheel.
+  pose.effort=clamp(Math.abs(angle)*.75,0,1)
   const glance=Math.max(0,Math.sin(clock*.96)-.956)/.044
   // Positive steering turns the front wheels toward local +X. Our
   // face-on aim target uses the opposite horizontal convention.

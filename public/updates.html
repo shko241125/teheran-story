@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>핸들을 돌리는 순간 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="핸들을 감싸는 손가락, 고개를 따라 움직이는 잔머리와 눈 밑 피부를 비교하고 테헤란로 갤러리와 서점 앞을 걸어 보세요.">
-<meta property="og:image" content="/log/turn-grip.webp">
+<title>이솔의 작은 표정 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="테헤란로 블랙아웃 1.20. 한이솔의 미소와 운전대를 돌리는 손끝을 비교하고, 차고에서 직접 조향해 보세요.">
+<meta property="og:image" content="/log/pulse-live-hero.webp">
 <link rel="icon" href="/relay.svg">
 <style>
 @font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
@@ -109,29 +109,126 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 #record:has([value=before]:checked) .wipe span:last-of-type,
 #record:has([value=after]:checked) .wipe span:first-of-type,
 #record:has([value=split]:not(:checked)) .wipe :is(input,i){display:none}
-#turn video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
-#turn .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
-#turn .film p{margin:10px 0 19px}
-#turn .film h2{margin-top:0}
-#turn summary{cursor:pointer;color:var(--sky);font-weight:680}
-#turn .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
-#turn .hero-room{margin:2rem 0}
-#turn .wipe span{font-size:1.16rem}
-#turn details{margin:26px 0 38px}
-@media(max-width:740px){#turn .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
+:is(#turn,#pulse) video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
+:is(#turn,#pulse) .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
+:is(#turn,#pulse) .film p{margin:10px 0 19px}
+:is(#turn,#pulse) .film h2{margin-top:0}
+:is(#turn,#pulse) summary{cursor:pointer;color:var(--sky);font-weight:680}
+:is(#turn,#pulse) .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
+:is(#turn,#pulse) .hero-room{margin:2rem 0}
+:is(#turn,#pulse) .wipe span{font-size:1.16rem}
+:is(#turn,#pulse) details{margin:26px 0 38px}
+@media(max-width:740px){:is(#turn,#pulse) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
+#pulse .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#pulse .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
+#pulse .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
+#pulse .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
+#pulse h3{margin-top:1.5em}
+#pulse .mobile img{border-radius:13px}
+#pulse .wipe input{touch-action:pan-y}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#turn">제작 기록</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#pulse">제작 기록</a></nav>
 <main>
 <header class="curves story14">
-<img src="/log/turn-grip.webp" alt="조수석 쪽에서 본 한이솔의 손과 선율 GT 운전대" fetchpriority="high" width="1152" height="648">
-<small>테헤란로　 /　1.19.0</small>
-<h1>핸들을 돌리는 순간</h1>
-<p>운전대를 따라 한쪽 손이 올라가면<br>다른 손의 엄지와 손끝이 자리를 바꿉니다.</p>
-<div class="cta"><a href="/?episode=han-drive">운전석에서 출발</a><a href="/?episode=han-walk">삼성역에서 걷기</a><a href="#turn">동작과 전후 비교</a></div>
+<img src="/log/pulse-live-hero.webp" alt="차고에서 무전을 듣는 한이솔" fetchpriority="high" width="1120" height="630">
+<small>테헤란로　 /　1.20.0</small>
+<h1>이솔의 작은 표정</h1>
+<p>“기사님, 들리세요? 신호가 돌아왔어요.”<br> 무전이 끝나갈 때 이솔의 볼과 눈가를 보세요.</p>
+<div class="cta"><a href="/?episode=han-grip">손끝에서 조향하기</a><a href="/?episode=han-face">표정 보기</a><a href="/?episode=han-walk">도보로 시작</a></div>
 </header>
+<section id="pulse">
+<small>한이솔　 /　동작 연구</small>
+<div class="film">
+<figure>
+<video controls preload="none" playsinline muted loop width="800" height="450" poster="/log/pulse-live-smile.webp" aria-label="이솔의 표정, 조향, 걸음과 달리기">
+<source src="/log/pulse-motion.mp4" type="video/mp4">
+<a href="/log/pulse-motion.mp4">동작 영상 열기</a>
+</video>
+<div class="chapters" role="group" aria-label="영상 장면 선택">
+<button type="button" data-at="0"><time>0:00</time>표정</button>
+<button type="button" data-at="3"><time>0:03</time>조향</button>
+<button type="button" data-at="5.8"><time>0:05.8</time>걷기와 달리기</button>
+</div>
+<figcaption>게임 차고에서 촬영한 8초 무음 영상입니다.</figcaption>
+</figure>
+<div><h2>손끝을 따라가 보세요</h2>
+<p>차고에서 왼쪽과 오른쪽 화살표로 방향을 바꾸고 정렬을 눌러 보세요. 화면을 드래그하면 손등까지 돌아볼 수 있습니다.</p>
+<div class="cta"><a href="/?episode=han-grip">손 보기</a><a href="/?episode=han-driver">조수석 보기</a></div></div>
+</div>
+<h2>입꼬리에서 눈가까지</h2>
+<p>사진의 경계선을 움직여 같은 순간을 비교해 보세요. 미소를 지으면 볼이 올라오고 코 옆의 얕은 주름도 따라 움직입니다.</p>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/pulse-live-smile.webp" alt="한이솔의 무전 뒤 미소" width="1120" height="630" loading="lazy">
+<img src="/log/pulse-prior-smile.webp" alt="기존 한이솔의 무전 뒤 미소" width="1120" height="630" loading="lazy">
+<span>1.19</span><span>1.20</span><i></i><input type="range" min="0" max="100" value="43" aria-label="무전 뒤 미소 전후 비교">
+</div>
+<figcaption>입꼬리를 따라 올라오는 볼과 눈 밑</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/pulse-live-skin.webp" alt="한이솔의 얼굴 확대 화면" width="1120" height="630" loading="lazy">
+<img src="/log/pulse-prior-skin.webp" alt="기존 한이솔의 얼굴 확대 화면" width="1120" height="630" loading="lazy">
+<span>1.19</span><span>1.20</span><i></i><input type="range" min="0" max="100" value="43" aria-label="얼굴 확대 화면 전후 비교">
+</div>
+<figcaption>빛을 받는 피부 결, 눈꺼풀 안쪽의 그림자와 물기</figcaption>
+</figure>
+</div>
+<h3>손톱과 마디</h3>
+<p>운전대를 잡은 네 손가락의 밑동을 손등과 이어 붙였습니다. 손톱은 끝이 밝고 양옆이 둥글며, 피부와 다른 폭으로 빛을 반사합니다.</p>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/pulse-live-plates.webp" alt="한이솔의 손톱과 관절" width="1120" height="630" loading="lazy">
+<img src="/log/pulse-prior-plates.webp" alt="기존 한이솔의 손톱과 관절" width="1120" height="630" loading="lazy">
+<span>1.19</span><span>1.20</span><i></i><input type="range" min="0" max="100" value="43" aria-label="손톱과 관절 전후 비교">
+</div>
+<figcaption>둥근 손톱 끝과 접힌 손가락 마디</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/pulse-live-joint.webp" alt="한이솔의 왼손 엄지" width="1120" height="630" loading="lazy">
+<img src="/log/pulse-prior-joint.webp" alt="기존 한이솔의 왼손 엄지" width="1120" height="630" loading="lazy">
+<span>1.19</span><span>1.20</span><i></i><input type="range" min="0" max="100" value="43" aria-label="왼손 엄지 전후 비교">
+</div>
+<figcaption>엄지손톱의 곡면과 두 겹으로 접히는 피부</figcaption>
+</figure>
+</div>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/pulse-live-hand.webp" alt="한이솔의 손등" width="1120" height="630" loading="lazy">
+<img src="/log/pulse-prior-hand.webp" alt="기존 한이솔의 손등" width="1120" height="630" loading="lazy">
+<span>1.19</span><span>1.20</span><i></i><input type="range" min="0" max="100" value="43" aria-label="손등 전후 비교">
+</div>
+<figcaption>손등에서 손가락으로 이어지는 표면</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/pulse-live-settle-side.webp" alt="한이솔의 앉는 동작" width="1120" height="630" loading="lazy">
+<img src="/log/pulse-prior-settle-side.webp" alt="기존 한이솔의 앉는 동작" width="1120" height="630" loading="lazy">
+<span>1.19</span><span>1.20</span><i></i><input type="range" min="0" max="100" value="43" aria-label="앉는 동작 전후 비교">
+</div>
+<figcaption>앉을 때 재킷 바깥으로 밀려나는 묶은 머리</figcaption>
+</figure>
+</div>
+<h3>삼성역에서 출발</h3>
+<div class="flowpair">
+<figure><a href="/?episode=han-walk"><img src="/log/pulse-foot.webp" alt="삼성역 보도에서 걷는 한이솔" width="1120" height="630" loading="lazy"></a><figcaption>도보에서 차량에 접근해 탑승하기</figcaption></figure>
+<figure><a href="/?episode=han-drive"><img src="/log/pulse-corner.webp" alt="운전대를 돌리는 운전석 화면" width="1120" height="630" loading="lazy"></a><figcaption>선율 GT 운전석에서 조향하기</figcaption></figure>
+</div>
+<details><summary>세로 화면에서 조작하기</summary>
+<p>왼쪽 원 안에서 손가락을 움직여 걷고, 오른쪽 탑승 버튼을 누르세요. 시점 버튼으로 운전석을 볼 수 있습니다.</p>
+<div class="mobile"><figure><img src="/log/pulse-mobile-foot.webp" alt="세로 화면의 조이스틱과 탑승 버튼" width="390" height="844" loading="lazy"></figure>
+<figure><img src="/log/pulse-mobile-cockpit.webp" alt="세로 화면의 운전석과 조작 버튼" width="390" height="844" loading="lazy"></figure></div>
+</details>
+<div class="cta"><a href="/?episode=han-drive">운전석에서 출발</a><a href="/credits.html#pulse">참고 자료</a><a href="#turn">이전 기록</a></div>
+</section>
 <section id="turn">
+<small>1.19.0</small><h2>핸들을 돌리는 순간</h2>
 <small>차고에서　 /　한이솔</small>
 <div class="film">
 <figure>
@@ -937,10 +1034,18 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 </main>
 <footer><span>지도 © OpenStreetMap contributors · 서울특별시</span><a href="/credits.html">자료와 제작 정보</a><a href="https://github.com/shko241125/teheran-story">GitHub ↗</a></footer>
 <script>
+const film=document.querySelector('#pulse video')
+for(const part of document.querySelectorAll('#pulse [data-at]')){
+ part.addEventListener('click',()=>{
+  film.currentTime=Number(part.dataset.at)
+  film.play().catch(()=>film.focus())
+ })
+}
+
 for(const slider of document.querySelectorAll('input[type=range]')){
  slider.oninput=()=>slider.parentNode.style.setProperty('--wipe',slider.value+'%')
 }
-const tracks=Array.from(document.querySelectorAll('button'))
+const tracks=Array.from(document.querySelectorAll('.logs button'))
 const statusText=document.querySelector('#status')
 const stop=b=>{
  const a=b.querySelector('audio')

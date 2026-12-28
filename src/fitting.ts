@@ -12,6 +12,7 @@ export function fittingView(param:string|null){
   case 'han-driver':
   case 'fit-driver':return 'driver'
   case 'han-drive':return 'drive'
+  case 'han-grip':return 'hands'
   default:return null
  }
 }

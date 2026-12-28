@@ -134,10 +134,30 @@ class Actor:
         mask=self.p[:,1]<.055
         side=self.p[mask,0]>0
         samples=[]
+        bends=[]
         for frame in range(count+1):
             w=self.world(clip,frame*FPS/rate)
             samples.append(self.pose(w,mask))
+            if 'Han_Isol' in self.nidx:
+                angles=[]
+                for limb in ('.R','.L'):
+                    knee=self.joint(w,'Calf'+limb)
+                    a=knee-self.joint(w,'Thigh'+limb)
+                    b=self.joint(w,'Foot'+limb)-knee
+                    angles.append(math.degrees(math.atan2(np.linalg.norm(np.cross(a,b)),a@b)))
+                bends.append(angles)
         points=np.stack(samples)
+        if bends:
+            # Compare opposite legs half a cycle apart, including the seam.
+            angles=np.asarray(bends)
+            stance=points[:-1,side,1].min(axis=1)<.004
+            other=points[:-1,~side,1].min(axis=1)<.004
+            miss=np.count_nonzero(stance!=np.roll(other,count//2))
+            skew=max(abs(angles[:-1,0]-np.roll(angles[:-1,1],count//2)))
+            peak=np.abs(np.diff(angles,axis=0)).max()
+            print(f' {clip} knee range {angles.min():.1f}-{angles.max():.1f} deg, max step {peak:.2f} deg, half-cycle error {skew:.2f} deg, contact mismatch {miss}/{count}')
+            assert miss<=2 and skew<6 and peak<26,(clip,miss,skew,peak)
+            assert np.ptp(angles,axis=0).min()>28,(clip,'restricted swing')
         ground=points[:,:,1].min(axis=1)
         # Both shoes must stay clear of the floor and walking always has support.
         assert ground.min()>-.0011,(clip,ground.min())
@@ -163,7 +183,7 @@ class Actor:
             expected.update(Run=2/3,Settle=1,Carry=1,Collect=66/FPS,Enjoy=4,Hold=4,Salute=100/FPS,Serve=102/FPS)
         elif self.hero:expected.update(Run=2/3,Drive=2,Repair=2,Enter=1.2,Exit=1.2,Settle=1)
         assert set(expected)==set(self.clips)
-        assert (self.tris<55000 if self.hero else self.tris<=3300 and self.calls<=6)
+        assert (self.tris<(58000 if 'Han_Isol' in self.nidx else 55000) if self.hero else self.tris<=3300 and self.calls<=6)
         for clip,seconds in expected.items():
             dur=self.durations[clip]
             assert abs(dur-seconds)<1.e-5

@@ -12,7 +12,7 @@ const rigs=new WeakMap<ActorView,ReturnType<typeof createExpression>>()
 export function rig(person:ActorView){
  let cue=rigs.get(person)
  if(!cue){
-  cue=createExpression(person.skin)
+  cue=createExpression(person.skin,person.facialMotion)
   rigs.set(person,cue)
  }
  return cue
@@ -96,7 +96,8 @@ export function conversation(g:Game,p:ActorView,dt:number,guest:boolean,driver=f
   lookX+=.088*Math.sin(Math.floor(clock*(guest?2.2:1.86))*4.4)
   lookY+=.046*Math.sin(clock*3.1)
  }
- const pose={smile,speech:q?0:speech,brow,lookX,lookY,squint,...articulation}
+ const effort=g.walking?clamp((g.footSpeed-1.2)/4,0,1):0
+ const pose={smile,speech:q?0:speech,brow,lookX,lookY,squint,quiet:q,effort,...articulation}
  if(attention&&e&&!q){
   // Follow the last audible pad. Never reveal an unplayed answer unless
   // the puzzle's own hint has already appeared after repeated mistakes.

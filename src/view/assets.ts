@@ -184,6 +184,7 @@ export class ActorView {
  hair?:HairMotion
  readonly drivingLids?:BlinkLayer
  private windowLight?:{value:number}
+ readonly facialMotion?:T.Vector4
  current=''
  shadow:T.Mesh
  constructor(id:string){
@@ -195,7 +196,10 @@ export class ActorView {
   this.mixer=new T.AnimationMixer(this.skin)
   for(const clip of gltf.animations)this.actions.set(clip.name,this.mixer.clipAction(clip))
   if(id==='isol'||id==='isol-day')this.windowLight={value:0}
-  if(this.skin.getObjectByName('Han_Isol'))this.drivingLids=new BlinkLayer(this)
+  if(this.skin.getObjectByName('Han_Isol')){
+   this.drivingLids=new BlinkLayer(this)
+   this.facialMotion=new T.Vector4(0,0,0,0)
+  }
   mats(this.skin,(m,mat)=>{
    m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false
    if(this.windowLight){
@@ -213,7 +217,7 @@ export class ActorView {
      // Keep window lighting local while sharing the underlying textures.
      const personal=mat.clone()
      m.material=personal
-     finishPortrait(personal,this.windowLight)
+     finishPortrait(personal,this.windowLight,this.facialMotion)
     }
    }
   })

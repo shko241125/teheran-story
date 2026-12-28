@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {HairContact} from './hairContact'
 import {clamp,smooth} from '../math'
 
 // A connected component is one continuous strip of hair in the exported
@@ -122,6 +123,7 @@ export class Bend{
 
 export class HairMotion{
  private guides:Lock[]
+ private contact?:HairContact
  private rest:T.BufferAttribute
  private flex:T.BufferAttribute
  private normals:T.BufferAttribute
@@ -145,11 +147,19 @@ export class HairMotion{
   mesh.geometry.setAttribute('position',this.flex)
   this.normals=mesh.geometry.attributes.normal as T.BufferAttribute
   this.normals.setUsage(T.DynamicDrawUsage)
+  if(gathered&&mesh instanceof T.SkinnedMesh&&mesh.skeleton.getBoneByName('TailTip')){
+   const body=mesh.parent?.children.find(o=>o instanceof T.SkinnedMesh&&o.skeleton.bones[0]===mesh.skeleton.bones[0]&&
+    o.geometry.boundingBox&&o.geometry.boundingBox.min.y<.2&&o.geometry.boundingBox.max.y>1.65)
+   if(body instanceof T.SkinnedMesh)this.contact=new HairContact(mesh.skeleton,mesh,body)
+  }
  }
  get count(){return this.guides.length}
  update(dt:number,seated:boolean,quiet:boolean){
   const changed=this.sitting!==seated
-  if(!changed&&((quiet&&this.frozen)||dt<=0))return
+  if(!changed&&((quiet&&this.frozen)||dt<=0)){
+   this.contact?.update(0,quiet)
+   return
+  }
   this.head.updateWorldMatrix(true,false)
   // A moving vehicle supplies the local reference frame. Translation on a
   // straight road should not drive a perpetual wind inside the closed car.
@@ -205,6 +215,7 @@ export class HairMotion{
     this.normals.setXYZ(i,nx*scale,ny*scale,nz*scale)
    }
   }
+  this.contact?.update(dt,changed||quiet||dt>.12)
   this.normals.needsUpdate=this.flex.needsUpdate=true
   this.sitting=seated
   this.frozen=quiet

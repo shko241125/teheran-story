@@ -300,7 +300,8 @@ export class Menu {
   }
   const tools=this.root.querySelector<HTMLElement>('.seat-controls>div')
   const pilot=()=>{
-   toggle('wheel',view.rim,view.rim?'외관 보기':'휠 보기')
+   toggle('wheel',view.rim||view.handView,view.canInspectHands?
+    view.handView?'얼굴 보기':'손 보기':view.rim?'외관 보기':'휠 보기')
    toggle('seat',view.seated,view.seated?'이솔 하차':'이솔 탑승')
    if(tools)tools.hidden=!view.seated
    for(let i=0;i<3;i++)toggle('turn-'+i,view.steering===i-1)

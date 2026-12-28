@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.20.0　이솔의 작은 표정
+
+[영상과 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#pulse) · [손 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-grip) · [표정 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [참고 자료와 검증](docs/PULSE.md)
+
+차고에서 운전대를 돌리며 손가락 관절과 손톱을 가까이 볼 수 있습니다. 미소에 맞춰 이솔의 볼과 눈가가 움직이고, 고개를 돌리거나 앉을 때 묶은 머리가 재킷 표면을 따라 움직입니다. 기존 조작과 저장 형식을 유지했습니다.
+
 ## 1.19.0　핸들을 돌리는 순간
 
 [조향 영상과 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#turn) · [운전석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-drive) · [표정](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [도보](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-walk)

@@ -14,6 +14,7 @@ test('New and legacy fitting links use the isolated preview slot',()=>{
  assert.equal(fittingView('han-driver'),'driver')
  assert.equal(fittingView('han-walk'),'walk')
  assert.equal(fittingView('han-drive'),'drive')
+ assert.equal(fittingView('han-grip'),'hands')
 })
 
 test('The cockpit link seats the player without modifying saved camera preferences',async()=>{

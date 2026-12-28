@@ -63,7 +63,7 @@ test('Lower lids match the embedded cheek atlas through packing and sRGB convers
  let face:T.BufferGeometry|undefined,detail:T.BufferGeometry|undefined
  scene.traverse(o=>{
   if(!(o instanceof T.SkinnedMesh)||o.geometry.boundingBox!.max.x<.18)return
-  if(o.geometry.attributes.uv)face=o.geometry
+  if(!o.geometry.morphAttributes.normal)face=o.geometry
   else detail=o.geometry
  })
  assert(face&&detail)

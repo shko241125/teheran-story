@@ -90,6 +90,13 @@ export class Studio {
  focus=0
  portrait=false
  rim=false
+ handView=false
+ private readonly fingers=this.actor.skin.getObjectByName('TipsR')
+ private readonly handCenter=new T.Vector3()
+ private readonly handOffset=new T.Vector3()
+ get canInspectHands(){
+  return !!this.fingers&&this.seated&&this.cabin&&this.subject===1
+ }
  wing=false
  private extension=0
  mood=0
@@ -157,7 +164,7 @@ export class Studio {
   }
   this.scene.add(this.actor.root)
   this.actor.root.position.set(0,.012,0);this.actor.root.rotation.set(0,0,0)
-  this.portrait=this.rim=false;this.mood=0
+  this.handView=this.portrait=this.rim=false;this.mood=0
   this.wing=false;this.extension=0
   rig(this.actor).reset()
   this.subject=index
@@ -192,6 +199,13 @@ export class Studio {
   this.elevation=this.portrait?.054:.1;this.zoom=this.portrait?6.32:1
  }
  wheel(){
+  if(this.canInspectHands){
+   this.spin=false
+   this.handView=!this.handView
+   if(this.handView){this.horizontal=.182;this.elevation=.105;this.zoom=1}
+   else this.driverPortrait()
+   return
+  }
   this.rim=!this.rim
   if(this.rim){
    this.cabin=false;this.spin=false;this.zoom=1;this.elevation=.135;this.horizontal=.29
@@ -200,6 +214,11 @@ export class Studio {
  orbit(dx:number,dy:number){
   this.spin=false
   this.horizontal+=dx
+  if(this.handView){
+   this.horizontal=clamp(this.horizontal,-.12,1.42)
+   this.elevation=clamp(this.elevation+dy,-.44,.75)
+   return
+  }
   if(this.rim)this.horizontal=clamp(this.horizontal,-.77,.99)
   this.elevation=clamp(this.elevation+dy,-(this.cabin?.85:.012),1.33)
  }
@@ -264,7 +283,7 @@ export class Studio {
   this.steering=dir===this.steering?0:dir
  }
  private composition(){
-  this.rim=false
+  this.handView=this.rim=false
   this.zoom=1;this.spin=false
   this.horizontal=this.cabin?this.seated?1.355:-.31:this.seated?-1.167:-2.43
   this.elevation=this.cabin?this.seated?.218:.39:this.seated?.155:.27
@@ -272,6 +291,7 @@ export class Studio {
  }
  driverPortrait(){
   if(!this.seated||!this.cabin)return
+  this.handView=false
   // Frame the driver between the steering controls and the zoom buttons.
   const narrow=clamp((1.24-innerWidth/innerHeight)/.79,0,1)
   this.horizontal=1.692-.012*narrow
@@ -285,8 +305,10 @@ export class Studio {
  frame(dt:number){
   const {subject:i,camera,scene}=this
   const driver=i===3,car=this.cars[i],aspect=innerWidth/innerHeight
+  // A short macro focus range keeps nearby dashboard trim outside the frame.
+  camera.near=this.handView?.109:.025
   this.clock+=dt
-  if(this.spin&&!this.rim)this.horizontal+=dt*.238
+  if(this.spin&&!this.rim&&!this.handView)this.horizontal+=dt*.238
   if(this.rim){
    const wheel=car.wheels[0].position
    const a=this.spin?.72*Math.sin(.66*this.clock):this.horizontal
@@ -303,7 +325,7 @@ export class Studio {
    this.actor.mixer.update(this.portrait&&quiet?0:dt)
    const m=this.portrait?this.mood:-1
    this.takeTime+=dt
-   const pose=dispatch(m,this.takeTime,quiet,this.horizontal)
+   const pose={...dispatch(m,this.takeTime,quiet,this.horizontal),quiet}
    if(this.portrait&&!quiet)this.gesture.apply(m,this.takeTime)
    if(this.fixation)this.attention.aim(dt,pose,...this.fixation,quiet)
    else if(this.portrait&&!quiet)this.attention.release(dt)
@@ -318,7 +340,21 @@ export class Studio {
     const smooth=this.game.state.settings.reduced?1:ease(8.8,dt)
     this.turn(car,lerp(car.angle/.916,this.steering,smooth))
     this.grip.pose(car,dt,this.game.state.settings.reduced)
-    const pose={smile:.082,speech:0,brow:.06,squint:.08}
+    // Sample the solved hand *after* steering IK. Move around the rim
+    // with it while keeping the horizon level for small touch screens.
+    if(this.handView&&this.fingers){
+     this.fingers.getWorldPosition(this.handCenter)
+     const a=this.spin?.58+.63*Math.sin(.81*this.clock):this.horizontal
+     const v=this.elevation,d=.16*Math.cos(v)
+     this.handOffset.set(d*Math.sin(a),.16*Math.sin(v),-d*Math.cos(a))
+     this.handOffset.applyAxisAngle(this.wheelAxis,car.angle)
+     camera.position.copy(this.handCenter).add(this.handOffset)
+     this.handCenter.add(this.handOffset.set(-.012,.010,.002).applyAxisAngle(this.wheelAxis,car.angle))
+     camera.lookAt(this.handCenter)
+     camera.fov=360/Math.PI*Math.atan(.398*Math.max(1,1.04/aspect)/this.zoom)
+     camera.updateProjectionMatrix()
+    }
+    const pose={smile:.082,speech:0,brow:.06,squint:.08,quiet:this.game.state.settings.reduced}
     this.attention.drive(dt,pose,car.angle,this.clock,this.game.state.settings.reduced)
     rig(this.actor).update(dt,pose,this.clock)
    }

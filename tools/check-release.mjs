@@ -94,9 +94,10 @@ for(const name of files){
    assert.ok('TEXCOORD_0' in bySlot('Han_Locks').attributes,'combed UV set')
    assert.deepEqual(header.meshes[0].extras.targetNames,['CurlL','RollL','CurlR','RollR'])
    const hand=bySlot('Han_Detail')
+   assert.ok('TEXCOORD_0' in hand.attributes,'nail and fold masks')
    assert.equal(hand.targets.length,4)
    assert.ok(hand.targets.every(t=>'NORMAL' in t&&'POSITION' in t))
-   assert.ok(parts.reduce((sum,p)=>sum+header.accessors[p.indices].count,0)<55000*3)
+   assert.ok(parts.reduce((sum,p)=>sum+header.accessors[p.indices].count,0)<58000*3)
    assert.equal(header.skins[0].joints.length,38)
    assert.equal(header.images.length,1)
   }
