@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {smooth} from '../math'
+import {bindMuscles,channels} from './muscle'
 
 // Local-space dual quaternion blending, following Kavan et al.
 // https://users.cs.utah.edu/~ladislav/dq/
@@ -37,6 +38,9 @@ function envelope(x:number,y:number){
 
 const blend=/* glsl */`
 attribute float rigidWeight;
+uniform float effort[${channels}];
+attribute vec4 muscleField;
+attribute vec4 muscleAxis;
 vec3 rotateRigid(vec4 r,vec3 p){
  return p+2.*cross(r.xyz,cross(r.xyz,p)+r.w*p);
 }
@@ -52,6 +56,7 @@ void addLink(float id,float weight,vec4 refQ,inout vec4 r,inout vec4 d){
 `
 const prepare=/* glsl */`
 #include <skinbase_vertex>
+vec2 tension=vec2(effort[int(muscleField.x)],effort[int(muscleField.y)]);
 vec4 swingQ=vec4(0.,0.,0.,1.);
 vec3 travelQ=vec3(0.);
 if(rigidWeight>0.){
@@ -68,16 +73,19 @@ if(rigidWeight>0.){
  travelQ=2.*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz))*scaleDQ*scaleDQ;
 }
 `
-function install(mat:T.Material,rig:SleeveRig){
+function install(mat:T.Material,rig:SleeveRig,values:Float32Array){
  const before=mat.onBeforeCompile.bind(mat)
  const key=mat.customProgramCacheKey()+'|HanDQ'+rig.pairs.length
  mat.customProgramCacheKey=()=>key
  mat.onBeforeCompile=(shader,renderer)=>{
   before(shader,renderer)
+  shader.uniforms.effort={value:values}
   shader.uniforms.jointDQ={value:rig.pairs}
   shader.vertexShader='uniform highp vec4 jointDQ['+rig.pairs.length/4+'];\n'+blend+shader.vertexShader
    .replace('#include <skinbase_vertex>',prepare)
    .replace('#include <skinnormal_vertex>',`
+    // Apply the axial slope to both the linear and rigid normal paths.
+    objectNormal.y-=dot(tension,muscleAxis.zw)*dot(objectNormal.xz,muscleAxis.xy);
     vec3 normalDQ=objectNormal;
     #ifdef USE_TANGENT
      vec3 tangentDQ=objectTangent;
@@ -90,6 +98,7 @@ function install(mat:T.Material,rig:SleeveRig){
      #endif
     }`)
    .replace('#include <skinning_vertex>',`
+    transformed.xz+=muscleAxis.xy*dot(tension,muscleField.zw);
     vec3 pointDQ=transformed;
     #include <skinning_vertex>
     if(rigidWeight>0.)transformed=mix(transformed,rotateRigid(swingQ,pointDQ)+travelQ,rigidWeight);`)
@@ -98,13 +107,18 @@ function install(mat:T.Material,rig:SleeveRig){
 
 // Match Three's CPU queries (raycasts, surface measurements) even before
 // the first draw. Use current matrices, not last frame's GPU palette.
-function surface(mesh:T.SkinnedMesh,mask:T.BufferAttribute){
+function surface(mesh:T.SkinnedMesh,mask:T.BufferAttribute,values:Float32Array){
  const linear=mesh.applyBoneTransform.bind(mesh)
- const {skinIndex:ids,skinWeight:weights}=mesh.geometry.attributes
+ const {skinIndex:ids,skinWeight:weights,muscleField:f,muscleAxis:axis}=mesh.geometry.attributes
  const r=new T.Vector4(),d=new T.Vector4(),q=new T.Vector4(),ref=new T.Vector4()
  const a=new T.Vector3(),b=new T.Vector3(),t=new T.Vector3(),turn=new T.Quaternion()
  const data=new Float32Array(mesh.skeleton.bones.length*8)
  mesh.applyBoneTransform=function<V extends T.Vector3|T.Vector4>(index:number,v:V):V{
+  const amount=values[f.getX(index)]*f.getZ(index)+values[f.getY(index)]*f.getW(index)
+  if(amount&&(!('w' in v)||v.w!==0)){
+   v.x+=amount*axis.getX(index)
+   v.z+=amount*axis.getY(index)
+  }
   const mix=mask.getX(index)
   if(!mix)return linear(index,v) as V
   a.set(v.x,v.y,v.z)
@@ -140,9 +154,10 @@ export function bindDualSkin(mesh:T.SkinnedMesh,bones:T.Bone[],bind:T.Matrix4[])
   if(w.getX(i)>0&&w.getX(i)<.99999)mask.setX(i,envelope(p.getX(i),p.getY(i)))
  }
  mesh.geometry.setAttribute('rigidWeight',mask)
+ const values=bindMuscles(mesh)
  // The actor already owns its portrait material. No global shader patches.
- if(!Array.isArray(mesh.material))install(mesh.material,rig)
- install(mesh.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),rig)
- install(mesh.customDistanceMaterial=new T.MeshDistanceMaterial(),rig)
- surface(mesh,mask)
+ if(!Array.isArray(mesh.material))install(mesh.material,rig,values)
+ install(mesh.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),rig,values)
+ install(mesh.customDistanceMaterial=new T.MeshDistanceMaterial(),rig,values)
+ surface(mesh,mask,values)
 }

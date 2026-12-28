@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>이솔의 전신 비율과 급정지 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="테헤란로 블랙아웃 1.29. 이솔이 걷다가 멈추고 질주 중 방향을 바꾸는 모습을 한 장씩 보고, 팔꿈치와 무릎의 변화를 비교하세요.">
+<title>이솔의 옆선과 움직이는 근육 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="테헤란로 블랙아웃 1.30. 이솔이 서 있을 때의 옆선과 뛰거나 운전할 때 옷 아래 근육의 변화를 같은 자세에서 비교하세요.">
 <meta property="og:image" content="/arrival.webp">
 <link rel="icon" href="/relay.svg">
 <style>
@@ -138,19 +138,84 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 :is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride) kbd{font-family:monospace;padding:0 7px;border:1px solid #738b94;border-radius:4px}
 :is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride) .flowpair{margin:24px auto}
 :is(#fibre,#groom,#contact,#pose,#reach,#balance,#stride) .log-shot{width:100%;height:auto;border-radius:12px;display:block}
-#stride .wipe{--wipe:28%}
+#stride .wipe,#muscle .wipe{--wipe:28%}
+#muscle .wipe input{touch-action:pan-y}
+#muscle .wipe span{font:700 14px/1.5 TH,sans-serif}
+#muscle .flowpair,#muscle details{margin:24px 0 36px}
+#muscle summary{cursor:pointer;color:var(--sky);font-weight:680}
+#muscle .log-shot{display:block;width:100%;height:auto;border-radius:12px}
+#muscle .cta{flex-wrap:wrap}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#stride">제작 기록</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#muscle">제작 기록</a></nav>
 <main>
 <header class="curves story14">
 <img src="/arrival.webp" alt="테헤란로 위의 한이솔과 선율 GT" fetchpriority="high" width="1920" height="1080">
-<small>테헤란로　 /　1.29.0</small>
-<h1>똑바로 서고<br>부드럽게 멈추기</h1>
-<p>이솔의 옆모습과 팔의 굵기를 비교하고, 달리다 멈출 때의 무게 이동을 한 장씩 살펴보세요.</p>
-<div class="cta"><a href="/character.html#body">전신 살펴보기</a><a href="#brake">급정지 영상 보기</a></div>
+<small>테헤란로　 /　1.30.0</small>
+<h1>어깨에서 허리까지<br>이어지는 선</h1>
+<p>서 있는 이솔의 옆선을 따라가 보세요. 달리는 순간에 멈추면 발을 디딘 쪽과 들어 올린 쪽의 차이도 보입니다.</p>
+<div class="cta"><a href="/character.html#body">전신 살펴보기</a><a href="#muscle">같은 자세로 비교하기</a></div>
 </header>
+<section id="muscle">
+<small>1.30　 /　체형과 근육 반응</small>
+<h2>옆구리와 팔의 굴곡</h2>
+<p>가운데 선을 좌우로 밀어 보세요. 겨드랑이 아래가 급하게 좁아지던 부분을 채우고 깊은 그늘을 옅게 했습니다. 팔꿈치 바로 아래에서 가장 도톰한 아래팔은 손목으로 갈수록 가늘어집니다.</p>
+<div class="flowpair"><figure><div class="wipe">
+<img src="/log/muscle-after-arm.webp" alt="교정 후 어깨에서 손목까지 이어지는 소매" width="464" height="540" loading="lazy">
+<img src="/log/muscle-prior-arm.webp" alt="교정 전 어깨에서 손목까지 이어지는 소매" width="464" height="540" loading="lazy">
+<span>교정 전</span><span>교정 후</span><i></i><input type="range" min="0" max="100" value="28" aria-label="어깨에서 손목까지 이어지는 소매 비교">
+</div><figcaption>어깨에서 손목까지 이어지는 소매</figcaption></figure><figure><div class="wipe">
+<img src="/log/muscle-after-back.webp" alt="교정 후 등 아래에서 허리로 내려오는 옆선" width="464" height="540" loading="lazy">
+<img src="/log/muscle-prior-back.webp" alt="교정 전 등 아래에서 허리로 내려오는 옆선" width="464" height="540" loading="lazy">
+<span>교정 전</span><span>교정 후</span><i></i><input type="range" min="0" max="100" value="28" aria-label="등 아래에서 허리로 내려오는 옆선 비교">
+</div><figcaption>등 아래에서 허리로 내려오는 옆선</figcaption></figure></div>
+<details><summary>정면과 옆모습, 걸을 때와 뛸 때 비교하기</summary>
+<div class="flowpair"><figure><div class="wipe">
+<img src="/log/muscle-after-front.webp" alt="교정 후 양팔과 골반의 균형" width="464" height="540" loading="lazy">
+<img src="/log/muscle-prior-front.webp" alt="교정 전 양팔과 골반의 균형" width="464" height="540" loading="lazy">
+<span>교정 전</span><span>교정 후</span><i></i><input type="range" min="0" max="100" value="28" aria-label="양팔과 골반의 균형 비교">
+</div><figcaption>양팔과 골반의 균형</figcaption></figure><figure><div class="wipe">
+<img src="/log/muscle-after-upper.webp" alt="교정 후 옆에서 본 팔꿈치와 허리" width="464" height="540" loading="lazy">
+<img src="/log/muscle-prior-upper.webp" alt="교정 전 옆에서 본 팔꿈치와 허리" width="464" height="540" loading="lazy">
+<span>교정 전</span><span>교정 후</span><i></i><input type="range" min="0" max="100" value="28" aria-label="옆에서 본 팔꿈치와 허리 비교">
+</div><figcaption>옆에서 본 팔꿈치와 허리</figcaption></figure><figure><div class="wipe">
+<img src="/log/muscle-after-walk.webp" alt="교정 후 걸을 때 무릎 아래의 곡선" width="880" height="800" loading="lazy">
+<img src="/log/muscle-prior-walk.webp" alt="교정 전 걸을 때 무릎 아래의 곡선" width="880" height="800" loading="lazy">
+<span>교정 전</span><span>교정 후</span><i></i><input type="range" min="0" max="100" value="28" aria-label="걸을 때 무릎 아래의 곡선 비교">
+</div><figcaption>걸을 때 무릎 아래의 곡선</figcaption></figure><figure><div class="wipe">
+<img src="/log/muscle-after-run.webp" alt="교정 후 뛸 때 허벅지와 종아리" width="880" height="800" loading="lazy">
+<img src="/log/muscle-prior-run.webp" alt="교정 전 뛸 때 허벅지와 종아리" width="880" height="800" loading="lazy">
+<span>교정 전</span><span>교정 후</span><i></i><input type="range" min="0" max="100" value="28" aria-label="뛸 때 허벅지와 종아리 비교">
+</div><figcaption>뛸 때 허벅지와 종아리</figcaption></figure></div></details>
+<h2>힘이 들어가는 순간</h2>
+<p>아래 두 장은 새 체형에서 자세를 고정하고 근육 반응만 바꿨습니다. 발을 디디면 허벅지 앞쪽이 먼저 팽팽해지고, 바닥을 밀어낼 때 종아리 뒤쪽이 조금 더 도드라집니다.</p>
+<div class="flowpair"><figure><div class="wipe">
+<img src="/log/muscle-detail-sleeve-on.webp" alt="반응 켬 팔을 뒤로 당길 때의 어깨와 위팔" width="880" height="800" loading="lazy">
+<img src="/log/muscle-detail-sleeve-off.webp" alt="반응 끔 팔을 뒤로 당길 때의 어깨와 위팔" width="880" height="800" loading="lazy">
+<span>반응 끔</span><span>반응 켬</span><i></i><input type="range" min="0" max="100" value="28" aria-label="팔을 뒤로 당길 때의 어깨와 위팔 비교">
+</div><figcaption>팔을 뒤로 당길 때의 어깨와 위팔</figcaption></figure><figure><div class="wipe">
+<img src="/log/muscle-detail-stride0-on.webp" alt="반응 켬 뒷발로 지면을 밀어내는 종아리" width="880" height="800" loading="lazy">
+<img src="/log/muscle-detail-stride0-off.webp" alt="반응 끔 뒷발로 지면을 밀어내는 종아리" width="880" height="800" loading="lazy">
+<span>반응 끔</span><span>반응 켬</span><i></i><input type="range" min="0" max="100" value="28" aria-label="뒷발로 지면을 밀어내는 종아리 비교">
+</div><figcaption>뒷발로 지면을 밀어내는 종아리</figcaption></figure></div>
+<h2>운전대를 돌릴 때</h2>
+<p>운전대를 당기는 팔과 밀어내는 팔에 서로 다른 힘이 걸립니다. 관찰실에서 <strong>손목과 손 → 양팔 → 연속</strong>을 고르고 일시 정지한 다음 <strong>근육 반응</strong>을 껐다 켜 보세요.</p>
+<div class="flowpair"><figure><div class="wipe">
+<img src="/log/muscle-detail-turn-on.webp" alt="반응 켬 우회전할 때 양팔의 긴장" width="880" height="800" loading="lazy">
+<img src="/log/muscle-detail-turn-off.webp" alt="반응 끔 우회전할 때 양팔의 긴장" width="880" height="800" loading="lazy">
+<span>반응 끔</span><span>반응 켬</span><i></i><input type="range" min="0" max="100" value="28" aria-label="우회전할 때 양팔의 긴장 비교">
+</div><figcaption>우회전할 때 양팔의 긴장</figcaption></figure><figure><div class="wipe">
+<img src="/log/muscle-after-wheel.webp" alt="교정 후 운전석에서 본 어깨와 소매" width="880" height="800" loading="lazy">
+<img src="/log/muscle-prior-wheel.webp" alt="교정 전 운전석에서 본 어깨와 소매" width="880" height="800" loading="lazy">
+<span>교정 전</span><span>교정 후</span><i></i><input type="range" min="0" max="100" value="28" aria-label="운전석에서 본 어깨와 소매 비교">
+</div><figcaption>운전석에서 본 어깨와 소매</figcaption></figure></div>
+<div class="cta"><a href="/character.html#grip">운전대 살펴보기</a><a href="/?episode=han-drive">직접 운전하기</a></div>
+<details><summary>삼성역에서 달리고 방향을 바꾸는 게임 화면</summary>
+<div class="flowpair"><figure><img class="log-shot" src="/log/muscle-street139.webp" width="896" height="504" alt="질주할 때의 뒷모습" loading="lazy"><figcaption>질주할 때의 뒷모습</figcaption></figure><figure><img class="log-shot" src="/log/muscle-street251.webp" width="896" height="504" alt="인도에서 방향을 바꾸는 순간" loading="lazy"><figcaption>인도에서 방향을 바꾸는 순간</figcaption></figure></div></details>
+<p>여성 3D 인체 스캔 연구의 측정값을 참고해 옷을 입은 이솔의 단면을 조정했습니다. 근육 변화는 움직임에 맞춰 작게 표현한 게임 효과입니다. 게임에서 ‘움직임 줄이기’를 켜면 이 효과가 꺼집니다.</p>
+<div class="cta"><a href="/?episode=han-walk">삼성역에서 걷기</a><a href="/credits.html#muscle">참고 자료</a><a href="#stride">이전 기록</a></div>
+</section>
 <section id="stride" data-frames="112">
 <small>1.29　 /　전신 비율</small>
 <h2>옆에서 본 허리와 다리</h2>

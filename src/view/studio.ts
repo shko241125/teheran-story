@@ -107,6 +107,7 @@ export class Studio {
  private readonly wheelAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
  seated=false
  readonly strides=new MotionStudy()
+ showEffort=true
  runningStudy=false
  stopStudy=false
  steering=0
@@ -432,7 +433,10 @@ export class Studio {
    if(car.door)car.door.rotation.y=-1.082*this.open
    if(car.rightDoor)car.rightDoor.rotation.y=1.082*this.open
   }
-  if(driver||this.seated)this.grip.support?.()
+  if(driver||this.seated){
+   this.grip.support?.()
+   this.grip.effort?.update(dt,this.showEffort,this.runningStudy?this.strides.brake:0)
+  }
   if(driver||this.seated)this.actor.hair?.update(dt,this.seated,this.reduced,undefined,0,this.seated?this.seatLoad:undefined)
   // Reuse the turntable lights. A lower key in portrait mode reaches
   // the eyes and avoids a hot specular strip at the bridge of the nose.

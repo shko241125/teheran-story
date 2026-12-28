@@ -9,6 +9,7 @@ const floor={surface:()=>0,height:()=>0}
 // cycle and arm response as the street without moving the camera.
 export class MotionStudy {
  private motion=new Locomotion()
+ get brake(){return this.motion.step.brake}
  private state:StreetFrame={person:{x:0,z:0,yaw:0},time:0,camYaw:0,camPitch:0,footSpeed:1.94}
  private active=false
  stop(actor:ActorView){

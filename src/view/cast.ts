@@ -249,6 +249,7 @@ export class Cast {
    this.grip.release()
    if(g.move&&!onFoot)this.grip.transfer(hero,p.root,this.boarding.phase)
   }
+  this.grip.effort?.update(dt,!g.state.settings.reduced,onFoot?this.motion.step.brake:0)
   if(p.pupils&&p.eyeHead){
    const {sun,hemi,lighting}=this.district
    p.eyeHead.updateWorldMatrix(true,false)

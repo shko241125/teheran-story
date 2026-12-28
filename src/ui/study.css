@@ -122,3 +122,21 @@ input{width:clamp(78px,9vw,155px);margin:0;accent-color:var(--accent);height:26p
 @media(max-width:420px){
  #poses:has(button:nth-child(6)) button{padding-inline:1.4vw;min-width:14.5vw;font-size:clamp(12px,3.3vw,14px)}
 }
+#effort{position:absolute;bottom:13%;left:var(--edge);min-height:38px;gap:8px;background:#101c24e8;color:#edf6fb;border:1px solid var(--line);padding:0 11px;font-size:13px;border-radius:20px}
+#effort span{color:#abc0ce;font-weight:750}
+#effort[aria-pressed=true] span{color:var(--accent)}
+@media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ #effort{left:auto;bottom:auto;top:10px;right:10px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #effort{left:68px;bottom:15%;min-height:34px}
+}
+@media(max-width:700px) and (orientation:landscape){
+ #effort{left:8px;bottom:10%;padding:0 7px;gap:4px}
+}
+@media(max-width:535px) and (orientation:landscape){
+ #effort{top:8px;left:88px;bottom:auto}
+}
+@media(min-height:491px) and (max-width:700px) and (orientation:landscape){
+ #effort{left:auto;top:10px;right:18px;bottom:auto}
+}

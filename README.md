@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.30.0　옆선과 근육 반응
+
+[같은 자세로 비교하기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#muscle) · [전신](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#body) · [양팔과 운전대](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#grip) · [연구 출처와 측정법](docs/MUSCLE.md)
+
+이솔의 겨드랑이에서 허리까지 이어지는 선, 양쪽 소매의 두께, 허벅지에서 발목까지의 굴곡을 조정했습니다. 인물 관찰실에서 **전신 → 달리기** 또는 **손목과 손 → 양팔 → 연속**을 선택한 뒤 일시 정지하세요. **근육 반응**을 껐다 켜면 같은 자세에서 옷 아래로 드러나는 근육의 차이를 볼 수 있습니다.
+
 ## 1.29.0　전신 비율과 급정지
 
 [관절 전후 비교와 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#stride) · [전신 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#body) · [삼성역에서 달리기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-walk) · [구현과 측정 방법](docs/STRIDE.md)

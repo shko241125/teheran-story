@@ -16,7 +16,7 @@ const steer=['좌회전','정면','우회전']
 // through the face or the headrest. In the hand view follow the wrist after IK.
 const shots=[
  {target:[0,1.557,-.01],h:-2.88,v:.063,d:.75,span:.353,width:.68,pan:.15,choices:['기본','미소','집중','대화'],tip:'화면을 누르면 시선이 따라옵니다.'},
- {target:[0,.86,0],h:-2.79,v:.025,d:2.73,span:2.12,width:.44,pan:.81,choices:walk,tip:'급정지를 누르면 걷기와 질주 중 멈추는 순간을 비교할 수 있습니다.'},
+ {target:[0,.86,0],h:-2.79,v:.025,d:2.73,span:2.12,width:.44,pan:.81,choices:walk,tip:'달리기를 일시 정지한 뒤 근육 반응을 껐다 켜서 비교해 보세요.'},
  {target:[0,1.43,.084],h:-.32,v:.16,d:.72,span:.59,width:.56,pan:.23,choices:walk,tip:'달리다 멈출 때 머리카락이 가라앉는 모습을 보세요.'},
  {target:[-.018,1.51,.049],h:-.85,v:.16,d:.49,span:.208,width:.84,pan:.13,choices:walk,tip:'귓불 아래부터 옷깃까지 돌려 보세요.'},
  {target:[-.413,1.039,.12],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'가속과 제동을 바꿔 머리받침에 닿는 머리카락을 확인하세요.'},
@@ -46,6 +46,13 @@ async function start(){
  const wrists=['HandR','HandL'].map(key=>s.actor.skin.getObjectByName(key)!)
  const swap=get<HTMLButtonElement>('#swap'),target=new T.Vector3()
  const arms=get<HTMLButtonElement>('#arms')
+ const effort=get<HTMLButtonElement>('#effort')
+ effort.onclick=()=>{
+  s.showEffort=!s.showEffort
+  mark(effort,s.showEffort)
+  get('#effort span').textContent=s.showEffort?'켬':'끔'
+  dirty=true
+ }
  let left=false,both=false
  const lens=()=>both?armShot:shots[view]
  function showBoth(active:boolean){
@@ -145,6 +152,7 @@ async function start(){
    }
    if(sameSeat&&choice>=3&&view!==n)action(1,true)
    view=n
+   effort.hidden=n!==1&&n<4
    showBoth(false)
    reset();light(lighting)
    get('#tip').textContent=shot.tip

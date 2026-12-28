@@ -76,6 +76,10 @@ export const hanJacket=/* glsl */ `
  float fray=(1.-shirt)*max(smoothstep(-.132,-.038,diffuseColor.g-diffuseColor.r),
                            underarm*smoothstep(-.194,-.073,diffuseColor.g-diffuseColor.r));
  vec3 base=mix(diffuseColor.rgb,vec3(.761,.521,.576)*mix(1.,.35+.77*diffuseColor.r,underarm),fray*.77);
+ // Reduce the photographed underarm shadow. The bent sleeve still
+ // receives directional lighting and the real shadow of the upper arm.
+ float hollow=length((vec3(u,h,z)-vec3(138.,1267.,-26.))/vec3(50.,63.,78.));
+ base=mix(base,max(base,vec3(.653,.401,.474)),.64*(1.-smoothstep(.05,1.28,hollow)));
  vec3 knit=base*mix(vec3(1.04,.91,.942),vec3(1.),shirt);
  knit*=1.-panelShade*vec3(.159,.287,.187)-vec3(.065,.146,.098)*highBack;
  knit*=1.+.045*ribs-.339*seam+.219*thread-.047*welt-.16*placket;
@@ -149,7 +153,7 @@ export const hanJacket=/* glsl */ `
  // Correct the small baked-in pinch at the join with the sleeve.
  // Reconstruct a local rotation from the bind and view surface frames
  // so this normal follows both the driving and running poses.
- vec3 foldPoint=(vec3(u,h,z)-vec3(133.,1325.,-74.))/vec3(36.,34.,66.);
+ vec3 foldPoint=(vec3(u,h,z)-vec3(132.,1303.,-58.))/vec3(38.,55.,70.);
  float armCove=1.-smoothstep(.32,1.59,dot(foldPoint,foldPoint));
  if(armCove>0.) {
     vec3 srcN=cross(fabricDx,fabricDy), dstN=cross(dx,dy);
@@ -157,7 +161,7 @@ export const hanJacket=/* glsl */ `
     vec3 dstU=dx*inversesqrt(max(1e-18,dot(dx,dx)));
     srcN*=inversesqrt(max(1e-16,dot(srcN,srcN)));
     dstN*=inversesqrt(max(1e-26,dot(dstN,dstN)));
-    vec3 target=normalize(vec3(sign(restMM.x)*(.57+.18*foldPoint.x),.57+.12*foldPoint.y,-1.));
+    vec3 target=normalize(vec3(sign(restMM.x)*(.83+.18*foldPoint.x),.31+.12*foldPoint.y,-1.));
     vec3 smoothed=dot(target,srcU)*dstU+dot(target,srcN)*dstN+dot(target,cross(srcN,srcU))*cross(dstN,dstU);
     normal=normalize(mix(normal,smoothed,armCove*.91));
  }

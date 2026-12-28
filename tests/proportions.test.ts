@@ -50,3 +50,59 @@ test('The jacket, hip, sleeve and calf sections follow the fitted bones on both 
   assert(forearm.width>wrist.width+14&&forearm.width<biceps.width+3)
  }
 })
+
+// Intersect triangles at a fixed height, then wrap the convex hull as a
+// taut tape would. Measurements include the clothing, in the bind pose.
+type Point={x:number,z:number}
+function tape(g:T.BufferGeometry,height:number,select:(x:number)=>boolean){
+ const p=g.attributes.position,idx=g.index!.array,y=height/1000
+ const ring:Point[]=[]
+ for(let i=0;i<idx.length;i+=3){
+  for(let j=0;j<3;j++){
+   const a=idx[i+j],b=idx[i+(j+1)%3],lo=p.getY(a),hi=p.getY(b)
+   if((lo<y)===(hi<y))continue
+   const t=(y-lo)/(hi-lo)
+   const x=T.MathUtils.lerp(p.getX(a),p.getX(b),t)*1000
+   if(select(x))ring.push({x,z:T.MathUtils.lerp(p.getZ(a),p.getZ(b),t)*1000})
+  }
+ }
+ assert(ring.length>8)
+ ring.sort((a,b)=>a.x-b.x||a.z-b.z)
+ const cross=(a:Point,b:Point,c:Point)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x)
+ const hull:Point[]=[]
+ for(let pass=0;pass<2;pass++){
+  const start=hull.length
+  for(const v of ring){
+   while(hull.length>=start+2&&cross(hull.at(-2)!,hull.at(-1)!,v)<=0)hull.pop()
+   hull.push(v)
+  }
+  hull.pop()
+  ring.reverse()
+ }
+ return Math.round(hull.reduce((sum,a,i)=>{
+  const b=hull[(i+1)%hull.length]
+  return sum+Math.hypot(a.x-b.x,a.z-b.z)
+ },0))
+}
+
+test('Both sleeves taper through the elbow and wrist, with continuous flanks and calf volume',async()=>{
+ const {scene}=await readRig('isol-han')
+ const mesh=scene.getObjectByName('Han_Isol_1') as T.SkinnedMesh
+ const g=centreJoints(releaseYoke(shapeHan(mesh.geometry)))
+ const jacket=Array.from({length:13},(_,i)=>tape(g,1080+i*10,x=>Math.abs(x)<150))
+ console.log('Jacket sections (mm)',jacket)
+ assert(Math.min(...jacket)>650&&Math.max(...jacket)<742)
+ for(let i=1;i<jacket.length-1;i++)assert(Math.abs(jacket[i+1]+jacket[i-1]-2*jacket[i])<10)
+ const sleeves:number[][]=[]
+ for(const side of [-1,1]){
+  const sleeve=[1225,1185,1095,1025,975,925].map(h=>tape(g,h,x=>side*x>(h>=1095?150:h>976?164:185)))
+  sleeves.push(sleeve)
+  const leg=[820,720,500,360,320,240,190].map(h=>tape(g,h,x=>side*x>0))
+  console.log(side,'sleeve and leg (mm)',sleeve,leg)
+  const [top,arm,elbow,forearm,mid,cuff]=sleeve
+  assert(Math.abs(top-arm)<20&&arm>forearm&&forearm>elbow&&elbow>mid&&mid>cuff)
+  const [thigh,quad,knee,calf,low,tendon,ankle]=leg
+  assert(thigh>quad&&quad>calf&&calf>knee&&calf>low&&low>tendon&&tendon>ankle)
+ }
+ assert(sleeves[0].every((mm,i)=>Math.abs(mm-sleeves[1][i])<8))
+})
