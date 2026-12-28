@@ -184,7 +184,7 @@ async function start(){
    if(sameSeat&&choice>=3&&view!==n)action(1,true)
    if(flex){s.elbows.restore();s.elbows.degrees=0;choice=0}
    view=n
-   flex=n===1&&location.hash==='#flex'
+   flex=n===1&&(location.hash==='#flex'||location.hash==='#flex-135')
    back=n===1&&location.hash==='#back'
    sprint=n===1&&location.hash==='#sprint'
    effort.hidden=n!==1&&n<4
@@ -199,7 +199,7 @@ async function start(){
     b.textContent=text;b.onclick=()=>action(i)
     return b
    }))
-   if(flex)action(2,true)
+   if(flex)action(location.hash==='#flex-135'?flexAngles.length-1:2,true)
    else if(sprint){
     action(2,true)
     slow=true;mark(get('#slow'),slow)
@@ -259,7 +259,7 @@ async function start(){
  }
  function scale(factor:number){s.adjustZoom(factor);sync()}
  function frame(){pause(true);step+=1/60}
- const fromHash=()=>['#back','#sprint','#flex'].includes(location.hash)?1:Math.max(0,tabs.findIndex(t=>t.dataset.view===location.hash.slice(1)))
+ const fromHash=()=>['#back','#sprint','#flex','#flex-135'].includes(location.hash)?1:Math.max(0,tabs.findIndex(t=>t.dataset.view===location.hash.slice(1)))
  tabs.forEach((b,i)=>b.onclick=()=>{
   if(i===view&&location.hash==='#'+b.dataset.view)void choose(i)
   else location.hash=b.dataset.view!

@@ -11,6 +11,16 @@ export type SurfaceStage=0|1|2|3
 const modes=10,drivers=4,total=channels+2*drivers
 const bell=(v:number)=>Math.exp(-v*v)
 
+// Each row samples the fold at 0, 20, 40, 60 and 80 mm from the hinge.
+// Fitted to triangle areas over 60 deep bends. The first two
+// rows describe axial slip and the last two describe depth, in mm.
+const foldSamples=[
+ [4.626, 10.225, 14.000, 3.744, -3.822],
+ [-0.089, -7.029, -8.000, -8.000, -1.997],
+ [-19.433, -13.186, -7.454, -0.973, 1.109],
+ [-6.000, -5.165, -2.650, -5.008, 0.983]
+]
+
 // Local deformation modes, in mm. Positive z is behind the wearer.
 // Shoulder translation, upward rotation, humeral twist and adduction are
 // independent. Avoid moving the spine, stand collar, zip and wristbands.
@@ -106,6 +116,23 @@ function shapes(out:Float64Array,x:number,h:number,z:number,fitted:boolean){
  out[20]-=lift
  out[22]-=spread
  out[23]+=lift
+ // A fold needs fabric from both shafts. Move the inner surface
+ // forward while feeding the outside toward the elbow. Mirrored
+ // Gaussian weights give a smooth tangent across the hinge at rest.
+ if(fitted&&distance<94&&u>163){
+  const falloff=smooth(94,68,distance)*smooth(163,180,u)
+  const inside=smooth(-19,37,padDepth-z)*smooth(172,190,u)
+  const outside=smooth(14,55,z)
+  let length=0,depth=0,weight=0
+  for(let j=0;j<5;j++){
+   const w=bell((distance-20*j)/22)+bell((distance+20*j)/22)
+   length+=w*(inside*foldSamples[0][j]+outside*foldSamples[1][j])
+   depth+=w*(inside*foldSamples[2][j]+outside*foldSamples[3][j])
+   weight+=w
+  }
+  out[22]+=length*falloff*Math.tanh((h-1093)/19)/weight
+  out[23]+=depth*falloff/weight
+ }
  // The stretch panel is anchored at the shoulder, waistband and zip.
  // The broad roll is geometry. Its fine edges are shaded in han-fabric.
  const panel=back*bell((h-1225)/128)*smooth(165,119,u)

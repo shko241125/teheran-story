@@ -38,9 +38,14 @@ export function alignHan(clip:T.AnimationClip){
     // The two clavicles use mirrored local Y axes. Re-centre
     // the upper arm as the relaxed forearm opens away from it.
     q.premultiply(rot.setFromAxisAngle(y,name.endsWith('L')?-.105:.105))
-    q.premultiply(rot.setFromAxisAngle(x,-.036))
+    q.premultiply(rot.setFromAxisAngle(x,-.061))
    }
-   if(name.startsWith('Forearm'))q.premultiply(rot.setFromAxisAngle(x,-.276))
+   if(name.startsWith('Forearm')){
+    // Open the resting elbow a little in both planes. Counter the
+    // inward deviation without twisting the wrist or moving its pivot.
+    q.premultiply(rot.setFromAxisAngle(x,-.335))
+    q.premultiply(rot.setFromAxisAngle(z,name.endsWith('L')?.048:-.056))
+   }
    if(name==='Neck')q.multiply(rot.setFromAxisAngle(x,degrees*lift))
    if(name==='Head')q.premultiply(rot.setFromAxisAngle(x,-degrees*(lift+lift*.19)))
    if(lateral){

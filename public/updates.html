@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
 <title>팔꿈치 굽힘과 달리기 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="테헤란로 블랙아웃 1.35의 기본 자세와 달리기, 조향, 깊게 굽힌 팔을 같은 시점에서 비교하세요. 인물 관찰실에서 팔꿈치 각도를 직접 바꿀 수 있습니다.">
+<meta name="description" content="테헤란로 블랙아웃 1.36에서 달라진 팔의 윤곽과 135°로 굽힌 팔꿈치을 같은 시점에서 비교하세요. 인물 관찰실에서 팔꿈치 각도를 직접 바꿀 수 있습니다.">
 <meta property="og:image" content="/arrival.webp">
 <link rel="icon" href="/relay.svg">
 <style>
@@ -158,18 +158,72 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 #flex .strain b{color:#f3b77e;margin-left:12px}
 #flex .strain strong{color:#6ae8d0}
 #flex .strain svg{display:block;width:100%;height:auto}
+#bend .wipe{--wipe:50%;background:#142029}
+#bend .wipe img{height:auto}
+#bend .wipe input{touch-action:pan-y}
+#bend .wipe span{font:700 14px/1.5 TH,sans-serif}
+#bend .flowpair{margin-top:22px}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#flex">제작 기록</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#bend">제작 기록</a></nav>
 <main>
 <header class="curves story14">
 <img src="/arrival.webp" alt="테헤란로 위의 한이솔과 선율 GT" fetchpriority="high" width="1920" height="1080">
-<small>테헤란로　 /　1.35.0</small>
+<small>테헤란로　 /　1.36.0</small>
 <h1>팔을 내릴 때와<br>굽힐 때의 차이</h1>
 <p>이솔의 팔꿈치를 45°에서 135°까지 굽혀 보고, 달리는 동안 겨드랑이와 팔 안쪽이 어떻게 접히는지 살펴보세요.</p>
-<div class="cta"><a href="/character.html#flex">90° 굽힘 관찰하기</a><a href="#flex">전후 비교</a></div>
+<div class="cta"><a href="/character.html#flex-135">135°로 굽혀 보기</a><a href="#bend">전후 비교</a></div>
 </header>
+<section id="bend">
+<small>1.36　 /　한이솔의 팔</small>
+<h2>팔꿈치를 깊이 굽히면</h2>
+<p>세로선을 움직여 왼쪽 1.35와 오른쪽 1.36을 비교해 보세요. 소매 안쪽이 관절 중심까지 딸려 들어가지 않도록 위아래에서 원단을 모으고, 접힌 부분을 따라 빛나던 봉제선의 대비를 낮췄습니다.</p>
+<div class="flowpair"><figure><div class="wipe">
+<img src="/log/bend-1.36-bend135a0.webp" alt="1.36 135° · 팔 안쪽과 소매의 접힘" width="496" height="458" loading="lazy">
+<img src="/log/bend-1.35-bend135a0.webp" alt="1.35 135° · 팔 안쪽과 소매의 접힘" width="496" height="458" loading="lazy">
+<span>1.35</span><span>1.36</span><i></i><input type="range" min="0" max="100" value="50" aria-label="135° · 팔 안쪽과 소매의 접힘 전후 비교">
+</div><figcaption>135° · 팔 안쪽과 소매의 접힘</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/bend-1.36-bend135a31.webp" alt="1.36 135° · 반대쪽 팔꿈치" width="496" height="458" loading="lazy">
+<img src="/log/bend-1.35-bend135a31.webp" alt="1.35 135° · 반대쪽 팔꿈치" width="496" height="458" loading="lazy">
+<span>1.35</span><span>1.36</span><i></i><input type="range" min="0" max="100" value="50" aria-label="135° · 반대쪽 팔꿈치 전후 비교">
+</div><figcaption>135° · 반대쪽 팔꿈치</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/bend-1.36-bend135a4.webp" alt="1.36 135° · 팔꿈치 바깥쪽" width="496" height="458" loading="lazy">
+<img src="/log/bend-1.35-bend135a4.webp" alt="1.35 135° · 팔꿈치 바깥쪽" width="496" height="458" loading="lazy">
+<span>1.35</span><span>1.36</span><i></i><input type="range" min="0" max="100" value="50" aria-label="135° · 팔꿈치 바깥쪽 전후 비교">
+</div><figcaption>135° · 팔꿈치 바깥쪽</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/bend-1.36-bend120a0.webp" alt="1.36 120° · 위팔과 아래팔의 경계" width="496" height="458" loading="lazy">
+<img src="/log/bend-1.35-bend120a0.webp" alt="1.35 120° · 위팔과 아래팔의 경계" width="496" height="458" loading="lazy">
+<span>1.35</span><span>1.36</span><i></i><input type="range" min="0" max="100" value="50" aria-label="120° · 위팔과 아래팔의 경계 전후 비교">
+</div><figcaption>120° · 위팔과 아래팔의 경계</figcaption></figure></div>
+<h2>어깨에서 손목까지</h2>
+<p>팔을 내렸을 때 양쪽 팔꿈치가 덜 굽도록 조정했습니다. 위팔과 아래팔의 소매 단면은 뼈의 방향을 따라 정렬했습니다. 손목은 같은 길이의 아래팔을 따라 움직입니다.</p>
+<div class="flowpair"><figure><div class="wipe">
+<img src="/log/bend-1.36-body-3.webp" alt="1.36 정면 · 어깨부터 손목까지" width="472" height="505" loading="lazy">
+<img src="/log/bend-1.35-body-3.webp" alt="1.35 정면 · 어깨부터 손목까지" width="472" height="505" loading="lazy">
+<span>1.35</span><span>1.36</span><i></i><input type="range" min="0" max="100" value="50" aria-label="정면 · 어깨부터 손목까지 전후 비교">
+</div><figcaption>정면 · 어깨부터 손목까지</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/bend-1.36-body28.webp" alt="1.36 뒤쪽 · 위팔과 아래팔의 축" width="472" height="505" loading="lazy">
+<img src="/log/bend-1.35-body28.webp" alt="1.35 뒤쪽 · 위팔과 아래팔의 축" width="472" height="505" loading="lazy">
+<span>1.35</span><span>1.36</span><i></i><input type="range" min="0" max="100" value="50" aria-label="뒤쪽 · 위팔과 아래팔의 축 전후 비교">
+</div><figcaption>뒤쪽 · 위팔과 아래팔의 축</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/bend-1.36-body12.webp" alt="1.36 옆모습 · 팔을 내렸을 때의 굽힘" width="472" height="505" loading="lazy">
+<img src="/log/bend-1.35-body12.webp" alt="1.35 옆모습 · 팔을 내렸을 때의 굽힘" width="472" height="505" loading="lazy">
+<span>1.35</span><span>1.36</span><i></i><input type="range" min="0" max="100" value="50" aria-label="옆모습 · 팔을 내렸을 때의 굽힘 전후 비교">
+</div><figcaption>옆모습 · 팔을 내렸을 때의 굽힘</figcaption></figure>
+<figure><div class="wipe">
+<img src="/log/bend-1.36-body4.webp" alt="1.36 사선 · 소매의 두께와 손목" width="472" height="505" loading="lazy">
+<img src="/log/bend-1.35-body4.webp" alt="1.35 사선 · 소매의 두께와 손목" width="472" height="505" loading="lazy">
+<span>1.35</span><span>1.36</span><i></i><input type="range" min="0" max="100" value="50" aria-label="사선 · 소매의 두께와 손목 전후 비교">
+</div><figcaption>사선 · 소매의 두께와 손목</figcaption></figure>
+</div>
+<div class="cta"><a href="/character.html#flex-135">135° 관찰</a><a href="/character.html#body">전신 관찰</a></div>
+</section>
 <section id="flex" data-frames="120">
 <small>1.35　 /　한이솔의 움직임</small>
 <h2>90°로 굽힌 팔 안쪽</h2>

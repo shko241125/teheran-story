@@ -34,7 +34,8 @@ export const hanJacket=/* glsl */ `
  float bladeU=u-80.-.17*(h-1320.)-6.*reach;
  float scapular=rear*clothLobe(bladeU/49.)*clothLobe((h-1320.-6.*raise)/66.);
  float backPanel=rear*torso*smoothstep(1006.,1039.,h)*(1.-smoothstep(1404.,1436.,h));
- float rail=u-193.-.12*(1280.-h)-5.8*sin((h-964.)*.015);
+ // Follow the outside of the sleeve, clear of its compressing inner pad.
+ float rail=u-219.8+.105*(h-1093.)-12.*smoothstep(891.,1035.,h)*(1.-smoothstep(1170.,1310.,h));
  float reflec=1.-smoothstep(1.-fw,1.8+fw,abs(rail-6.45));
  float shoulderArc=h-1359.+(u-180.)*.7;
  float hem=h-1017.+.00024*u*u;
@@ -53,6 +54,7 @@ export const hanJacket=/* glsl */ `
  float angled=abs(shoulderArc+28.);
  float strap=tube*(1.-smoothstep(4.-fw,5.5+fw,angled))*smoothstep(178.,204.,u);
  float piping=sleeve*reflec*(1.-smoothstep(1191.,1201.,h));
+ piping*=.52*smoothstep(34.,81.,abs(h-1093.));
 
  // Centre zip opens into the vest. Stagger individual teeth in close-up.
  float collarSplit=max(0.,h-1306.);
@@ -77,7 +79,12 @@ export const hanJacket=/* glsl */ `
  float ribs=mix(yarn,sin(innerPhase)*(1.-smoothstep(1.,3.,fwidth(innerPhase))),shirt);
  float stitch=sin(h*1.93+.78*u)*(1.-smoothstep(.41,1.07,fw));
  float thread=trim*(.82+.18*stitch);
- float panelShade=max(side,.83*outer);
+ // Use the same knit across the inside of the hinge. Strong contrast
+ // between the two panels otherwise reads as a cut in the elbow.
+ float inseam=clothLobe((h-1093.)/81.)*sleeve*(1.-smoothstep(-11.,22.,z));
+ float panelShade=max(side,.83*outer)*(1.-.68*inseam);
+ seam*=1.-.78*inseam;
+ thread*=1.-.78*inseam;
  // A mottled patch of the source atlas near the armholes is nearly
  // neutral. Pull it toward the surrounding pink while retaining shading.
  float fray=(1.-shirt)*max(smoothstep(-.132,-.038,diffuseColor.g-diffuseColor.r),

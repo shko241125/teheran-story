@@ -400,7 +400,8 @@ test('Inner shoulder and elbow panels resist collapse and excessive stretch acro
   const patch=faces.filter(t=>t.elbow)
   const stretch=patch.filter(t=>t.max>2).length
   console.log('Elbow stress test',angle,stretch,Math.max(...patch.map(t=>t.max)))
-  assert(stretch<20&&patch.every(t=>t.min>.25&&t.max<2.75))
+  assert.equal(stretch,0)
+  assert(patch.every(t=>t.min>.25))
   for(const t of faces)t.min=t.max=1
  }
  elbows.restore()
@@ -484,12 +485,13 @@ test('Deep bend inspection preserves both bones, the sampled inner gap and the o
     min=Math.min(min,T.MathUtils.lerp(q.y,r.y,t)*Math.sign(h))
     count++
    }
-   if(deg===90){
-    console.log('Inner elbow depth at 90 degrees (mm)',joint.name,baseDepth*1000)
-    assert(baseDepth>.042&&baseDepth<.055)
-   }
+   // A sharp V used to deepen by nearly a centimetre after 90°.
+   // The fabric should bridge the two pads without filling the joint.
+   console.log('Inner elbow depth (mm)',joint.name,deg,baseDepth*1000)
+   const floor=deg===90?.042:deg===120?.048:.050
+   assert(baseDepth>floor&&baseDepth<(deg===90?.055:.058))
    console.log('Inner elbow clearance (mm)',joint.name,deg,count,min*1000)
-   assert(count>=12&&min>.0004)
+   assert(count>=12&&min>.0015)
   }
  }
  elbows.restore()

@@ -1,5 +1,29 @@
 # 전력 질주와 깊은 팔꿈치 굽힘 검증 기록
 
+## 1.36 · 팔꿈치 안쪽과 소매의 중심
+
+[135° 관찰실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#flex-135) · [같은 시점에서 8쌍 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#bend)
+
+팔꿈치를 깊게 굽힐수록 90°에서 사용한 안쪽 보정이 사라지면서 소매가 관절 쪽으로 끌려 들어갔다. 반사 띠도 접힌 지점을 지나며 골을 강조했다. 이번에는 팔 안쪽과 바깥쪽의 길이 방향 이동량과 깊이를 독립적으로 정했다. 반사 띠는 팔꿈치에서 끊고 양쪽 패널의 명암 차이를 줄였다.
+
+| 모델 내부 측정값 · 왼쪽 / 오른쪽 | 1.35 | 1.36 |
+|---|---:|---:|
+| 관절 중심에서 안쪽 소매까지 120° (mm) | 43.2 / 42.7 | 50.9 / 50.1 |
+| 관절 중심에서 안쪽 소매까지 135° (mm) | 38.5 / 38.0 | 52.8 / 51.9 |
+| 135° 굽힘에서 양쪽 소매 표본과 이등분선의 최소 거리 (mm) | 1.65 / 0.79 | 3.06 / 1.96 |
+| 서 있을 때 팔꿈치 각도 (°) | 14.1 / 15.9 | 9.8 / 11.3 |
+
+회전 중심에서 소매 안쪽까지의 거리가 커질수록 움푹 파인 곳이 얕아진다. 같은 기준으로 기본 자세에서 양팔 중 더 큰 단면 중심 편차는 위팔 5.81 → 2.44 mm, 아래팔 2.42 → 0.64 mm였다. 팔을 내리는 동작만 따로 조정했다. 위팔과 아래팔 뼈 길이는 유지했다.
+
+### 보정과 검증 범위
+
+- 척도는 아래 1.35 기록과 같다. 106°, 115°, 125°, 135°에서 각각 15개 달리기 자세를 적용했다. 원래 면적의 2배를 넘긴 팔꿈치 삼각형 수는 각도 순서대로 2, 5, 6, 16개에서 모두 0개로 줄었다. 135°의 최대 배율은 2.59에서 1.97로 줄었다. 판정 대상은 기본 면적 3 mm² 초과인 팔꿈치 삼각형 1,325개다.
+- 관절 중심에서 20 mm 간격으로 다섯 위치를 두고 앞뒤 두 면의 이동량을 구했다. [L-BFGS-B](https://docs.scipy.org/doc/scipy/reference/optimize.minimize-lbfgsb.html)로 면적이 크게 줄거나 늘 때의 비용과 초기 보정에서 벗어나는 비용을 함께 줄였다. `shoulder-shell.ts`의 `foldSamples`는 계산 결과다. 좌우에 같은 가중치를 쓰며, 화면을 그리는 동안 최적화를 다시 수행하지 않는다.
+- 보정에 쓴 60개 자세 외에 101°, 109°, 119°, 123°, 129°, 132°, 134°, 135°에서 달리기 한 주기를 19구간으로 나눠 각 구간의 13% 지점을 추가 검사했다. 이 152개 자세에서 팔꿈치 삼각형의 면적은 기본 면적의 26.9~199.4% 범위였다. 관찰실 대기 자세에서 양팔 단면을 확인하고 장면을 회전해 비교했다. 135°에서는 비스듬히 볼 때 가는 접힘이 남는다. 단면 검사는 소매 전체의 비접촉을 보장하지 않는다.
+- `node --import tsx --test tests/proportions.test.ts tests/shoulder-shell.test.ts`로 단면과 면적, 관절 복원을 다시 확인할 수 있다. 화면은 WebGL2와 SwiftShader로 렌더링했다.
+
+## 1.35 · 이전 비교 기록
+
 [같은 시점에서 14쌍 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#flex) · [팔꿈치 관찰](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#flex) · [달리기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#sprint) · [후면](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#back)
 
 ## 90°에서 팔 안쪽이 파이던 부분

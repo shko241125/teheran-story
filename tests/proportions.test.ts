@@ -142,7 +142,7 @@ test('Sleeve centres follow the bind axes and idle leaves both elbows slightly f
   })
   // A displaced cross-section may keep the same circumference and
   // never change radius during a swing. Compare its centre to the bone.
-  for(const [bone,lo,hi,limit] of [[0,1160,1240,6],[1,910,1030,2.8]]){
+  for(const [bone,lo,hi,limit] of [[0,1160,1240,2.8],[1,910,1030,1]]){
    let peak=0
    const a=axes[bone],b=axes[bone+1]
    for(let h=lo;h<=hi;h+=10){
@@ -162,7 +162,7 @@ test('Sleeve centres follow the bind axes and idle leaves both elbows slightly f
    mixer.setTime(animations[0].duration*k/24)
    const [a,b,c]=bones.map(j=>j.getWorldPosition(new T.Vector3()))
    const bend=T.MathUtils.radToDeg(b.clone().sub(a).angleTo(c.sub(b)))
-   assert(bend>8&&bend<20,side+' '+bend)
+   assert(bend>8&&bend<13,side+' '+bend)
   }
  }
 })
