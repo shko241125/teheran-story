@@ -127,6 +127,7 @@ export class Effort {
  private readonly level=new Float32Array(channels)
  private previous=''
  private phase=0
+ get activation(){return this.level}
  private constructor(private actor:ActorView,readonly values:Float32Array){
   this.sides=[new Side(actor.skin,0),new Side(actor.skin,1)]
  }

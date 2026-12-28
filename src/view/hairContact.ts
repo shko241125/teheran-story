@@ -5,7 +5,7 @@ import {smooth} from '../math'
 // Han's jacket beside the ponytail. Close the gap under the tie where the
 // scan fused the hair and the garment. The collar rolls in above the yoke.
 const sections=[
- [1.16,.046],[1.22,.054],[1.25,.060],[1.28,.070],[1.31,.084],
+ [1.16,.067],[1.22,.072],[1.25,.077],[1.28,.082],[1.31,.09],
  [1.35,.102],[1.39,.112],[1.42,.108],[1.437,.101],[1.45,.093],
  [1.46,.079],[1.472,.058],[1.48,.025],[1.50,0]
 ]

@@ -51,12 +51,40 @@ const arm=profile([
  [1430,185,45,0,0,1,1]
 ])
 
+// A continuous posterior surface in the dressed bind pose. The old centre
+// line reversed twice above the waistband. Set depth and transverse roll
+// independently, so the ribs can round off without a hollow at the sides.
+// Height, midline, depth lost at 100 mm lateral, lumbar columns, scapula.
+const backLine=profile([
+ [948,96,9,0,0],[990,85,11,1,0],[1030,72,11,3,0],[1070,65,12,4,0],
+ [1100,63.6,14,6.5,0],[1140,62,15,6.4,0],[1180,63,16,5.4,0],
+ [1220,67,15,4.7,2],[1260,73,14,2.5,7],[1300,80,11,1.5,12],
+ [1340,87,8,1,16],[1370,94,5,0,13],[1400,98,3,0,8],
+ [1420,98,2,0,6],[1460,90,0,0,0]
+])
+const bell=(x:number)=>Math.exp(-x*x)
+function backSurface(u:number,h:number,z:number){
+ if(h<=950||h>=1430||u>=175||z<=-16)return z
+ const [centre,roll,columns,blade]=backLine(h)
+ const arch=u*.01
+ const rib=centre-roll*arch*arch
+ const ridge=columns*(bell((u-34)/24)+bell((u+34)/24))
+ const tip=78+.16*(h-1310)
+ const scapula=blade*bell((u-tip)/39)
+ // Leave the neck and the separated sleeves outside the rib cage fit.
+ const radius=lerp(144,175,smooth(1240,1375,h))
+ const fade=smooth(950,1030,h)*smooth(1430,1370,h)*smooth(radius,radius-48,u)
+ const cover=smooth(-16,Math.max(36,rib-10),z)
+ // Keep the small original cloth ripples, with a bounded depth derivative.
+ const target=rib+ridge+scapula
+ return lerp(z,target,.87*fade*cover)
+}
+
 function fit(x:number,y:number,z:number,out:T.Vector3){
  const u=Math.abs(x),side=Math.sign(x)
  const [front,back]=trunk(y)
  const start=lerp(-70,-120,smooth(940,1030,y))
- // The ponytail settles against the upper back. Leave the measured
- // contact surface in place while reshaping the front of the jacket.
+ // Fade the anterior correction before fitting the back independently.
  const nape=smooth(1100,1180,y)
  const depth=lerp(front,back*(1-nape),smooth(start,lerp(92,40,nape),z))
  let dx=0,dz=depth
@@ -87,7 +115,14 @@ function fit(x:number,y:number,z:number,out:T.Vector3){
   dx=lerp(dx,right-1.6*balance+(u-cx)*(width-1+.015*balance),sleeve)
   dz=lerp(dz,forward+rear+(z-cz)*(scale-1),sleeve)
  }
- return out.set(x+side*dx,y,z+dz)
+ // Carry the lateral ribs into the waist instead of a straight extrusion.
+ if(y>980&&y<1350){
+  const sideSeam=smooth(45,123,u)*smooth(157,135,u)
+  const waist=smooth(980,1102,y)*smooth(1210,1102,y)
+  const upper=smooth(1195,1270,y)*smooth(1350,1270,y)*smooth(-65,20,z)
+  dx+=sideSeam*(-5.6*waist+3.8*upper)
+ }
+ return out.set(x+side*dx,y,backSurface(u+dx,y,z+dz))
 }
 
 export function fitProportions(g:T.BufferGeometry){

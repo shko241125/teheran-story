@@ -108,6 +108,7 @@ export class Studio {
  seated=false
  readonly strides=new MotionStudy()
  showEffort=true
+ surfaceStage:import('./shoulder-shell').SurfaceStage=3
  runningStudy=false
  stopStudy=false
  steering=0
@@ -436,6 +437,7 @@ export class Studio {
   if(driver||this.seated){
    this.grip.support?.()
    this.grip.effort?.update(dt,this.showEffort,this.runningStudy?this.strides.brake:0)
+   this.grip.shell?.update(dt,this.surfaceStage,this.showEffort)
   }
   if(driver||this.seated)this.actor.hair?.update(dt,this.seated,this.reduced,undefined,0,this.seated?this.seatLoad:undefined)
   // Reuse the turntable lights. A lower key in portrait mode reaches

@@ -26,7 +26,14 @@ export const hanJacket=/* glsl */ `
  float shoulder=smoothstep(1302.,1468.,h);
  float panel=u-(132.-53.*narrowing-79.*shoulder+16.*(1.-smoothstep(1004.,1130.,h)));
  float torso=1.-smoothstep(144.,166.,u);
- float yoke=h-(1319.+.0032*u*u);
+ // The seam follows the lower angle of each shoulder blade.
+ float yoke=h-(1291.+.0021*u*u+12.*smoothstep(50.,124.,u));
+ vec4 drape=restMM.x<0.?uDrape[0]:uDrape[1];
+ float reach=drape.x,raise=drape.y,twist=drape.z,closeArm=drape.w;
+ float spine=rear*(1.-smoothstep(2.,33.,u))*smoothstep(1025.,1130.,h)*(1.-smoothstep(1370.,1440.,h));
+ float bladeU=u-80.-.17*(h-1320.)-6.*reach;
+ float scapular=rear*clothLobe(bladeU/49.)*clothLobe((h-1320.-6.*raise)/66.);
+ float backPanel=rear*torso*smoothstep(1006.,1039.,h)*(1.-smoothstep(1404.,1436.,h));
  float rail=u-193.-.12*(1280.-h)-5.8*sin((h-964.)*.015);
  float reflec=1.-smoothstep(1.-fw,1.8+fw,abs(rail-6.45));
  float shoulderArc=h-1359.+(u-180.)*.7;
@@ -80,8 +87,12 @@ export const hanJacket=/* glsl */ `
  // receives directional lighting and the real shadow of the upper arm.
  float hollow=length((vec3(u,h,z)-vec3(138.,1267.,-26.))/vec3(50.,63.,78.));
  base=mix(base,max(base,vec3(.653,.401,.474)),.64*(1.-smoothstep(.05,1.28,hollow)));
+ // Remove the old atlas crease crossing the rear axillary fold.
+ float hollowBack=length((vec3(u,h,z)-vec3(143.,1300.,59.))/vec3(42.,63.,75.));
+ base=mix(base,max(base,vec3(.586,.363,.424)),.84*(1.-smoothstep(.21,1.36,hollowBack)));
  vec3 knit=base*mix(vec3(1.04,.91,.942),vec3(1.),shirt);
  knit*=1.-panelShade*vec3(.159,.287,.187)-vec3(.065,.146,.098)*highBack;
+ knit*=1.-.115*spine+.057*scapular-.039*backPanel;
  knit*=1.+.045*ribs-.339*seam+.219*thread-.047*welt-.16*placket;
  knit=mix(knit,vec3(.685,.414,.431),tape*.39);
  knit=mix(knit,vec3(.793,.643,.638)*(.89+.18*tooth),enamel);
@@ -105,6 +116,23 @@ export const hanJacket=/* glsl */ `
  // The jacket gathers on the inside of each elbow and the low side
  // panels. Distances below are in rest mm so hems never swim with motion.
  vec2 tucks=vec2(0.);
+ // Cloth gathers behind a retracted shoulder. The front is compressed
+ // on reaching instead. The two sides settle at different times.
+ if(h>1025. && h<1425. && u>16.){
+   float gate=smoothstep(16.,62.,u)*(1.-smoothstep(153.,208.,u));
+   float load=rear*max(-reach,0.)+(1.-rear)*max(reach,0.);
+   float pitHold=gate*(.13+.54*load+.29*max(closeArm,0.))*
+     smoothstep(1140.,1250.,h)*(1.-smoothstep(1320.,1410.,h));
+   float hinge=h-1277.+.53*(u-115.)+.23*(z-36.)+12.*twist+9.*raise;
+   tucks+=pressFold(hinge+.0019*bladeU*bladeU,9.8)*pitHold;
+   tucks+=pressFold(hinge-21.-.22*bladeU,6.7)*pitHold*.67;
+   float fan=h-1247.-.56*(u-86.)-16.*reach+10.*twist;
+   float wrap=gate*backPanel*smoothstep(1080.,1160.,h);
+   tucks+=pressFold(fan,13.)*wrap*(.17+.44*max(0.,-reach));
+   tucks+=pressFold(fan+27.+.24*bladeU,8.4)*wrap*(.13+.21*abs(twist));
+   float waistRoll=h-1084.+.4*(u-74.)-8.*reach;
+   tucks+=pressFold(waistRoll,9.5)*gate*backPanel*(.18+.19*abs(reach));
+ }
  if(h>856. && h<1310.){
    float asymmetric=sign(restMM.x);
    if(u>155.){
@@ -321,5 +349,5 @@ export function tailorHan(shader:{vertexShader:string,fragmentShader:string}){
     transformed+=normal*(rollMM*.001);
    #endif
    #include <skinning_vertex>`)
- shader.fragmentShader=vary+gathers+pressed+shader.fragmentShader
+ shader.fragmentShader='uniform vec4 uDrape[2];\n'+vary+gathers+pressed+shader.fragmentShader
 }

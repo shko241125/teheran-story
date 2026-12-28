@@ -22,6 +22,7 @@ const shots=[
  {target:[-.413,1.039,.12],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'가속과 제동을 바꿔 머리받침에 닿는 머리카락을 확인하세요.'},
  {target:[-.007,.005,-.047],h:.85,v:.46,d:.397,span:.242,width:1.17,pan:.078,choices:[...steer,'연속'],tip:'연속을 누른 뒤 조향 중에 멈춰 양팔과 손목을 비교하세요.'}
 ]
+const backShot={target:[0,1.211,.036],h:-.12,v:.061,d:1.42,span:.84,width:.84,pan:.45}
 const armShot={target:[-.346,.814,-.248],h:1.68,v:.10,d:.70,span:.665,width:1.5,pan:.23}
 const mark=(b:HTMLElement,active:boolean)=>b.setAttribute('aria-pressed',String(active))
 function error(reason:unknown){
@@ -54,9 +55,25 @@ async function start(){
   dirty=true
  }
  let left=false,both=false
- const lens=()=>both?armShot:shots[view]
+ let back=false
+ const lens=()=>both?armShot:back?backShot:shots[view]
+ const focus=get<HTMLButtonElement>('#backFocus')
+ const layers=buttons('#layers button')
+ function stage(n:0|1|2|3){
+  s.surfaceStage=n
+  layers.forEach((b,i)=>mark(b,i===n))
+  dirty=true
+ }
+ layers.forEach((b,i)=>b.onclick=()=>stage(i as 0|1|2|3))
+ focus.onclick=()=>{location.hash=back?'body':'back'}
  function showBoth(active:boolean){
   both=active
+  get('#focusTools').hidden=view!==1&&!both
+  focus.hidden=view!==1
+  focus.textContent=back?'전신 보기':'등·어깨'
+  focus.title=back?'전신으로 돌아가기':'등과 어깨 가까이 보기'
+  get('#layers').hidden=!back&&!both
+  stage(3)
   mark(arms,active)
   swap.hidden=view!==5||both
   arms.hidden=view!==5
@@ -152,10 +169,11 @@ async function start(){
    }
    if(sameSeat&&choice>=3&&view!==n)action(1,true)
    view=n
+   back=n===1&&location.hash==='#back'
    effort.hidden=n!==1&&n<4
    showBoth(false)
    reset();light(lighting)
-   get('#tip').textContent=shot.tip
+   get('#tip').textContent=back?'일시 정지 후 위쪽에서 견갑골, 피부, 옷감 순으로 움직임을 더해 보세요.':shot.tip
    get('#poses').replaceChildren(...shot.choices.map((text,i)=>{
     const b=document.createElement('button')
     b.textContent=text;b.onclick=()=>action(i)
@@ -217,7 +235,7 @@ async function start(){
  }
  function scale(factor:number){s.adjustZoom(factor);sync()}
  function frame(){pause(true);step+=1/60}
- const fromHash=()=>Math.max(0,tabs.findIndex(t=>t.dataset.view===location.hash.slice(1)))
+ const fromHash=()=>location.hash==='#back'?1:Math.max(0,tabs.findIndex(t=>t.dataset.view===location.hash.slice(1)))
  tabs.forEach((b,i)=>b.onclick=()=>{
   if(i===view&&location.hash==='#'+b.dataset.view)void choose(i)
   else location.hash=b.dataset.view!

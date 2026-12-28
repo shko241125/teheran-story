@@ -1,0 +1,233 @@
+import * as T from 'three'
+import {clamp,lerp,smooth} from '../math'
+import {channels} from './muscle'
+import type {Effort} from './muscle'
+import type {ActorView} from './assets'
+
+// 0 preserves the fitted rest shape, 1 follows the shoulder girdle,
+// 2 adds tissue inertia and 3 also allows the jacket to slide and gather.
+export type SurfaceStage=0|1|2|3
+const modes=8,drivers=4,total=channels+2*drivers
+const bell=(v:number)=>Math.exp(-v*v)
+
+// Local deformation modes, in mm. Positive z is behind the wearer.
+// Shoulder translation, upward rotation, humeral twist and adduction are
+// independent. Avoid moving the spine, stand collar, zip and wristbands.
+function shapes(out:Float64Array,x:number,h:number,z:number){
+ const side=Math.sign(x),u=Math.abs(x)
+ const back=smooth(8,66,z)*smooth(12,64,u)
+ const yoke=smooth(1430,1380,h)*smooth(1100,1250,h)
+ const blade=back*yoke*bell((u-88-.18*(h-1310))/56)*bell((h-1311)/101)
+ const tip=blade*smooth(1360,1245,h)
+ const edge=blade*(u-88)/42
+ const cap=bell((h-1355)/63)*bell((u-163)/53)*smooth(1430,1384,h)
+ const high=back*bell((u-125)/62)*bell((h-1392)/47)*smooth(1450,1410,h)
+ const pit=bell((u-144)/33)*bell((h-1272)/47)*bell((z-9)/96)
+ const front=smooth(62,-40,z)
+ const pitFold=pit*(front*2-1)
+ const sleeve=smooth(141,181,u)*smooth(1425,1360,h)*smooth(1015,1170,h)
+ const upper=smooth(1183,1274,h)
+ const shoulder=cap+.29*sleeve*upper
+ const scapularSlide=blade+.36*cap
+ // The lower angle swings outward as the socket turns up. On reaching
+ // forward the medial border spreads away from the spine and flattens.
+ out[0]=side*(10*scapularSlide+1.9*pit)
+ out[1]=1.7*blade-2.7*pitFold
+ out[2]=-5.2*blade+4*edge-7.6*shoulder-3.5*pit-7*high
+ out[3]=side*(10*tip-2*cap)
+ out[4]=4*blade+5.4*cap+6*pit
+ out[5]=2.8*edge-4*tip-3*pitFold-5*high
+ // Rotate the anterior and posterior walls in opposite directions.
+ out[6]=side*(pitFold*3-.047*(z-14)*sleeve*upper)
+ out[7]=pitFold*4.8
+ out[8]=.048*(u-199)*sleeve*upper+1.7*pit
+ out[9]=side*(-3.1*pit+1.4*cap)
+ out[10]=4.2*pit-1.2*cap
+ out[11]=-4.6*pitFold
+ // Tissue shear trails the shoulder, including the exposed neck base.
+ const neck=smooth(10,31,u)*smooth(67,44,u)*smooth(1412,1450,h)*smooth(1497,1460,h)*bell((z-5)/52)
+ const sideWall=smooth(1020,1150,h)*smooth(1392,1260,h)*smooth(46,116,u)*smooth(167,124,u)
+ const tissue=.56*blade+.5*cap+.57*sleeve+.17*neck
+ out[12]=side*(3.3*blade+1.4*sideWall)
+ out[13]=1.5*sideWall+1.4*neck
+ out[14]=-6*tissue-2.4*sideWall
+ out[15]=side*(1.8*tip+1.3*pit)
+ out[16]=4.6*tissue+3.5*pit+2.6*sideWall
+ out[17]=-1.8*tip
+ // The stretch panel is anchored at the shoulder, waistband and zip.
+ // The broad roll is geometry. Its fine edges are shaded in han-fabric.
+ const panel=back*bell((h-1225)/128)*smooth(165,119,u)
+ const roll=(h-1270+.53*(u-111)+.2*(z-40))/22
+ const tuck=(bell(roll-1.06)-.77*bell(roll))*panel
+ out[18]=side*(4.2*panel+1.8*sideWall)
+ out[19]=4.8*sideWall+3.5*panel-3*sleeve
+ out[20]=-4.8*sleeve-2.6*pit+1.9*edge
+ out[21]=side*(1.8*pit+1.6*sideWall)
+ out[22]=3.7*pit+2.9*sleeve+3*panel
+ out[23]=3.6*tuck-2.1*pitFold
+}
+
+// Keep deformation private to this actor. Interleave signed micrometres
+// and normal deltas, uploading one stream for all passes.
+export class ShoulderField {
+ readonly tension=new Float32Array(8)
+ private readonly stream:T.InterleavedBuffer
+ private readonly ids:number[]=[]
+ private readonly weights:Float32Array
+ private readonly split:number
+ private readonly last=new Float32Array(2*modes)
+ constructor(g:T.BufferGeometry){
+  const {position:p,normal:n}=g.attributes
+  this.stream=new T.InterleavedBuffer(new Int16Array(p.count*6),6).setUsage(T.DynamicDrawUsage)
+  g.setAttribute('shellOffset',new T.InterleavedBufferAttribute(this.stream,3,0,false))
+  g.setAttribute('shellSlope',new T.InterleavedBufferAttribute(this.stream,3,3,false))
+  let split=0
+  for(const side of [-1,1]){
+   for(let i=0;i<p.count;i++){
+    if(p.getY(i)<=1.015||p.getY(i)>=1.497||p.getX(i)*side<.009)continue
+    this.ids.push(i)
+   }
+   if(side<0)split=this.ids.length
+  }
+  this.split=split
+  const k=3*modes
+  this.weights=new Float32Array(this.ids.length*2*k)
+  const v=new Float64Array(k),d=new Float64Array(k)
+  // Project each mode's inverse transpose on the original, seam-aware
+  // normals once at binding. Linearize around zero displacement.
+  for(let r=0;r<this.ids.length;r++){
+   const i=this.ids[r],x=p.getX(i)*1000,y=p.getY(i)*1000,z=p.getZ(i)*1000
+   const at=r*2*k
+   shapes(v,x,y,z)
+   this.weights.set(v,at)
+   if(!n)continue
+   for(let c=0;c<3;c++){
+    shapes(d,x+(c===0?.1:0),y+(c===1?.1:0),z+(c===2?.1:0))
+    for(let j=0;j<k;j+=3){
+     this.weights[at+k+j+c]=10*((v[j]-d[j])*n.getX(i)+(v[j+1]-d[j+1])*n.getY(i)+(v[j+2]-d[j+2])*n.getZ(i))
+    }
+   }
+  }
+ }
+ update(values:Float32Array){
+  if(this.last.every((v,i)=>Math.abs(v-values[i])<.00001))return
+  this.last.set(values)
+  const data=this.stream.array,w=this.weights,k=3*modes
+  for(let r=0;r<this.ids.length;r++){
+   const start=r<this.split?0:modes
+   let x=0,y=0,z=0,nx=0,ny=0,nz=0
+   for(let j=0,a=r*2*k;j<modes;j++,a+=3){
+    const t=values[start+j]
+    x+=w[a]*t;y+=w[a+1]*t;z+=w[a+2]*t
+    nx+=w[a+k]*t;ny+=w[a+k+1]*t;nz+=w[a+k+2]*t
+   }
+   const i=this.ids[r]*6
+   data[i]=x*1000;data[i+1]=y*1000;data[i+2]=z*1000
+   data[i+3]=clamp(nx,-1,1)*30000;data[i+4]=clamp(ny,-1,1)*30000;data[i+5]=clamp(nz,-1,1)*30000
+  }
+  this.stream.needsUpdate=true
+ }
+}
+
+const direction=new T.Vector3(),outer=new T.Vector3(),orientation=new T.Quaternion()
+class Girdle {
+ private clavicle:T.Object3D
+ private arm:T.Object3D
+ private elbow:T.Object3D
+ constructor(root:T.Object3D,private index:number){
+  const joint=(name:string)=>root.getObjectByName(name+(index?'R':'L'))!
+  this.clavicle=joint('Clavicle');this.arm=joint('Arm');this.elbow=joint('Forearm')
+ }
+ sample(values:Float32Array){
+  // Measure in the chest frame, after steering IK. World yaw, slope,
+  // shoulder translation and camera motion must not stretch the arm.
+  const i=channels+this.index*drivers,side=this.index?1:-1
+  orientation.multiplyQuaternions(this.clavicle.quaternion,this.arm.quaternion)
+  const d=direction.copy(this.elbow.position).normalize().applyQuaternion(orientation)
+  const axis=outer.set(1,0,0).applyQuaternion(orientation)
+  const socket=outerSocket.copy(this.arm.position).applyQuaternion(this.clavicle.quaternion)
+  values[i]=clamp(((this.index?.096:.185)-d.z)*1.08-3.9*socket.z,-1,1)
+  values[i+1]=clamp(1.78*((this.index?-.967:-.957)-d.y)+.38*Math.max(0,d.x*side-.24),0,1)
+  values[i+2]=clamp((side*axis.z-(this.index?.123:.214))*2.16,-1,1)
+  values[i+3]=clamp(((this.index?.238:.224)-side*d.x)*3.4,-.5,1)
+ }
+}
+const outerSocket=new T.Vector3()
+
+class Layer {
+ readonly state=new Float32Array(total)
+ private speed=new Float32Array(total)
+ reset(rest:Float32Array){this.state.set(rest);this.speed.fill(0)}
+ advance(rest:Float32Array,h:number,omega:number,damping:number,slip:number){
+  for(let i=0;i<total;i++){
+   const delta=this.state[i]-rest[i]
+   const v=(this.speed[i]-h*omega*omega*delta)/(1+h*damping*omega)
+   const next=delta+h*v
+   // A fitted panel can slide farther tangentially than it can sink
+   // into a contracting muscle. Dissipate velocity at the stops.
+   const allowed=i<channels?clamp(next,-.075,.18):clamp(next,-slip,slip)
+   this.speed[i]=next===allowed?v:0
+   this.state[i]=rest[i]+allowed
+  }
+ }
+}
+
+export const fields=new WeakMap<T.SkinnedMesh,ShoulderField>()
+export class ShoulderMotion {
+ private sides:Girdle[]
+ private target=new Float32Array(total)
+ private previous=new Float32Array(total)
+ private path=new Float32Array(total)
+ private pose=new Float32Array(2*modes)
+ readonly skin=new Layer()
+ readonly fabric=new Layer()
+ private seated?:boolean
+ private constructor(private actor:ActorView,private muscle:Effort,private field:ShoulderField){
+  this.sides=[new Girdle(actor.skin,0),new Girdle(actor.skin,1)]
+ }
+ static attach(actor:ActorView,muscle?:Effort){
+  const field=fields.get(actor.skin.getObjectByName('Han_Isol_1') as T.SkinnedMesh)
+  if(field&&muscle)return new ShoulderMotion(actor,muscle,field)
+ }
+ update(dt:number,stage:SurfaceStage=3,showMuscle=true){
+  const seated=this.actor.current==='Drive'
+  const root=this.target
+  if(this.seated!==seated||dt>0){
+   root.set(this.muscle.activation)
+   for(const s of this.sides)s.sample(root)
+   if(this.seated!==seated||dt>.2){
+    this.skin.reset(root);this.fabric.reset(root)
+   }else{
+    const count=Math.ceil(dt*180),h=dt/count
+    for(let j=1;j<=count;j++){
+     for(let k=0;k<total;k++)this.path[k]=lerp(this.previous[k],root[k],j/count)
+     this.skin.advance(this.path,h,61,1.60,.32)
+     this.fabric.advance(this.skin.state,h,37,1.35,.53)
+    }
+   }
+   this.previous.set(root)
+   this.seated=seated
+  }
+  const skin=this.skin.state,cloth=this.fabric.state
+  if(stage>=2&&showMuscle){
+   for(let i=0;i<channels;i++){
+    const v=stage===2?skin[i]:lerp(skin[i],cloth[i],i%9<4?.78:.36)
+    this.muscle.values[i]=clamp(v,0,1)
+   }
+  }
+  const loads=this.field.tension
+  for(let j=0;j<2;j++){
+   const k=channels+drivers*j,b=modes*j
+   for(let i=0;i<4;i++)this.pose[b+i]=stage?root[k+i]:0
+   this.pose[b+4]=stage>=2?skin[k]-root[k]:0
+   this.pose[b+5]=stage>=2?skin[k+1]-root[k+1]:0
+   this.pose[b+6]=stage===3?cloth[k]-skin[k]:0
+   this.pose[b+7]=stage===3?.62*(cloth[k+1]-skin[k+1])+.45*cloth[k+3]-.41*cloth[k]:0
+   loads[4*j]=stage===3?cloth[k]:0
+   loads[4*j+1]=stage===3?cloth[k+1]:0
+   loads[4*j+2]=stage===3?cloth[k+2]:0
+   loads[4*j+3]=stage===3?cloth[k+3]:0
+  }
+  this.field.update(this.pose)
+ }
+}

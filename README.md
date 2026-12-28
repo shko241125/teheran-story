@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.31.0　등과 어깨
+
+[등·어깨 관찰실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#back) · [같은 자세에서 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#back) · [6초 동작 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/log/back-motion.mp4) · [구현과 검증](docs/BACK.md)
+
+서 있을 때 허리 위로 튀어나오던 등판과 어깨 아래를 잇는 곡면을 다시 만들었습니다. 관찰실의 **전신 → 등·어깨**에서 달리기를 멈추고 **기본 → 견갑골 → + 피부 → + 옷감**을 차례로 눌러 보세요. **손목과 손 → 양팔 → 연속**에서도 조향 중에 같은 단계별 비교를 할 수 있습니다.
+
 ## 1.30.0　옆선과 근육 반응
 
 [같은 자세로 비교하기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#muscle) · [전신](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#body) · [양팔과 운전대](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#grip) · [연구 출처와 측정법](docs/MUSCLE.md)

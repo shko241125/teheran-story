@@ -1,3 +1,4 @@
+import {ShoulderMotion} from './shoulder-shell'
 import {Effort} from './muscle'
 import * as T from 'three'
 import type {CarView,ActorView} from './assets'
@@ -219,10 +220,12 @@ export class DriverGrip {
  private pressure?:Pressure
  readonly support?:()=>void
  readonly effort?:Effort
+ readonly shell?:ShoulderMotion
  constructor(p:ActorView){
   fitPalms(p.skin)
   if(p.skin.getObjectByName('RimL'))this.support=fitForearms(p.skin)
   this.effort=Effort.attach(p)
+  this.shell=ShoulderMotion.attach(p,this.effort)
   this.arms=[new Arm(p,'L'),new Arm(p,'R')]
   p.skin.traverse(m=>{
    if(!(m instanceof T.SkinnedMesh)||!m.morphTargetInfluences||!m.morphTargetDictionary)return

@@ -1,3 +1,4 @@
+import {DriverGrip} from '../src/view/grip.ts'
 import {alignHan,centreJoints} from '../src/view/han-alignment.ts'
 /** Project the exported hair onto actual skinned jacket triangles. Unlike the
  * runtime constraint this measurement uses no fitted collar profile. The
@@ -27,6 +28,10 @@ const hair=meshes.find(o=>o.geometry.boundingBox.min.y>1.2&&o.geometry.boundingB
 const chest=scene.getObjectByName('Chest'),head=scene.getObjectByName('Head')
 const bind=chest.matrixWorld.clone(),t=new T.Matrix4(),v=new T.Vector3()
 const anim=new T.AnimationMixer(scene),look=new Attention(scene)
+// Sweep the same moving jacket as the street, including the blade,
+// underarm and cloth offsets, when measuring clearance.
+const wearer={skin:scene,actions:new Map(animations.map(c=>[c.name,anim.clipAction(c)])),gripLoad:new T.Vector4()}
+const grip=original?null:new DriverGrip(wearer)
 const motion=new HairMotion(hair,head,scene,false,true)
 const groom=motion.groom
 assert(original?motion.count===70&&motion.contact:motion.count===32&&groom)
@@ -115,6 +120,7 @@ for(const stress of [false,true])for(const clip of animations){
  look.clear()
  anim.stopAllAction()
  anim.clipAction(clip).play()
+ wearer.current=clip.name
  motion.update(1/60,false,true)
  for(let f=0;f<55;f++){
   look.restore()
@@ -125,6 +131,9 @@ for(const stress of [false,true])for(const clip of animations){
    head.rotateY(.45*Math.cos(phase))
   }else if(clip.name==='Drive')look.drive(1/60,{},Math.sin(phase),1.1+f/50,false)
   else if(clip.name==='Idle')look.aim(1/60,{},Math.sin(phase),Math.cos(phase))
+  grip?.support?.()
+  grip?.effort?.update(1/60)
+  grip?.shell?.update(1/60)
   motion.update(1/60,['Drive','Ride','Settle'].includes(clip.name),false)
   scene.updateMatrixWorld(true)
   t.copy(chest.matrixWorld).invert().premultiply(bind)

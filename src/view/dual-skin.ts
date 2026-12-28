@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {ShoulderField,fields} from './shoulder-shell'
 import {smooth} from '../math'
 import {bindMuscles,channels} from './muscle'
 
@@ -19,8 +20,11 @@ function pair(mesh:T.SkinnedMesh,i:number,out:Float32Array){
 }
 class SleeveRig extends T.Skeleton {
  readonly pairs=new Float32Array(this.bones.length*8)
+ readonly field:ShoulderField
  constructor(private mesh:T.SkinnedMesh,bones:T.Bone[],bind:T.Matrix4[]){
   super(bones,bind)
+  this.field=new ShoulderField(mesh.geometry)
+  fields.set(mesh,this.field)
  }
  override update(){
   super.update()
@@ -37,6 +41,8 @@ function envelope(x:number,y:number){
 }
 
 const blend=/* glsl */`
+attribute vec3 shellOffset;
+attribute vec3 shellSlope;
 attribute float rigidWeight;
 uniform float effort[${channels}];
 attribute vec4 muscleField;
@@ -80,11 +86,13 @@ function install(mat:T.Material,rig:SleeveRig,values:Float32Array){
  mat.onBeforeCompile=(shader,renderer)=>{
   before(shader,renderer)
   shader.uniforms.effort={value:values}
+  shader.uniforms.uDrape={value:rig.field.tension}
   shader.uniforms.jointDQ={value:rig.pairs}
   shader.vertexShader='uniform highp vec4 jointDQ['+rig.pairs.length/4+'];\n'+blend+shader.vertexShader
    .replace('#include <skinbase_vertex>',prepare)
    .replace('#include <skinnormal_vertex>',`
     // Apply the axial slope to both the linear and rigid normal paths.
+    objectNormal=normalize(objectNormal+shellSlope/30000.);
     objectNormal.y-=dot(tension,muscleAxis.zw)*dot(objectNormal.xz,muscleAxis.xy);
     vec3 normalDQ=objectNormal;
     #ifdef USE_TANGENT
@@ -98,6 +106,7 @@ function install(mat:T.Material,rig:SleeveRig,values:Float32Array){
      #endif
     }`)
    .replace('#include <skinning_vertex>',`
+    transformed+=shellOffset*1.e-6;
     transformed.xz+=muscleAxis.xy*dot(tension,muscleField.zw);
     vec3 pointDQ=transformed;
     #include <skinning_vertex>
@@ -109,15 +118,16 @@ function install(mat:T.Material,rig:SleeveRig,values:Float32Array){
 // the first draw. Use current matrices, not last frame's GPU palette.
 function surface(mesh:T.SkinnedMesh,mask:T.BufferAttribute,values:Float32Array){
  const linear=mesh.applyBoneTransform.bind(mesh)
- const {skinIndex:ids,skinWeight:weights,muscleField:f,muscleAxis:axis}=mesh.geometry.attributes
+ const {skinIndex:ids,skinWeight:weights,muscleField:f,muscleAxis:axis,shellOffset:offset}=mesh.geometry.attributes
  const r=new T.Vector4(),d=new T.Vector4(),q=new T.Vector4(),ref=new T.Vector4()
  const a=new T.Vector3(),b=new T.Vector3(),t=new T.Vector3(),turn=new T.Quaternion()
  const data=new Float32Array(mesh.skeleton.bones.length*8)
  mesh.applyBoneTransform=function<V extends T.Vector3|T.Vector4>(index:number,v:V):V{
   const amount=values[f.getX(index)]*f.getZ(index)+values[f.getY(index)]*f.getW(index)
-  if(amount&&(!('w' in v)||v.w!==0)){
-   v.x+=amount*axis.getX(index)
-   v.z+=amount*axis.getY(index)
+  if(!('w' in v)||v.w!==0){
+   v.x+=amount*axis.getX(index)+1e-6*offset.getX(index)
+   v.y+=1e-6*offset.getY(index)
+   v.z+=amount*axis.getY(index)+1e-6*offset.getZ(index)
   }
   const mix=mask.getX(index)
   if(!mix)return linear(index,v) as V
