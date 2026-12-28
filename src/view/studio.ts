@@ -8,6 +8,7 @@ import {CARS,STEERING_LIMIT} from '../drive'
 import type {Game} from '../game'
 import {Recovery} from './recovery'
 import {ExhibitPanels} from './dashboard'
+import {ElbowStudy} from './elbow-study'
 import {MotionStudy} from './motion-study'
 import {DriverGrip} from './grip'
 import {Seatbelt} from './restraint'
@@ -107,6 +108,8 @@ export class Studio {
  private readonly wheelAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
  seated=false
  readonly strides=new MotionStudy()
+ readonly elbows=new ElbowStudy(this.actor.skin)
+ private previousBend=0
  showEffort=true
  surfaceStage:import('./shoulder-shell').SurfaceStage=3
  runningStudy=false
@@ -194,6 +197,8 @@ export class Studio {
  }
  get offDuty(){return this.actor!==this.uniform}
  select(index:number,offDuty=false){
+  this.elbows.restore()
+  this.elbows.degrees=0
   this.strides.stop(this.actor)
   this.runningStudy=false
   this.fixation=this.tap=undefined
@@ -365,6 +370,7 @@ export class Studio {
   this.composition()
  }
  frame(dt:number,compose?:(camera:T.PerspectiveCamera)=>void){
+  this.elbows.restore()
   const {subject:i,camera,scene}=this
   const driver=i===3,car=this.cars[i],aspect=innerWidth/innerHeight
   // A short macro focus range keeps nearby dashboard trim outside the frame.
@@ -386,6 +392,7 @@ export class Studio {
    const quiet=this.reduced
    if(this.runningStudy)this.strides.sample(this.actor,dt,this.stopStudy)
    else this.actor.mixer.update(this.portrait&&quiet?0:dt)
+   this.elbows.apply()
    const m=this.portrait?this.mood:-1
    this.takeTime+=dt
    const pose={...dispatch(m,this.takeTime,quiet,this.horizontal),quiet}
@@ -435,9 +442,12 @@ export class Studio {
    if(car.rightDoor)car.rightDoor.rotation.y=1.082*this.open
   }
   if(driver||this.seated){
+   // A new angle is a discrete pose cut, even on a paused turntable.
+   const fittedTime=this.previousBend===this.elbows.degrees?dt:.25
+   this.previousBend=this.elbows.degrees
    this.grip.support?.()
-   this.grip.effort?.update(dt,this.showEffort,this.runningStudy?this.strides.brake:0)
-   this.grip.shell?.update(dt,this.surfaceStage,this.showEffort)
+   this.grip.effort?.update(fittedTime,this.showEffort,this.runningStudy?this.strides.brake:0)
+   this.grip.shell?.update(fittedTime,this.surfaceStage,this.showEffort)
   }
   if(driver||this.seated)this.actor.hair?.update(dt,this.seated,this.reduced,undefined,0,this.seated?this.seatLoad:undefined)
   // Reuse the turntable lights. A lower key in portrait mode reaches

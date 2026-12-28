@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.35.0　달릴 때의 겨드랑이와 깊이 굽힌 팔꿈치
+
+[팔꿈치 6단계 관찰](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#flex) · [같은 시점에서 비교한 14쌍과 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#flex) · [자료와 검증 기록](docs/FLEX.md)
+
+관찰실이 90° 굽힘에서 열립니다. 팔 안쪽이 깊게 파이던 곳과 어깨 뒤의 돌출을 줄이고 손가락마다 굽힘을 달리했습니다. 서 있을 때 팔꿈치를 덜 굽히고 양쪽 소매의 중심을 팔뼈에 맞췄습니다. 43개 자세를 기준으로 소매가 어깨와 팔꿈치의 움직임을 따라가는 비율을 다시 계산했습니다. 질주할 때 한 점으로 몰리던 겨드랑이 주름을 분산하고 등에서 골반으로 내려오는 선을 다듬었습니다. 인물 관찰실에서 양팔을 45°부터 135°까지 굽히고 화면을 돌려 보세요. 135°에서 남은 가는 접힘도 비교 화면에 표시했습니다.
+
 ## 1.34.0　팔의 탄력과 등에서 골반까지의 곡선
 
 [동일 자세 8쌍 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#firm) · [걷기와 달리기, 조향 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/log/firm-motion.mp4) · [측정 방법과 남은 문제](docs/FIRM.md)

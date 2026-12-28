@@ -6,6 +6,7 @@ import {ActorView,type CarView} from '../src/view/assets'
 import {alignHan,centreJoints} from '../src/view/han-alignment'
 import {shapeHan} from '../src/view/han-form'
 import {releaseYoke} from '../src/view/han-yoke'
+import {ElbowStudy} from '../src/view/elbow-study'
 import {DriverGrip} from '../src/view/grip'
 import {fields} from '../src/view/shoulder-shell'
 import {channels} from '../src/view/muscle'
@@ -90,7 +91,13 @@ test('The fitted torso has one shallow lumbar curve and a continuous front over 
  }
  for(const side of [-1,1]){
   assert(depth(side*.03,1.14)>depth(0,1.14)+1)
-  assert(depth(side*.08,1.34)>depth(0,1.34)+6)
+  // Keep the body of the scapula under the knit, but make the
+  // high ridge recede into the collar instead of projecting past it.
+  const blade=depth(side*.08,1.34)-depth(0,1.34)
+  const top=depth(side*.08,1.4)-depth(0,1.4)
+  assert(blade>5&&blade<6.5)
+  assert(top> -5&&top<0)
+  assert(Math.abs(blade-(depth(-side*.08,1.34)-depth(0,1.34)))<1)
   assert(depth(side*.08,1.34)>depth(side*.125,1.34)+5)
  }
 })
@@ -349,8 +356,9 @@ test('Inner shoulder and elbow panels resist collapse and excessive stretch acro
    const stretched=group.filter(t=>t.max>2).length
    console.log(action,elbow?'elbow':'axilla',group.length,'below 25%',compressed,'above 200%',stretched)
    assert(group.length>(elbow?1250:1600))
-   assert(compressed/group.length<(elbow?.005:.02))
-   assert(stretched/group.length<(elbow?.015:.12))
+   assert.equal(compressed,0)
+   assert(stretched<=(action==='Drive'&&!elbow?4:0))
+   assert(group.every(t=>t.min>.29&&t.max<2.09))
   }
   for(const t of faces)t.min=t.max=1
  }
@@ -376,4 +384,149 @@ test('Inner shoulder and elbow panels resist collapse and excessive stretch acro
   measure()
  }
  check('Drive')
+ const elbows=new ElbowStudy(actor.skin)
+ grip.restore()
+ actor.play('Run',1,0)
+ const interval=actor.actions.get('Run')!.getClip().duration/15
+ for(const angle of [106,115,125,135]){
+  elbows.degrees=angle
+  for(let k=0;k<15;k++){
+   elbows.restore()
+   actor.mixer.setTime((k+.6)*interval)
+   elbows.apply()
+   grip.support!();grip.effort!.update(k?interval:.25);motion.update(k?interval:.25)
+   measure()
+  }
+  const patch=faces.filter(t=>t.elbow)
+  const stretch=patch.filter(t=>t.max>2).length
+  console.log('Elbow stress test',angle,stretch,Math.max(...patch.map(t=>t.max)))
+  assert(stretch<20&&patch.every(t=>t.min>.25&&t.max<2.75))
+  for(const t of faces)t.min=t.max=1
+ }
+ elbows.restore()
+})
+
+test('Fitted controls keep their weights normalized and sewn across the atlas',async()=>{
+ const {mesh}=await rig()
+ const {position,skinIndex,skinWeight}=mesh.geometry.attributes
+ const known=new Map<string,Map<number,number>>()
+ let shared=0
+ for(const i of new Set(mesh.geometry.index!.array)){
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+  if(y<1.033||y>1.35||Math.abs(x)<.115)continue
+  const key=[x,y,z].map(x=>Math.round(x*1e5)).join('/')
+  const links=new Map<number,number>()
+  let sum=0
+  for(let k=0;k<4;k++){
+   const w=skinWeight.getComponent(i,k),id=skinIndex.getComponent(i,k)
+   assert(w>=0&&w<=1)
+   if(w>0)links.set(id,(links.get(id)??0)+w)
+   sum+=w
+  }
+  assert(Math.abs(sum-1)<1e-5)
+  const twin=known.get(key)
+  if(twin){
+   shared++
+   for(const [j,v] of links)assert(Math.abs(v-(twin.get(j)??0))<.001)
+  }
+  known.set(key,links)
+ }
+ assert(shared>50)
+})
+
+test('Deep bend inspection preserves both bones, the sampled inner gap and the original pose',async()=>{
+ const {actor,grip,motion,mesh}=await rig()
+ const elbows=new ElbowStudy(actor.skin)
+ actor.play('Idle',1,0)
+ actor.mixer.setTime(.05)
+ const arms=['L','R'].map(side=>{
+  const [upper,joint,hand]=['Arm','Forearm','Hand'].map(name=>actor.skin.getObjectByName(name+side)!)
+  return {upper,joint,hand,rest:joint.quaternion.clone(),a:joint.position.length(),b:hand.position.length()}
+ })
+ const p=mesh.geometry.attributes.position,idx=mesh.geometry.index!.array
+ for(const deg of [45,75,90,105,120,135,120]){
+  elbows.degrees=deg
+  elbows.apply()
+  grip.support!();grip.effort!.update(.25);motion.update(.25)
+  actor.root.updateMatrixWorld(true)
+  for(const {upper,joint,hand,a,b} of arms){
+   const centre=joint.getWorldPosition(new T.Vector3())
+   const u=upper.getWorldPosition(new T.Vector3()).sub(centre)
+   const v=hand.getWorldPosition(new T.Vector3()).sub(centre)
+   assert(Math.abs(u.length()-a)<1e-5&&Math.abs(v.length()-b)<1e-5)
+   assert(Math.abs(180-T.MathUtils.radToDeg(u.angleTo(v))-deg)<.01)
+   if(deg<120&&deg!==90)continue
+   // Section through the flexion plane. Check both sides of the
+   // concave arc against its bisector, even on triangles with good area.
+   u.normalize();v.normalize()
+   const axis=new T.Vector3().crossVectors(u,v).normalize()
+   const bisect=u.clone().sub(v).normalize()
+   const point=new T.Vector3()
+   const forward=u.clone().add(v).normalize()
+   const section=new Map<number,{x:number,y:number,z:number}>()
+   for(const i of new Set(idx)){
+    if(p.getX(i)*(joint.name.endsWith('L')?-1:1)<.16||p.getY(i)<.975||p.getY(i)>1.21)continue
+    mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld).sub(centre)
+    section.set(i,{x:point.dot(axis),y:point.dot(bisect),z:point.dot(forward)})
+   }
+   let count=0,min=Infinity,baseDepth=Infinity
+   for(let k=0;k<idx.length;k+=3)for(let j=0;j<3;j++){
+    const a=idx[k+j],b=idx[k+(j+1)%3]
+    const q=section.get(a),r=section.get(b)
+    if(!q||!r||q.x<0||r.x>=0)continue
+    const t=q.x/(q.x-r.x)
+    const h=T.MathUtils.lerp(p.getY(a),p.getY(b),t)-1.093
+    // Track the floor of the hollow along the inner bisector.
+    // A narrow divot can leave every triangle area in range.
+    if(Math.abs(h)<.015&&T.MathUtils.lerp(p.getZ(a),p.getZ(b),t)<.01)
+     baseDepth=Math.min(baseDepth,T.MathUtils.lerp(q.z,r.z,t))
+    if(Math.abs(h)<.019||Math.abs(h)>.08||T.MathUtils.lerp(p.getZ(a),p.getZ(b),t)>.018)continue
+    min=Math.min(min,T.MathUtils.lerp(q.y,r.y,t)*Math.sign(h))
+    count++
+   }
+   if(deg===90){
+    console.log('Inner elbow depth at 90 degrees (mm)',joint.name,baseDepth*1000)
+    assert(baseDepth>.042&&baseDepth<.055)
+   }
+   console.log('Inner elbow clearance (mm)',joint.name,deg,count,min*1000)
+   assert(count>=12&&min>.0004)
+  }
+ }
+ elbows.restore()
+ for(const {joint,rest} of arms)assert(joint.quaternion.equals(rest))
+})
+
+test('Posterior shoulder rounds into the sleeve and open fingers release for a grip',async()=>{
+ const {actor,mesh,sample}=await rig()
+ const p=mesh.geometry.attributes.position
+ const hand=actor.skin.getObjectByName('Han_Isol_2') as T.SkinnedMesh
+ const names=hand.morphTargetDictionary!,values=hand.morphTargetInfluences!
+ for(const side of ['L','R']){
+  const sign=side==='L'?-1:1
+  let shoulder=0
+  for(const i of mesh.geometry.index!.array){
+   if(p.getX(i)*sign<.16||p.getY(i)<1.365||p.getY(i)>1.417)continue
+   shoulder=Math.max(shoulder,p.getZ(i))
+  }
+  console.log('Rear shoulder envelope (mm)',side,shoulder*1000)
+  assert(shoulder>.055&&shoulder<.079)
+  const slot=names['Rest'+side]
+  const offsets=hand.geometry.morphAttributes.position![slot]
+  const pos=hand.geometry.attributes.position
+  const peaks=[0,0,0,0]
+  for(let i=0;i<pos.count;i++){
+   const d=Math.hypot(offsets.getX(i),offsets.getY(i),offsets.getZ(i))
+   if(d<1e-6)continue
+   assert(pos.getX(i)*sign>.19&&pos.getY(i)<.758&&d<.024)
+   const z=pos.getZ(i)*1000,j=z< -38.8?0:z< -20.45?1:z< -2.7?2:3
+   peaks[j]=Math.max(peaks[j],d*1000)
+  }
+  console.log('Independent fingertip arcs (mm)',side,peaks)
+  assert(peaks[0]>2&&peaks[1]>peaks[0]&&peaks[2]>peaks[1]&&peaks[3]>peaks[2])
+  for(const name of ['Idle','Run','Drive','Walk']){
+   sample(name,.05,.25)
+   if(name==='Drive')assert.equal(values[slot],0)
+   else assert(values[slot]>.7)
+  }
+ }
 })

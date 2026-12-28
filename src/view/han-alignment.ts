@@ -14,7 +14,7 @@ export function alignHan(clip:T.AnimationClip){
  const neck=keys.get('Neck.quaternion'),head=keys.get('Head.quaternion')
  if(!neck||!head)return
  const q=new T.Quaternion(),rot=new T.Quaternion()
- const x=new T.Vector3(1,0,0),z=new T.Vector3(0,0,1)
+ const x=new T.Vector3(1,0,0),y=new T.Vector3(0,1,0),z=new T.Vector3(0,0,1)
  const gait=clip.name==='Walk'||clip.name==='Run'
  const pelvis=keys.get('Hips.position')
  const lateral=gait&&pelvis?new T.LinearInterpolant(pelvis.times,pelvis.values,3):undefined
@@ -35,10 +35,12 @@ export function alignHan(clip:T.AnimationClip){
     T.MathUtils.lerp(pitch.Idle,pitch.Drive,smooth(.04,.96,clip.name==='Exit'?1-t:t)))
    q.fromArray(track.values,4*i)
    if(name.startsWith('Arm')){
-    q.premultiply(rot.setFromAxisAngle(z,name.endsWith('L')?.043:-.043))
-    q.premultiply(rot.setFromAxisAngle(x,.031))
+    // The two clavicles use mirrored local Y axes. Re-centre
+    // the upper arm as the relaxed forearm opens away from it.
+    q.premultiply(rot.setFromAxisAngle(y,name.endsWith('L')?-.105:.105))
+    q.premultiply(rot.setFromAxisAngle(x,-.036))
    }
-   if(name.startsWith('Forearm'))q.premultiply(rot.setFromAxisAngle(x,-.074))
+   if(name.startsWith('Forearm'))q.premultiply(rot.setFromAxisAngle(x,-.276))
    if(name==='Neck')q.multiply(rot.setFromAxisAngle(x,degrees*lift))
    if(name==='Head')q.premultiply(rot.setFromAxisAngle(x,-degrees*(lift+lift*.19)))
    if(lateral){

@@ -142,19 +142,21 @@ input{width:clamp(78px,9vw,155px);margin:0;accent-color:var(--accent);height:26p
 }
 #focusTools,#layers{display:flex;align-items:center;gap:6px}
 #focusTools{position:absolute;top:16px;left:50%;transform:translateX(-50%)}
-#backFocus,#layers{border-radius:12px;background:#101c24ed;border:1px solid var(--line);box-shadow:0 4px 20px #0a151f30}
-#backFocus{color:var(--accent);min-height:42px}
+:is(#backFocus,#flexFocus),#layers{border-radius:12px;background:#101c24ed;border:1px solid var(--line);box-shadow:0 4px 20px #0a151f30}
+:is(#backFocus,#flexFocus){color:var(--accent);min-height:42px}
 #layers{padding:3px;gap:1px}
 #layers button{font-size:13px;padding:0 11px;min-height:34px;color:#d7e3ed}
 #layers button[aria-pressed=true]{background:var(--accent);color:#0b181c}
 @media(max-width:850px) and (orientation:landscape){
  #focusTools{top:6px}
  #layers button{padding-inline:7px;font-size:12px;min-height:31px}
- #backFocus{min-height:39px;padding-inline:8px;font-size:12px}
+ :is(#backFocus,#flexFocus){min-height:39px;padding-inline:8px;font-size:12px}
 }
 @media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
  #focusTools{inset:10px;transform:none;align-items:flex-start;pointer-events:none}
- #backFocus,#layers{pointer-events:auto}
- #backFocus{min-height:38px}
+ :is(#backFocus,#flexFocus),#layers{pointer-events:auto}
+ :is(#backFocus,#flexFocus){min-height:38px}
  #layers{position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
 }
+
+@media(max-width:375px){:is(#backFocus,#flexFocus){font-size:12px;padding-inline:7px}}

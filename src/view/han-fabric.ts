@@ -100,12 +100,13 @@ export const hanJacket=/* glsl */ `
  knit*=1.-panelShade*vec3(.116,.216,.146)-vec3(.065,.146,.098)*highBack;
  // Broad knitted panels follow the lumbar columns and the curve
  // of the obliques. They remain in material space during a turn.
- float column=clothLobe((u-35.-.09*(h-1130.))/37.)*clothLobe((h-1150.)/156.);
+ float span=33.+10.*(1.-smoothstep(980.,1160.,h));
+ float column=clothLobe((u-span)/41.)*clothLobe((h-1130.)/181.);
  float gusset=clothLobe((panel-25.)/51.)*clothLobe((h-1136.)/189.);
- knit*=1.-.067*spine+.056*scapular+backPanel*(.048*column-.038)-.091*gusset;
+ knit*=1.-.043*spine+.052*scapular+backPanel*(.041*column-.029)-.071*gusset;
  // Light falloff on the medial sleeve is strongest close to the ribs.
  float medial=1.-smoothstep(157.,202.,u+.12*(h-1260.));
- knit*=1.-armFit*(.07+.07*medial)*clothLobe((h-1220.)/165.);
+ knit*=1.-armFit*(.055+.06*medial)*clothLobe((h-1220.)/165.);
  knit*=1.+.045*ribs-.339*seam+.219*thread-.047*welt-.16*placket;
  knit=mix(knit,vec3(.685,.414,.431),tape*.39);
  knit=mix(knit,vec3(.793,.643,.638)*(.89+.18*tooth),enamel);
@@ -136,7 +137,7 @@ export const hanJacket=/* glsl */ `
    float gate=smoothstep(16.,62.,u)*(1.-smoothstep(153.,208.,u));
    float load=rear*max(-reach,0.)+(1.-rear)*max(reach,0.);
    float rim=clothLobe((u-141.-.21*(h-1270.))/39.);
-   float pitHold=gate*rim*(.08+.61*load+.17*max(closeArm,0.))*
+   float pitHold=gate*rim*(.046+.43*load+.12*max(closeArm,0.))*
      smoothstep(1140.,1250.,h)*(1.-smoothstep(1320.,1410.,h));
    // The solver supplies signed fabric lift and slip along the spine
    // in mm. Compression bunches the fabric above a contact patch.
@@ -144,14 +145,18 @@ export const hanJacket=/* glsl */ `
    float squeeze=smoothstep(.03,.19,-seamMotion.x);
    float hinge=h-1271.+1.8*shear+.37*(u-136.)+.19*z+6.*twist-9.*raise;
    hinge+=.0031*(z-12.)*(z-12.);
-   tucks+=pressFold(hinge+.0019*bladeU*bladeU,9.8)*pitHold;
-   tucks+=pressFold(hinge-16.-.15*bladeU,6.3)*pitHold*.35;
+   // The centre of the gusset flattens against the moving arm.
+   // Shorten the valley there and keep two broad, separate walls.
+   float pitCentre=clothLobe((z-9.)/44.)*clothLobe((u-148.)/28.);
+   pitHold*=1.-.64*pitCentre;
+   tucks+=pressFold(hinge+.0019*bladeU*bladeU,11.4)*pitHold;
+   tucks+=pressFold(hinge-16.-.15*bladeU,7.6)*pitHold*.21;
    float fan=h-1247.+2.3*shear-.56*(u-86.)-16.*reach+10.*twist;
    float wrap=.38*gate*backPanel*smoothstep(1080.,1160.,h);
    tucks+=pressFold(fan,13.)*wrap*(.17+.44*max(0.,-reach));
    tucks+=pressFold(fan+27.+.24*bladeU,8.4)*wrap*(.13+.21*abs(twist));
    float waistRoll=h-1084.+.4*(u-74.)-8.*reach+shear;
-   float low=.32*gate*backPanel*(.15+.15*abs(reach)+.24*squeeze);
+   float low=.21*gate*backPanel*(.15+.15*abs(reach)+.24*squeeze);
    tucks+=pressFold(waistRoll,10.5)*low;
    tucks+=pressFold(waistRoll-27.-.21*bladeU,7.8)*low*.56;
    liftMM+=backPanel*gate*.64*seamMotion.x;
@@ -166,11 +171,15 @@ export const hanJacket=/* glsl */ `
      float inside=1.-smoothstep(-23.,10.,depth+.14*across);
      vec2 strain=restMM.x<0.?uGrip.xz:uGrip.yw;
      float bunch=strain.x+.38*abs(strain.y);
-     float elbow=h-1093.+.31*across+.004*across*across+.72*asymmetric;
+     float elbow=h-1091.+.22*across+.0027*across*across+.52*asymmetric;
      elbow+=strain.y*(.053*across-.038*depth);
-     float stress=(.058+.79*clothBend+.08*bunch)*smoothstep(164.,187.,u);
-     tucks+=pressFold(elbow,6.4)*stress*inside;
-     tucks+=pressFold(elbow-13.-.28*across,4.6)*stress*inside*.36;
+     // As the crease closes, transfer the shorter fold into the
+     // medial edge. Do not cast a ring around the triceps or elbow tip.
+     float stress=(.032+.29*clothBend+.046*bunch)*smoothstep(164.,187.,u);
+     float softEdge=1.-smoothstep(12.,35.,abs(across+4.));
+     float gathered=stress*inside*(.54+.46*softEdge);
+     tucks+=pressFold(elbow,9.6-1.1*clothBend)*gathered;
+     tucks+=pressFold(elbow-15.-.21*across,5.7)*gathered*.17*softEdge;
      // Low folds just above the close-cut wristband.
      float wrist=h-905.-.38*(u-231.)+.47*(z-25.);
      float bias=(u-231.)*.46-(z-25.)*.38;

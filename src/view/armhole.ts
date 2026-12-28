@@ -147,3 +147,92 @@ export function balanceSleeve(g:T.BufferGeometry){
   if(!used.size)break
  }
 }
+
+// Redistribute the long, thin faces left along chart boundaries where
+// changing a diagonal would invalidate the UVs. Move only in the tangent
+// plane, and never across the medial gap between arm and rib cage.
+export function spaceRings(g:T.BufferGeometry){
+ const {position:p,normal:n}=g.attributes
+ const index=g.index!.array
+ const slots=new Map<string,number>(),faces:number[]=[]
+ const ids=new Int32Array(p.count).fill(-1)
+ const point:T.Vector3[]=[],normal:T.Vector3[]=[],gain:number[]=[]
+ for(let i=0;i<p.count;i++){
+  const u=Math.abs(p.getX(i))*1000,h=p.getY(i)*1000
+  if(u<80||h<960||h>1415)continue
+  const v=new T.Vector3().fromBufferAttribute(p,i)
+  const key=v.toArray().map(x=>Math.round(x*1e5)).join('/')
+  let j=slots.get(key)
+  if(j===undefined){
+   j=point.length
+   slots.set(key,j)
+   point.push(v)
+   normal.push(new T.Vector3())
+   const elbow=smooth(165,186,u)*smooth(1015,1050,h)*smooth(1170,1140,h)
+   const socket=smooth(106,140,u)*smooth(198,168,u)*smooth(1184,1240,h)*smooth(1355,1300,h)
+   gain.push(Math.max(elbow,socket))
+  }
+  ids[i]=j
+ }
+ const ab=new T.Vector3(),ac=ab.clone(),alt=ab.clone()
+ for(let k=0;k<index.length;k+=3){
+  const a=ids[index[k]],b=ids[index[k+1]],c=ids[index[k+2]]
+  if(a<0||b<0||c<0||!(gain[a]+gain[b]+gain[c]))continue
+  faces.push(a,b,c)
+  ab.subVectors(point[b],point[a]).cross(ac.subVectors(point[c],point[a]))
+  normal[a].add(ab);normal[b].add(ab);normal[c].add(ab)
+ }
+ for(const v of normal)v.normalize()
+ const step=point.map(()=>new T.Vector3())
+ const old=ab.clone(),now=ab.clone()
+ for(let pass=0;pass<4;pass++){
+  for(const v of step)v.setScalar(0)
+  for(let k=0;k<faces.length;k+=3){
+   for(let j=0;j<3;j++){
+    const a=faces[k+j],b=faces[k+(j+1)%3],c=faces[k+(j+2)%3]
+    ab.subVectors(point[b],point[a])
+    const length=ab.length()
+    if(length<.004)continue
+    const t=ac.subVectors(point[c],point[a]).dot(ab)/(length*length)
+    if(t<=0||t>=1)continue
+    alt.copy(ac).addScaledVector(ab,-t)
+    const h=alt.length()
+    const desired=.32*length
+    if(h>=desired||h<1e-7)continue
+    alt.multiplyScalar(.25*(desired-h)/h)
+    step[c].add(alt)
+    step[a].addScaledVector(alt,t-1)
+    step[b].addScaledVector(alt,-t)
+   }
+  }
+  for(let i=0;i<point.length;i++){
+   step[i].projectOnPlane(normal[i]).clampLength(0,.00068).multiplyScalar(gain[i])
+  }
+  // Use one line search for the complete patch. No triangle may turn
+  // inside out, including the ones adjoining a pinned seam.
+  let scale=1
+  while(scale>1e-4){
+   let valid=true
+   for(let k=0;k<faces.length;k+=3){
+    const a=faces[k],b=faces[k+1],c=faces[k+2]
+    ab.subVectors(point[b],point[a]);ac.subVectors(point[c],point[a])
+    old.crossVectors(ab,ac)
+    ab.addScaledVector(alt.subVectors(step[b],step[a]),scale)
+    ac.addScaledVector(alt.subVectors(step[c],step[a]),scale)
+    if(now.crossVectors(ab,ac).dot(old)<.52*old.lengthSq()){valid=false;break}
+   }
+   if(valid)break
+   scale*=.5
+  }
+  if(scale<=1e-4)break
+  for(let i=0;i<point.length;i++)point[i].addScaledVector(step[i],scale)
+ }
+ for(let i=0;i<p.count;i++){
+  const j=ids[i]
+  if(j<0||!gain[j])continue
+  const v=point[j]
+  p.setXYZ(i,v.x,v.y,v.z)
+  alt.fromBufferAttribute(n,i).lerp(normal[j],.42*gain[j]).normalize()
+  n.setXYZ(i,alt.x,alt.y,alt.z)
+ }
+}

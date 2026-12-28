@@ -22,9 +22,9 @@ function pair(mesh:T.SkinnedMesh,i:number,out:Float32Array){
 class SleeveRig extends T.Skeleton {
  readonly pairs=new Float32Array(this.bones.length*8)
  readonly field:ShoulderField
- constructor(private mesh:T.SkinnedMesh,bones:T.Bone[],bind:T.Matrix4[]){
+ constructor(private mesh:T.SkinnedMesh,bones:T.Bone[],bind:T.Matrix4[],fitted=false){
   super(bones,bind)
-  this.field=new ShoulderField(mesh.geometry)
+  this.field=new ShoulderField(mesh.geometry,fitted)
   fields.set(mesh,this.field)
  }
  override update(){
@@ -158,8 +158,8 @@ function surface(mesh:T.SkinnedMesh,mask:T.BufferAttribute,values:Float32Array){
  }
 }
 
-export function bindDualSkin(mesh:T.SkinnedMesh,bones:T.Bone[],bind:T.Matrix4[]){
- const rig=mesh.skeleton=new SleeveRig(mesh,bones,bind)
+export function bindDualSkin(mesh:T.SkinnedMesh,bones:T.Bone[],bind:T.Matrix4[],fitted=false){
+ const rig=mesh.skeleton=new SleeveRig(mesh,bones,bind,fitted)
  const {position:p,skinWeight:w}=mesh.geometry.attributes
  const mask=new T.BufferAttribute(new Float32Array(p.count),1)
  for(let i=0;i<p.count;i++){

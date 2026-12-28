@@ -1,4 +1,4 @@
-import {balanceSleeve,fairArmhole} from './armhole'
+import {balanceSleeve,fairArmhole,spaceRings} from './armhole'
 import * as T from 'three'
 import {lerp,smooth} from '../math'
 
@@ -63,10 +63,10 @@ const frontLine=profile([
 ])
 // Back: centre, lateral roll, lumbar columns, scapula, pelvis.
 const backLine=profile([
- [815,81,4,0,0,4],[855,90,5,0,0,7],[895,95,6,0,0,9],
- [935,96,7,0,0,6],[975,94,8,0,0,2],[1015,91,10,1,0,0],
- [1060,88,11,2,0,0],[1100,87,12,4,0,0],[1140,86,12,5.4,0,0],
- [1180,87,12,3.8,0,0],[1220,89,12,2,1.5,0],[1260,91,12,1.5,5,0],
+ [815,81,4,0,0,4],[855,90,5,0,0,6.5],[895,94,6,0,0,8.3],
+ [935,94.8,7,.2,0,5],[975,93.5,8,.7,0,2.1],[1015,91.6,9.4,1.3,0,.4],
+ [1060,89.5,10.5,2.2,0,0],[1100,88,11.5,3.6,0,0],[1140,87.3,11.8,4.85,0,0],
+ [1180,87.6,11.9,3.8,0,0],[1220,89.2,12,2.3,1.6,0],[1260,91.5,12,1.5,5,0],
  [1300,94,11,1,9,0],[1340,96,9,.5,13.5,0],[1370,98,7,0,10,0],
  [1400,99,5,0,6,0],[1430,98,2,0,4,0]
 ])
@@ -89,10 +89,13 @@ function panelDepth(u:number,h:number,z:number){
   return lerp(z,-depth,.89*pelvis*side*cover*smooth(1410,1350,h))
  }
  const [centre,roll,columns,blade,seat]=backLine(h)
- const ridge=columns*(bell((u-34)/21)+bell((u+34)/21))
+ // The paired columns fan out towards the pelvis. Keep their
+ // ridges broad and ease into the sacrum above the waistband.
+ const span=33+10*smooth(1160,980,h)
+ const ridge=columns*(bell((u-span)/21.8)+bell((u+span)/21.8))
  const tip=78+.16*(h-1310)
  const scapula=blade*bell((u-tip)/39)
- const hip=seat*bell((u-74)/48)
+ const hip=seat*bell((u-70)/54)
  const target=centre-roll*r*r-2*r**4+ridge+scapula+hip
  const cover=smooth(1,Math.max(33,target-34),z)
  return lerp(z,target,.92*pelvis*side*cover*smooth(1430,1370,h))
@@ -103,10 +106,10 @@ function panelDepth(u:number,h:number,z:number){
 // gives height, half breadth, sagittal centre, and transverse curvature.
 // Keep the edge clear of the forearm in the atlas rest pose.
 const lateralLine=profile([
- [810,178,0,.0036],[850,178,-2,.0037],[890,173,-5,.0038],
- [930,165,-7,.0039],[970,155,-3,.0040],[1010,146,2,.0039],
- [1050,138,5,.0041],[1090,135,6,.0044],[1120,134.5,6,.0046],
- [1155,135,4,.0046],[1190,139,1,.0045],[1220,142,-1,.0042],
+ [810,178,0,.0036],[850,177,-2,.0037],[890,173,-4,.0038],
+ [930,165,-4,.0039],[970,155.5,-1,.0039],[1010,147.2,2,.0039],
+ [1050,140.6,4,.0041],[1090,136.5,5,.0043],[1120,135.3,5,.0044],
+ [1155,135.6,4,.0044],[1190,138.5,2,.00435],[1220,141.6,0,.0042],
  [1250,143,0,.0041],[1270,145,0,.0040]
 ])
 function flankWidth(u:number,h:number,z:number){
@@ -124,10 +127,46 @@ function flankWidth(u:number,h:number,z:number){
 // sagittal radii. Keep a little of the scan's asymmetry and taper back
 // to the untouched cuff. The fit never crosses the medial rib surface.
 const hinge=profile([
- [965,230,1,34,33],[1010,226,7,37,36.5],[1040,224,11,38,37],
- [1074,221,16,36.5,35],[1093,220,18,36,34.5],[1118,217,16,37,36],
- [1160,212,12,39,39.5],[1195,207,8,41,41.5],[1235,202,5,42,42]
+ [965,230,1,34,33],[1010,226,6.5,37,36.5],[1040,224,10,38.5,37],
+ [1065,222,14,37.8,35.9],[1081,221,16,36.9,34.5],[1096,219.8,17,36.4,34.3],
+ [1116,217.4,15.5,36.6,35],[1160,212,12,39,38.5],[1195,207,8,41,41.5],[1235,202,5,42,42]
 ])
+
+// A constant sleeve radius can still orbit a straight bone. Section
+// offsets measured against the bind axes, in mm, from cuff to shoulder.
+// Translate each ring as a unit. Leave the elbow crease and cuff fixed.
+// Height, L/R lateral offsets, L/R posterior offsets.
+const shaft=profile([
+ [878,0,0,0,0],[898,1,-1,-1,-1.3],[930,4.4,-.8,-2.8,-3.2],
+ [960,6.2,1.1,-2.9,-3],[984,4.4,1.5,-1.6,-1.85],
+ [1010,1.25,.45,-.45,-.5],[1045,0,0,0,0],[1130,0,0,0,0],
+ [1160,.4,.25,1.6,1.2],[1185,1,.6,3.9,3.1],
+ [1212,3.2,1.6,7.55,5.5],[1235,5.7,2.7,3.8,5.95],
+ [1260,6.1,3.8,1.3,3.5],[1280,5.7,4.45,.7,1.4],
+ [1310,3,2.45,.4,1],[1350,0,0,0,0]
+])
+function centreSleeve(point:T.Vector3){
+ const h=point.y,u=Math.abs(point.x)
+ // The posterior cap sat 80-90 mm behind the shoulder pivot and
+ // formed a separate ledge on the backswing. Blend the scapula into
+ // the deltoid over the full depth, tapering below the collar.
+ if(h>1290&&u>37){
+  const rear=smooth(78,186,u)*smooth(1290,1394,h)*smooth(1450,1410,h)
+  const cover=smooth(-33,69,point.z)
+  const acromion=smooth(1298,1370,h)*smooth(1440,1401,h)*smooth(125,215,u)
+  const blade=smooth(37,100,u)*smooth(162,106,u)*smooth(1330,1414,h)*smooth(1452,1420,h)
+  point.z-=rear*(7+14*cover)+14*blade*smooth(31,81,point.z)
+  point.x-=Math.sign(point.x)*acromion*(4.5+1.85*cover)
+ }
+ if(h<=878||h>=1350||u<142||(h>=1045&&h<=1130))return point
+ const edge=h<1045?lerp(191,170,smooth(925,1025,h)):150+18*smooth(1180,1220,h)
+ if(u<edge)return point
+ const blend=smooth(edge,edge+(h<1160?10:28),u)
+ const [l,r,zl,zr]=shaft(h)
+ point.x+=blend*(point.x<0?-l:r)
+ point.z+=blend*(point.x<0?zl:zr)
+ return point
+}
 
 function fit(x:number,y:number,z:number,out:T.Vector3){
  const u=Math.abs(x),side=Math.sign(x)
@@ -194,10 +233,10 @@ function fit(x:number,y:number,z:number,out:T.Vector3){
   const radius=Math.hypot((lateral-cx)/rx,(depthZ-cz)/rz)
   const part=smooth(151,166,lateral)*smooth(965,1023,y)*smooth(1235,1180,y)
   const scale=lerp(1,1/Math.max(.72,radius),.78*part)
-  return out.set(side*(cx+scale*(lateral-cx)),y,cz+scale*(depthZ-cz))
+  return centreSleeve(out.set(side*(cx+scale*(lateral-cx)),y,cz+scale*(depthZ-cz)))
  }
  const sagittal=panelDepth(lateral,y,depthZ)
- return out.set(side*flankWidth(lateral,y,sagittal),y,sagittal)
+ return centreSleeve(out.set(side*flankWidth(lateral,y,sagittal),y,sagittal))
 }
 
 export function fitProportions(g:T.BufferGeometry){
@@ -222,4 +261,5 @@ export function fitProportions(g:T.BufferGeometry){
  }
  fairArmhole(g)
  balanceSleeve(g)
+ spaceRings(g)
 }

@@ -22,6 +22,8 @@ const shots=[
  {target:[-.413,1.039,.12],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'가속과 제동을 바꿔 머리받침에 닿는 머리카락을 확인하세요.'},
  {target:[-.007,.005,-.047],h:.85,v:.46,d:.397,span:.242,width:1.17,pan:.078,choices:[...steer,'연속'],tip:'연속을 누른 뒤 조향 중에 멈춰 양팔과 손목을 비교하세요.'}
 ]
+const flexAngles=[45,75,90,105,120,135]
+const flexShot={target:[0,1.153,-.096],h:-1.77,v:.058,d:1.48,span:.84,width:.89,pan:.45}
 const sprintShot={target:[0,1.199,-.063],h:-1.87,v:.042,d:1.82,span:1.02,width:1.18,pan:.46}
 const backShot={target:[0,1.211,.036],h:-.12,v:.061,d:1.42,span:.84,width:.84,pan:.45}
 const armShot={target:[-.346,.814,-.248],h:1.68,v:.10,d:.70,span:.665,width:1.5,pan:.23}
@@ -56,9 +58,11 @@ async function start(){
   dirty=true
  }
  let left=false,both=false
- let back=false,sprint=false
- const lens=()=>both?armShot:back?backShot:sprint?sprintShot:shots[view]
+ let back=false,sprint=false,flex=false
+ const lens=()=>both?armShot:flex?flexShot:back?backShot:sprint?sprintShot:shots[view]
  const focus=get<HTMLButtonElement>('#backFocus')
+ const flexFocus=get<HTMLButtonElement>('#flexFocus')
+ flexFocus.onclick=()=>{location.hash='flex'}
  const layers=buttons('#layers button')
  function stage(n:0|1|2|3){
   s.surfaceStage=n
@@ -66,14 +70,15 @@ async function start(){
   dirty=true
  }
  layers.forEach((b,i)=>b.onclick=()=>stage(i as 0|1|2|3))
- focus.onclick=()=>{location.hash=back?'body':'back'}
+ focus.onclick=()=>{location.hash=flex?'sprint':back?'body':'back'}
  function showBoth(active:boolean){
   both=active
   get('#focusTools').hidden=view!==1&&!both
+  flexFocus.hidden=view!==1||flex||back||sprint
   focus.hidden=view!==1
-  focus.textContent=back?'전신 보기':'등·어깨'
-  focus.title=back?'전신으로 돌아가기':'등과 어깨 가까이 보기'
-  get('#layers').hidden=!back&&!both&&!sprint
+  focus.textContent=flex?'달리기':back?'전신 보기':'등·어깨'
+  focus.title=flex?'달리기 관찰로 돌아가기':back?'전신으로 돌아가기':'등과 어깨 가까이 보기'
+  get('#layers').hidden=!back&&!both&&!sprint&&!flex
   stage(3)
   mark(arms,active)
   swap.hidden=view!==5||both
@@ -135,7 +140,15 @@ async function start(){
  function action(n:number,initial=false){
   cycle=0
   choice=n
-  if(view===0)s.speak(n-1)
+  if(flex){
+   if(initial){
+    s.strides.stop(s.actor)
+    s.runningStudy=false
+    s.actor.play('Idle',1,0)
+   }
+   s.elbows.degrees=flexAngles[n]
+   dirty=true
+  }else if(view===0)s.speak(n-1)
   else if(view<=3){
    s.strides.stop(s.actor)
    s.runningStudy=n>=4
@@ -147,7 +160,7 @@ async function start(){
    s.seatLoad=view===4?(n===3?7:n===4?-6:0):0
   }
   buttons('#poses button').forEach((b,i)=>mark(b,i===n))
-  if(!initial)pause(false)
+  if(!initial&&!flex)pause(false)
  }
  async function choose(n:number){
   const job=++token
@@ -169,19 +182,25 @@ async function start(){
     if(n>=4){s.passenger();s.interior()}
    }
    if(sameSeat&&choice>=3&&view!==n)action(1,true)
+   if(flex){s.elbows.restore();s.elbows.degrees=0;choice=0}
    view=n
+   flex=n===1&&location.hash==='#flex'
    back=n===1&&location.hash==='#back'
    sprint=n===1&&location.hash==='#sprint'
    effort.hidden=n!==1&&n<4
    showBoth(false)
    reset();light(lighting)
-   get('#tip').textContent=sprint?'일시 정지 후 한 프레임씩 넘겨 팔꿈치와 어깨의 윤곽을 살펴보세요.':back?'일시 정지 후 위쪽에서 견갑골, 피부, 옷감 순으로 움직임을 더해 보세요.':shot.tip
-   get('#poses').replaceChildren(...shot.choices.map((text,i)=>{
+   get('#tip').textContent=flex?'양쪽 팔꿈치를 같은 각도로 굽힙니다. 각도를 바꾸고 화면을 돌려 윤곽을 확인하세요.':sprint?'일시 정지 후 한 프레임씩 넘겨 팔꿈치와 어깨의 윤곽을 살펴보세요.':back?'일시 정지 후 위쪽에서 견갑골, 피부, 옷감 순으로 움직임을 더해 보세요.':shot.tip
+   const choices=flex?flexAngles.map(a=>a+'°'):shot.choices
+   get('#poses').setAttribute('aria-label',flex?'팔꿈치 굽힘 각도':'표정과 동작')
+   get('#poses').replaceChildren(...choices.map((text,i)=>{
     const b=document.createElement('button')
+    if(flex)b.title='양팔 '+text+' 굽히기'
     b.textContent=text;b.onclick=()=>action(i)
     return b
    }))
-   if(sprint){
+   if(flex)action(2,true)
+   else if(sprint){
     action(2,true)
     slow=true;mark(get('#slow'),slow)
    }else if(sameWalk||sameSeat){
@@ -240,7 +259,7 @@ async function start(){
  }
  function scale(factor:number){s.adjustZoom(factor);sync()}
  function frame(){pause(true);step+=1/60}
- const fromHash=()=>['#back','#sprint'].includes(location.hash)?1:Math.max(0,tabs.findIndex(t=>t.dataset.view===location.hash.slice(1)))
+ const fromHash=()=>['#back','#sprint','#flex'].includes(location.hash)?1:Math.max(0,tabs.findIndex(t=>t.dataset.view===location.hash.slice(1)))
  tabs.forEach((b,i)=>b.onclick=()=>{
   if(i===view&&location.hash==='#'+b.dataset.view)void choose(i)
   else location.hash=b.dataset.view!

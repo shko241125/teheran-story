@@ -8,13 +8,13 @@ import type {ActorView} from './assets'
 // 0 preserves the fitted rest shape, 1 follows the shoulder girdle,
 // 2 adds tissue inertia and 3 also allows the jacket to slide and gather.
 export type SurfaceStage=0|1|2|3
-const modes=9,drivers=4,total=channels+2*drivers
+const modes=10,drivers=4,total=channels+2*drivers
 const bell=(v:number)=>Math.exp(-v*v)
 
 // Local deformation modes, in mm. Positive z is behind the wearer.
 // Shoulder translation, upward rotation, humeral twist and adduction are
 // independent. Avoid moving the spine, stand collar, zip and wristbands.
-function shapes(out:Float64Array,x:number,h:number,z:number){
+function shapes(out:Float64Array,x:number,h:number,z:number,fitted:boolean){
  const side=Math.sign(x),u=Math.abs(x)
  const back=smooth(8,66,z)*smooth(12,64,u)
  const yoke=smooth(1430,1380,h)*smooth(1100,1250,h)
@@ -28,7 +28,7 @@ function shapes(out:Float64Array,x:number,h:number,z:number){
  const arch=h-1276+.31*(u-141)+.0027*(z-9)**2
  const pit=bell((u-145)/32)*bell(arch/43)*bell((z-9)/78)
  const front=smooth(62,-40,z)
- const pitFold=pit*(front*2-1)*(.58+.42*bell(arch/24))
+ const pitFold=pit*(front*2-1)*(.49+.33*bell(arch/32))
  const sleeve=smooth(141,181,u)*smooth(1425,1360,h)*smooth(1220,1325,h)
  const upper=smooth(1183,1274,h)
  const shoulder=cap+.29*sleeve*upper
@@ -39,7 +39,14 @@ function shapes(out:Float64Array,x:number,h:number,z:number){
  const scapularSlide=blade+.36*cap
  // The lower angle swings outward as the socket turns up. On reaching
  // forward the medial border spreads away from the spine and flattens.
- out[0]=side*(10*scapularSlide+4.2*pit)
+ // When the arm passes the ribs, the two walls must slide past
+ // one another instead of collapsing into one flat sheet. Splay the
+ // posterior wall laterally and send the anterior one medially.
+ const gusset=bell((u-148)/18)*bell((h-1276)/31)*bell((z-15)/27)
+ // Apply after fitting the bone weights. Including it in the offline
+ // solve cancels the corrective at intermediate angles of the swing.
+ const splay=fitted?2.1*gusset*Math.tanh((z-15)/11):0
+ out[0]=side*(10*scapularSlide+4.2*pit+splay)
  out[1]=1.7*blade-2.7*pitFold
  out[2]=-5.2*blade+4*edge-7.6*shoulder-3.5*pit-7*high
  out[3]=side*(10*tip-2*cap)
@@ -67,29 +74,55 @@ function shapes(out:Float64Array,x:number,h:number,z:number){
  // still. Share this correction across the skin and jacket surfaces.
  const axis=u-219+.115*(h-1093)
  const hinge=smooth(164,190,u)*smooth(1032,1065,h)*smooth(1156,1121,h)
- const pad=hinge*bell((h-1093+.13*axis)/30)
- const crease=pad*smooth(16,-15,z)
- out[18]=side*1.46*pad*axis/37
- out[19]=.64*crease
- const tipPad=smooth(26,50,z)*hinge*bell((h-1090)/15)*bell(axis/24)
- out[20]=1.9*crease+2.4*tipPad-.88*pad*smooth(24,49,z)
+ const pad=hinge*bell((h-1093+.13*axis)/32)
+ // The anterior pad compresses sideways. Keep the triceps insertion
+ // on a longer arc than the shallow, oblique cubital crease.
+ const inner=smooth(22,-11,z+.12*axis)
+ const crease=hinge*inner*bell((h-1091+.22*axis)/26)
+ const rim=smooth(25,50,z)
+ const tipPad=rim*hinge*bell((h-1095)/24)*bell(axis/24)
+ out[18]=side*(2.2*pad+.86*crease)*axis/37
+ out[19]=.85*crease+1.55*tipPad-.068*(h-1093)*pad*inner
+ out[20]=3.5*crease+3.6*tipPad-1.05*pad*rim
+ // Deep flexion brings the two inside walls into contact. The
+ // middle of the knit bridges the crease while both pads flatten
+ // farther along the shafts. Never move the posterior elbow point.
+ const distance=Math.abs(h-1093)
+ const padDepth=18-6*smooth(12,88,distance)
+ const face=smooth(-13,43,padDepth-z)*smooth(172,190,u)
+ const relief=smooth(19,56,distance)*smooth(113,65,distance)
+ const pressure=fitted?face*relief:0
+ const bridge=fitted?face*bell(distance/27):0
+ out[21]=side*(axis/36)*1.35*pressure
+ out[22]=Math.sign(h-1093)*2.8*pressure
+ out[23]=16.2*pressure-5.5*bridge
+ // A sleeve turning through a right angle needs a rounded inner
+ // corner. Without this span the cloth tracks the joint centre and
+ // hooks back under the biceps. Fade the lift into pad contact.
+ const valley=fitted?face*bell(distance/36)*smooth(64,46,distance):0
+ const lift=18.4*valley-(fitted?3.8*face*bell((distance-46)/15)*smooth(63,52,distance):0)
+ const spread=.171*(h-1093)*valley
+ out[19]+=spread
+ out[20]-=lift
+ out[22]-=spread
+ out[23]+=lift
  // The stretch panel is anchored at the shoulder, waistband and zip.
  // The broad roll is geometry. Its fine edges are shaded in han-fabric.
  const panel=back*bell((h-1225)/128)*smooth(165,119,u)
  const roll=(h-1270+.53*(u-111)+.2*(z-40))/22
  const tuck=(bell(roll-1.06)-.77*bell(roll))*panel
- out[21]=side*(4.2*panel+1.8*sideWall)
- out[22]=4.8*sideWall+3.5*panel-3*sleeve
- out[23]=-4.8*sleeve-2.6*pit+1.9*edge
- out[24]=side*(1.8*pit+1.6*sideWall)
- out[25]=3.7*pit+2.9*sleeve+3*panel
- out[26]=3.6*tuck-2.1*pitFold
+ out[24]=side*(4.2*panel+1.8*sideWall)
+ out[25]=4.8*sideWall+3.5*panel-3*sleeve
+ out[26]=-4.8*sleeve-2.6*pit+1.9*edge
+ out[27]=side*(1.8*pit+1.6*sideWall)
+ out[28]=3.7*pit+2.9*sleeve+3*panel
+ out[29]=3.6*tuck-2.1*pitFold
  // The deltoid and skin above it glide over a tense upper arm.
  // Leave the hinge corrective active even at full stiffness.
  const shaft=smooth(149,163,u)*smooth(1090,1155,h)*smooth(1345,1254,h)
  const give=1-.97*shaft
  for(let i=0;i<18;i++)out[i]*=give
- for(let i=21;i<27;i++)out[i]*=give
+ for(let i=24;i<30;i++)out[i]*=give
 }
 
 // Keep deformation private to this actor. Interleave signed micrometres
@@ -102,7 +135,7 @@ export class ShoulderField {
  private readonly split:number
  private readonly tissue:Float32Array
  contact?:JacketContact
- constructor(g:T.BufferGeometry){
+ constructor(g:T.BufferGeometry,fitted:boolean){
   const {position:p,normal:n}=g.attributes
   this.tissue=new Float32Array(p.count*3)
   this.stream=new T.InterleavedBuffer(new Int16Array(p.count*6),6).setUsage(T.DynamicDrawUsage)
@@ -111,7 +144,7 @@ export class ShoulderField {
   let split=0
   for(const side of [-1,1]){
    for(let i=0;i<p.count;i++){
-    if(p.getY(i)<=1.015||p.getY(i)>=1.497||p.getX(i)*side<.009)continue
+    if(p.getY(i)<=(p.getX(i)*side>.17?.977:1.015)||p.getY(i)>=1.497||p.getX(i)*side<.009)continue
     this.ids.push(i)
    }
    if(side<0)split=this.ids.length
@@ -125,11 +158,11 @@ export class ShoulderField {
   for(let r=0;r<this.ids.length;r++){
    const i=this.ids[r],x=p.getX(i)*1000,y=p.getY(i)*1000,z=p.getZ(i)*1000
    const at=r*2*k
-   shapes(v,x,y,z)
+   shapes(v,x,y,z,fitted)
    this.weights.set(v,at)
    if(!n)continue
    for(let c=0;c<3;c++){
-    shapes(d,x+(c===0?.1:0),y+(c===1?.1:0),z+(c===2?.1:0))
+    shapes(d,x+(c===0?.1:0),y+(c===1?.1:0),z+(c===2?.1:0),fitted)
     for(let j=0;j<k;j+=3){
      this.weights[at+k+j+c]=10*((v[j]-d[j])*n.getX(i)+(v[j+1]-d[j+1])*n.getY(i)+(v[j+2]-d[j+2])*n.getZ(i))
     }
@@ -142,7 +175,7 @@ export class ShoulderField {
    const start=r<this.split?0:modes
    let x=0,y=0,z=0,nx=0,ny=0,nz=0
    for(let j=0,a=r*2*k;j<modes;j++,a+=3){
-    if(j===7){
+    if(j===8){
      const b=this.ids[r]*3
      this.tissue[b]=x;this.tissue[b+1]=y;this.tissue[b+2]=z
     }
@@ -166,6 +199,7 @@ class Girdle {
  private elbow:T.Object3D
  private wrist:T.Object3D
  bend=0
+ contact=0
  constructor(root:T.Object3D,private index:number){
   const joint=(name:string)=>root.getObjectByName(name+(index?'R':'L'))!
   this.clavicle=joint('Clavicle');this.arm=joint('Arm');this.elbow=joint('Forearm');this.wrist=joint('Hand')
@@ -177,6 +211,7 @@ class Girdle {
   orientation.multiplyQuaternions(this.clavicle.quaternion,this.arm.quaternion)
   const angle=this.elbow.position.angleTo(direction.copy(this.wrist.position).applyQuaternion(this.elbow.quaternion))
   this.bend=smooth(.46,1.81,angle)
+  this.contact=smooth(1.74,2.41,angle)
   const d=direction.copy(this.elbow.position).normalize().applyQuaternion(orientation)
   const axis=outer.set(1,0,0).applyQuaternion(orientation)
   const socket=outerSocket.copy(this.arm.position).applyQuaternion(this.clavicle.quaternion)
@@ -260,8 +295,9 @@ export class ShoulderMotion {
    this.pose[b+4]=stage>=2?skin[k]-root[k]:0
    this.pose[b+5]=stage>=2?skin[k+1]-root[k+1]:0
    this.pose[b+6]=stage?this.sides[j].bend:0
-   this.pose[b+7]=stage===3?.18*(cloth[k]-skin[k]):0
-   this.pose[b+8]=stage===3?.12*(cloth[k+1]-skin[k+1])+.065*cloth[k+3]-.054*cloth[k]:0
+   this.pose[b+7]=stage?this.sides[j].contact:0
+   this.pose[b+8]=stage===3?.18*(cloth[k]-skin[k]):0
+   this.pose[b+9]=stage===3?.12*(cloth[k+1]-skin[k+1])+.065*cloth[k+3]-.054*cloth[k]:0
    loads[4*j]=stage===3?cloth[k]:0
    loads[4*j+1]=stage===3?cloth[k+1]:0
    loads[4*j+2]=stage===3?cloth[k+2]:0

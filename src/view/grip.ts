@@ -222,8 +222,11 @@ export class DriverGrip {
  readonly effort?:Effort
  readonly shell?:ShoulderMotion
  constructor(p:ActorView){
-  fitPalms(p.skin)
-  if(p.skin.getObjectByName('RimL'))this.support=fitForearms(p.skin)
+  const fingers=fitPalms(p.skin)
+  if(p.skin.getObjectByName('RimL')){
+   const hinge=fitForearms(p.skin)
+   this.support=fingers?()=>{hinge?.();fingers()}:hinge
+  }
   this.effort=Effort.attach(p)
   this.shell=ShoulderMotion.attach(p,this.effort)
   this.arms=[new Arm(p,'L'),new Arm(p,'R')]

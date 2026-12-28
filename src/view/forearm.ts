@@ -1,3 +1,4 @@
+import transfers from './sleeve-fit.json'
 import {fairArmhole} from './armhole'
 import {bindDualSkin} from './dual-skin'
 import * as T from 'three'
@@ -70,8 +71,8 @@ function sleeveWeights(p:T.BufferAttribute|T.InterleavedBufferAttribute,bones:T.
    // so adjacent rings do not invert at full flexion.
    // Ease only the ends of the ramp. A cubic across the entire
    // hinge concentrated most of the rotation on the middle ring.
-   const half=52+12*smooth(44,-12,z)
-   const upper=easeEnds(.5+(h-1093)/(2*half),.16)
+   const half=59+5*smooth(42,-14,z)
+   const upper=easeEnds(.5+(h-1093+.065*(u-220))/(2*half),.138)
    if(upper===0)ids.setXYZW(i,elbow,0,0,0)
    else ids.setXYZW(i,arm,elbow,0,0)
    weights.setXYZW(i,upper||1,upper?1-upper:0,0,0)
@@ -106,7 +107,7 @@ function sleeveWeights(p:T.BufferAttribute|T.InterleavedBufferAttribute,bones:T.
 // The radius turns relative to the ulna along the forearm. Two extra
 // transforms per sleeve roll the distal fabric with the hand while the
 // proximal sleeve stays aligned with the elbow. No per-frame vertex edits.
-export function fitForearms(root:T.Object3D){
+export function fitForearms(root:T.Object3D,calibrating=false){
  const mesh=root.getObjectByName('Han_Isol_1')
  if(!(mesh instanceof T.SkinnedMesh)||root.getObjectByName('ElbowL'))return supports.get(root)
  const rig=mesh.skeleton,g=mesh.geometry,attrs=g.attributes
@@ -147,7 +148,11 @@ export function fitForearms(root:T.Object3D){
    const t=(outer+(1-outer)*anchor)*smooth(1.38,1.245,h)*smooth(1.2,1.225,h)
    const socket=.6*smooth(1.2,1.25,h)*smooth(1.39,1.31,h)*smooth(.104,.147,u)
    const chest=Math.max(0,1-a-c)*(1-t)
-   weights.setXYZ(i,a+t*(1-a),c*(1-t)+socket*chest,(1-socket)*chest)
+   // A narrow medial transition keeps the lowest seam free to
+   // slide around the socket. Pin the rigid shaft on its outer side.
+   const seam=.036*smooth(144,158,u)*smooth(163,159,u)*smooth(1208,1240,h)*smooth(1300,1250,h)
+   const arm=a+t*(1-a)
+   weights.setXYZ(i,arm*(1-seam),c*(1-t)+socket*chest+seam*arm,(1-socket)*chest)
   }
   for(let k=0;k<4;k++){
    const side=forearms.indexOf(ids.getComponent(i,k))
@@ -173,6 +178,19 @@ export function fitForearms(root:T.Object3D){
   }
  }
  const update=hinges(bones,bind,ids,weights)
+ // The sparse fit uses original atlas indices, including both copies
+ // of UV seams. Redistribute only within each vertex's existing joints.
+ const fitted=!calibrating&&attrs.position.count===34376
+ if(fitted){
+  const fit=transfers
+  for(let k=0;k<fit.length;k+=2){
+   const i=fit[k],a=weights.getX(i)
+   const next=a+fit[k+1]*.0001
+   if(a>=1||next<=0||next>=1)continue
+   const scale=(1-next)/(1-a)
+   weights.setXYZW(i,next,weights.getY(i)*scale,weights.getZ(i)*scale,weights.getW(i)*scale)
+  }
+ }
  supports.set(root,update)
  const local=new T.BufferGeometry()
  local.attributes={...attrs,skinIndex:ids,skinWeight:weights}
@@ -182,7 +200,7 @@ export function fitForearms(root:T.Object3D){
  local.boundingBox=g.boundingBox;local.boundingSphere=g.boundingSphere
  local.userData={...g.userData}
  mesh.geometry=local
- bindDualSkin(mesh,bones,bind)
+ bindDualSkin(mesh,bones,bind,fitted)
  return update
 }
 
