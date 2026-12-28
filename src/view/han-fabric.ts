@@ -97,6 +97,43 @@ export const hanJacket=/* glsl */ `
              +.19*(1.-smoothstep(.6,1.2,abs(keyline-2.45)))
              +slit*(.51*(1.-smoothstep(4.1,6.2,abs(zipX)))+.53*(1.-smoothstep(1.15,2.28,abs(zipX)))
                     +1.1*(1.-smoothstep(1.6,2.45,length(loopD))));
+
+ // The jacket gathers on the inside of each elbow and the low side
+ // panels. Distances below are in rest mm so hems never swim with motion.
+ vec2 tucks=vec2(0.);
+ if(h>856. && h<1310.){
+   float asymmetric=sign(restMM.x);
+   if(u>155.){
+     float across=u-206.;
+     float depth=z-74.;
+     float inside=1.-smoothstep(-19.,42.,depth+.29*across);
+     float elbow=h-1092.+2.6*asymmetric+.006*depth*depth+.31*depth;
+     float gather=smoothstep(-28.,22.,across-.68*depth);
+     float stress=(.48+.66*clothBend)*smoothstep(155.,177.,u);
+     // Let two oblique folds meet at the inner seam. The back is taut.
+     tucks+=pressFold(elbow+.53*across,6.7)*stress*inside;
+     tucks+=pressFold(elbow-15.-.44*across,5.2)*stress*(1.-.65*gather);
+     tucks+=pressFold(elbow+17.+.58*across-.64*depth,4.4)*stress*gather;
+     tucks+=pressFold(elbow+7.+.64*across+.45*depth,4.2)*stress*(1.-gather)*.83;
+     tucks+=pressFold(elbow-28.-.58*depth+.49*across,7.9)*stress*.58*gather;
+     // Low folds just above the close-cut wristband.
+     float wrist=h-905.-.38*(u-231.)+.47*(z-25.);
+     tucks+=pressFold(wrist,4.)*.34*(1.-smoothstep(26.,70.,abs(z-6.)));
+     tucks+=pressFold(wrist-15.+.51*(u-231.),5.1)*.23;
+   }else if(h>1010.){
+     float waist=hem-41.-.16*(u-87.)+.00148*(z+25.)*(z+25.)-4.*asymmetric;
+     float hold=smoothstep(12.,71.,u)*(1.-smoothstep(131.,155.,u))*smoothstep(1010.,1028.,h);
+     float flank=1.-smoothstep(51.,120.,abs(z+35.));
+     float bias=(u-94.)*.41+.21*z;
+     // Short ripples from the side panels, opposite diagonals at the
+     // lower back. Keep the zip tape flat and the shoulders free.
+     tucks+=pressFold(waist-.13*z,6.6)*hold*(.39+.32*flank);
+     tucks+=pressFold(waist+17.-.56*bias,5.3)*hold*.46*(1.-smoothstep(-12.,37.,z));
+     tucks+=pressFold(waist-31.-.88*bias,9.4)*hold*.52*flank;
+     tucks+=pressFold(waist-57.+.59*z-.31*u,9.8)*hold*.36*flank;
+     tucks+=pressFold(h-1241.+bias*.8-.38*z,8.6)*hold*.55*flank;
+   }
+ }
  // Correct the small baked-in pinch at the join with the sleeve.
  // Reconstruct a local rotation from the bind and view surface frames
  // so this normal follows both the driving and running poses.
@@ -138,6 +175,10 @@ export const hanJacket=/* glsl */ `
      float bend=h-508.+.008*(u-99.)*(u-99.);
      float backKnee=smoothstep(25.,60.,z)*(1.-smoothstep(17.,43.,abs(bend)));
      float creaseK=sin(bend*.34+.66*sin(.13*bend)+.017*restMM.x)*backKnee;
+     creaseK*=.45+.55*clothBend;
+     // Off-axis gathering behind the knee and a short return crease.
+     tucks+=pressFold(bend-.26*(u-99.)+3.,6.1)*backKnee*(.43+.57*clothBend);
+     tucks+=pressFold(bend+15.+.28*(u-99.),4.8)*backKnee*(.23+.44*clothBend);
      float vents=max(0.,cos(.89*z)*cos(.93*h))*outside*(1.-smoothstep(.52,1.58,fw));
      float shin=h-280.+.54*(z-93.);
      float calfTag=(1.-smoothstep(.9-fw,2.1+fw,abs(shin)))*(1.-smoothstep(16.,20.,abs(z-79.)))
@@ -194,9 +235,67 @@ export const hanJacket=/* glsl */ `
    reliefMask=max(leg,max(shoe,sock));
    liftMM=lowerLift;
  }
+ // Filter the narrow creases first. At a distance retain only the
+ // silhouette change from the skinned mesh. Differentiate before masking.
+ float tuckFade=1.-smoothstep(2.1,6.2,fw);
+ float valley=min(1.47,tucks.y)*reliefMask*tuckFade;
+ diffuseColor.rgb*=1.-vec3(.16,.204,.191)*valley;
+ // Reuse the same pore tile as tiny flecks in the knit. Add a little
+ // longitudinal sheen on raised fabric, less at the foot of each fold.
+ float twill=cloth*fineFade;
+ diffuseColor.rgb*=1.+twill*(.054*pore.a+.079*pore.b);
+ roughnessFactor+=.038*valley+(.038*pore.a-.032*max(0.,tucks.x))*twill;
+ liftMM+=tucks.x;
  vec3 slopeMM=(a*dFdx(liftMM)+b*dFdy(liftMM))*.001;
  float denom=dot(dx,a);
  float reliefMM=max(abs(denom),3.6*length(slopeMM));
  normal=normalize(normal-reliefMask*seamFade*sign(denom)*slopeMM/max(1e-12,reliefMM));
 }
 `
+
+const gathers=/* glsl */ `
+// A compact rounded profile avoids long tails on neighbouring panels.
+float clothLobe(float t){
+ float g=max(0.,1.-t*t);
+ return g*g;
+}
+`
+const pressed=/* glsl */ `
+// Signed relief and valley occlusion. The two unequal shoulders give
+// the fabric a rolled edge instead of a repeated sinusoidal ripple.
+vec2 pressFold(float mm,float width){
+ float t=mm/width;
+ float trough=clothLobe(t);
+ float roll=clothLobe(.65*(t-1.35))+.36*clothLobe(.88*(t+1.15));
+ return vec2(width*(.163*roll-.133*trough),trough);
+}
+`
+// Install only on the skinned Han atlas, after all previous material hooks.
+export function tailorHan(shader:{vertexShader:string,fragmentShader:string}){
+ const vary='varying float clothBend;\n'
+ shader.vertexShader=vary+gathers+shader.vertexShader.replace('#include <skinning_vertex>',`
+   clothBend=0.;
+   #ifdef USE_SKINNING
+    // A weighted blend of two bone rotations shortens the longitudinal
+    // axis near a bent joint. A single rigid transform preserves it.
+    vec3 warp=skinMatrix[1].xyz;
+    clothBend=smoothstep(.013,.164,1.-dot(warp,warp));
+    // Skin the broad roll itself. The narrower folded edges are resolved
+    // in the fragment shader, below the spacing of the scanned vertices.
+    vec3 restP=position*1000.;
+    float sideP=abs(restP.x);
+    float rollMM=0.;
+    if(sideP>163. && restP.y>1010. && restP.y<1170.){
+     float offset=restP.y-1092.+.36*(sideP-206.);
+     float inner=1.-smoothstep(48.,108.,restP.z+.49*(sideP-206.));
+     rollMM=inner*(.34+.82*clothBend)*smoothstep(163.,180.,sideP)*
+       (clothLobe((offset-17.)/24.)-.64*clothLobe((offset+8.)/15.));
+    }else if(restP.y>439. && restP.y<574.){
+     float behind=smoothstep(18.,57.,restP.z);
+     rollMM=.87*clothBend*behind*clothLobe((restP.y-518.+.22*(sideP-99.))/25.);
+    }
+    transformed+=normal*(rollMM*.001);
+   #endif
+   #include <skinning_vertex>`)
+ shader.fragmentShader=vary+gathers+pressed+shader.fragmentShader
+}

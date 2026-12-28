@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.26.0　운전대를 잡는 손
+
+[양손 살펴보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#grip) · [조향 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#pose) · [구현과 검증 기록](docs/POSE.md)
+
+손가락이 운전대에 닿는 위치를 따라 팔꿈치와 손목을 함께 조절합니다. 인물 관찰실에서 좌회전이나 우회전을 고르고 일시 정지한 뒤 **왼손 보기**를 누르면 같은 순간을 반대쪽에서 확인할 수 있습니다. 첫 화면은 이솔과 선율 GT를 가로와 세로로 각각 촬영했습니다.
+
 ## 1.25.0　인물 관찰실
 
 [인물 관찰실 열기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html) · [같은 구도에서 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#contact) · [설계와 검증](docs/CONTACT.md)

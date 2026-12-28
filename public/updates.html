@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>한이솔 인물 관찰실 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="테헤란로 블랙아웃 1.25. 한이솔의 표정과 주행 자세를 돌려 보고 머리카락과 목덜미가 어떻게 바뀌었는지 비교해 보세요.">
-<meta property="og:image" content="/log/contact-final-hero.webp">
+<title>운전대를 잡는 손 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="테헤란로 블랙아웃 1.26. 조향 전후의 손목 각도와 손가락, 얼굴과 옷의 변화를 나란히 비교하세요.">
+<meta property="og:image" content="/arrival.webp">
 <link rel="icon" href="/relay.svg">
 <style>
 @font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
@@ -109,47 +109,125 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 #record:has([value=before]:checked) .wipe span:last-of-type,
 #record:has([value=after]:checked) .wipe span:first-of-type,
 #record:has([value=split]:not(:checked)) .wipe :is(input,i){display:none}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact) video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact) .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact) .film p{margin:10px 0 19px}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact) .film h2{margin-top:0}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact) summary{cursor:pointer;color:var(--sky);font-weight:680}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact) .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact) .hero-room{margin:2rem 0}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact) .wipe span{font-size:1.16rem}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact) details{margin:26px 0 38px}
-@media(max-width:740px){:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact) h3{margin-top:1.5em}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact) .mobile img{border-radius:13px}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact) .wipe input{touch-action:pan-y}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .film p{margin:10px 0 19px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .film h2{margin-top:0}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) summary{cursor:pointer;color:var(--sky);font-weight:680}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .hero-room{margin:2rem 0}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .wipe span{font-size:1.16rem}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) details{margin:26px 0 38px}
+@media(max-width:740px){:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) h3{margin-top:1.5em}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .mobile img{border-radius:13px}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose) .wipe input{touch-action:pan-y}
 #adapt .sequence{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);margin:1.4rem 0 3rem}
 #adapt .sequence img{display:block;width:100%;height:auto;border-radius:10px}
 #adapt .sequence b{color:var(--sky);font-variant-numeric:tabular-nums}
 #adapt .sequence figcaption{font-size:.9rem;margin-top:10px}
 #adapt kbd{border:1px solid #668490;border-radius:6px;padding:0 6px;font-family:monospace}
 @media(max-width:640px){#adapt .sequence{grid-template-columns:1fr;gap:20px}#adapt .sequence img{aspect-ratio:3.1;object-fit:cover;object-position:50% 64%}}
-:is(#fibre,#groom,#contact) .jog{display:flex;align-items:center;justify-content:space-between;gap:8px}
-:is(#fibre,#groom,#contact) .jog output{color:var(--sky);font-variant-numeric:tabular-nums}
-:is(#fibre,#groom,#contact) .jog button{flex:0 1 33%}
-:is(#fibre,#groom,#contact) kbd{font-family:monospace;padding:0 7px;border:1px solid #738b94;border-radius:4px}
-:is(#fibre,#groom,#contact) .flowpair{margin:24px auto}
-:is(#fibre,#groom,#contact) .log-shot{width:100%;height:auto;border-radius:12px;display:block}
+:is(#fibre,#groom,#contact,#pose) .jog{display:flex;align-items:center;justify-content:space-between;gap:8px}
+:is(#fibre,#groom,#contact,#pose) .jog output{color:var(--sky);font-variant-numeric:tabular-nums}
+:is(#fibre,#groom,#contact,#pose) .jog button{flex:0 1 33%}
+:is(#fibre,#groom,#contact,#pose) kbd{font-family:monospace;padding:0 7px;border:1px solid #738b94;border-radius:4px}
+:is(#fibre,#groom,#contact,#pose) .flowpair{margin:24px auto}
+:is(#fibre,#groom,#contact,#pose) .log-shot{width:100%;height:auto;border-radius:12px;display:block}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#contact">제작 기록</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#pose">제작 기록</a></nav>
 <main>
 <header class="curves story14">
-<img src="/log/contact-final-hero.webp" alt="가까이서 본 한이솔의 얼굴" fetchpriority="high" width="1120" height="630">
-<small>테헤란로　 /　1.25.0</small>
-<h1>한이솔<br> 인물 관찰실</h1>
-<p>걸음을 잠깐 멈추고 이솔의 주위를 돌아보세요.<br>시선과 발끝, 운전대를 감싼 손가락까지 가까이에서 볼 수 있습니다.</p>
-<div class="cta"><a href="/character.html">인물 관찰실 열기</a><a href="/character.html#body">전신과 자세</a><a href="/character.html#seat">운전석</a></div>
+<img src="/arrival.webp" alt="테헤란로 위의 한이솔과 선율 GT" fetchpriority="high" width="1920" height="1080">
+<small>테헤란로　 /　1.26.0</small>
+<h1>운전대를<br> 잡는 손</h1>
+<p>왼쪽으로 핸들을 돌리고 잠깐 멈춰 보세요.<br>한쪽 팔이 뻗으면 반대쪽 팔꿈치는 몸 쪽으로 당겨집니다.</p>
+<div class="cta"><a href="/character.html#grip">양손 살펴보기</a><a href="/?episode=han-drive">직접 운전하기</a></div>
 </header>
+<section id="pose">
+<small>한이솔　 /　조향 자세</small>
+<h2>손목에서 꺾이던 선을 펴다</h2>
+<p>가운데 선을 밀어 비교하세요. 왼쪽은 1.25, 오른쪽은 1.26입니다. 손가락이 닿는 곳을 먼저 잡고, 그 지점에 맞춰 팔꿈치와 손목의 위치를 함께 계산했습니다.</p>
+<figure>
+<div class="wipe">
+<img src="/log/pose-after-ahead.webp" alt="1.26 직진할 때의 오른손" width="960" height="540" loading="lazy">
+<img src="/log/pose-before-ahead.webp" alt="1.25 직진할 때의 오른손" width="960" height="540" loading="lazy">
+<span>1.25</span><span>1.26</span><i></i><input type="range" min="0" max="100" value="43" aria-label="직진할 때의 오른손 전후 비교">
+</div>
+<figcaption>직진할 때 오른쪽 팔뚝과 손등의 뼈대가 이루는 각도가 32.3°에서 11.5°로 줄었습니다. 소매 끝도 손목을 따라 둥글게 접힙니다.</figcaption>
+</figure><div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/pose-after-left.webp" alt="1.26 왼쪽으로 돌릴 때" width="960" height="540" loading="lazy">
+<img src="/log/pose-before-left.webp" alt="1.25 왼쪽으로 돌릴 때" width="960" height="540" loading="lazy">
+<span>1.25</span><span>1.26</span><i></i><input type="range" min="0" max="100" value="43" aria-label="왼쪽으로 돌릴 때 전후 비교">
+</div>
+<figcaption>좌회전 중 위쪽으로 올라간 손목. 32.4°에서 11.0°로 줄었습니다.</figcaption>
+</figure><figure>
+<div class="wipe">
+<img src="/log/pose-after-right.webp" alt="1.26 오른쪽으로 돌릴 때" width="960" height="540" loading="lazy">
+<img src="/log/pose-before-right.webp" alt="1.25 오른쪽으로 돌릴 때" width="960" height="540" loading="lazy">
+<span>1.25</span><span>1.26</span><i></i><input type="range" min="0" max="100" value="43" aria-label="오른쪽으로 돌릴 때 전후 비교">
+</div>
+<figcaption>우회전 중 아래로 내려온 손목. 37.7°에서 14.2°로 줄었습니다.</figcaption>
+</figure></div>
+<p>같은 차, 같은 조향 상태에서 오른손을 따라가는 카메라로 촬영했습니다. 각도는 팔꿈치에서 손목으로 향하는 선과 손목에서 손가락 뿌리로 향하는 선 사이의 값입니다.</p>
+<div class="cta"><a href="/character.html#grip">손목과 손</a><a href="/character.html#seat">운전석</a></div>
+<p>‘손목과 손’에서 좌회전이나 우회전을 누르고 일시 정지하세요. ‘왼손 보기’와 ‘오른손 보기’를 번갈아 눌러 같은 순간을 양쪽에서 확인할 수 있습니다.</p>
+<h2>눈가의 굴곡과 빛</h2>
+<figure>
+<div class="wipe">
+<img src="/log/pose-after-eyes.webp" alt="1.26 눈꺼풀과 눈 밑 피부" width="1120" height="630" loading="lazy">
+<img src="/log/pose-before-eyes.webp" alt="1.25 눈꺼풀과 눈 밑 피부" width="1120" height="630" loading="lazy">
+<span>1.25</span><span>1.26</span><i></i><input type="range" min="0" max="100" value="43" aria-label="눈꺼풀과 눈 밑 피부 전후 비교">
+</div>
+<figcaption>아래 눈꺼풀 가장자리에는 가느다란 반사가 남고, 그 아래에는 볼로 이어지는 얕은 그늘이 생깁니다.</figcaption>
+</figure><div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/pose-after-beauty.webp" alt="1.26 얼굴의 사선 구도" width="1120" height="630" loading="lazy">
+<img src="/log/pose-before-beauty.webp" alt="1.25 얼굴의 사선 구도" width="1120" height="630" loading="lazy">
+<span>1.25</span><span>1.26</span><i></i><input type="range" min="0" max="100" value="43" aria-label="얼굴의 사선 구도 전후 비교">
+</div>
+<figcaption>광대와 눈썹 아래의 높이를 조절하고 볼 아래를 조금 안으로 넣었습니다.</figcaption>
+</figure><figure>
+<div class="wipe">
+<img src="/log/pose-after-side.webp" alt="1.26 얼굴 옆선" width="1120" height="630" loading="lazy">
+<img src="/log/pose-before-side.webp" alt="1.25 얼굴 옆선" width="1120" height="630" loading="lazy">
+<span>1.25</span><span>1.26</span><i></i><input type="range" min="0" max="100" value="43" aria-label="얼굴 옆선 전후 비교">
+</div>
+<figcaption>입술이 움직이는 경계를 고정하고 콧등과 턱끝의 윤곽을 다듬었습니다.</figcaption>
+</figure></div><h2>손가락 마디와 옷의 주름</h2><div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/pose-after-palm.webp" alt="1.26 손톱과 손가락 마디" width="880" height="560" loading="lazy">
+<img src="/log/pose-before-palm.webp" alt="1.25 손톱과 손가락 마디" width="880" height="560" loading="lazy">
+<span>1.25</span><span>1.26</span><i></i><input type="range" min="0" max="100" value="43" aria-label="손톱과 손가락 마디 전후 비교">
+</div>
+<figcaption>손가락의 접히는 선과 손톱 밑의 밝은 반달이 가까이서 드러납니다.</figcaption>
+</figure><figure>
+<div class="wipe">
+<img src="/log/pose-after-sprint.webp" alt="1.26 달릴 때의 팔꿈치" width="856" height="482" loading="lazy">
+<img src="/log/pose-before-sprint.webp" alt="1.25 달릴 때의 팔꿈치" width="856" height="482" loading="lazy">
+<span>1.25</span><span>1.26</span><i></i><input type="range" min="0" max="100" value="43" aria-label="달릴 때의 팔꿈치 전후 비교">
+</div>
+<figcaption>팔을 굽힐수록 팔꿈치 안쪽으로 작은 주름이 모입니다.</figcaption>
+</figure></div>
+<div class="cta"><a href="/character.html#face">얼굴과 시선</a><a href="/character.html#body">전신과 걸음</a><a href="/credits.html#pose">사용한 자료</a></div>
+<h2>삼성역에서 출발</h2>
+<div class="flowpair">
+<figure><img class="log-shot" src="/log/pose-foot.webp" width="1120" height="630" alt="삼성역 옆을 걷는 이솔" loading="lazy"><figcaption>선율 GT에 다가가 F로 탑승합니다.</figcaption></figure>
+<figure><img class="log-shot" src="/log/pose-corner.webp" width="1120" height="630" alt="운전석에서 오른쪽으로 조향하는 모습" loading="lazy"><figcaption>C로 운전석 시점을 선택하고 D를 눌러 방향을 바꿉니다.</figcaption></figure>
+</div>
+<details><summary>세로 화면에서 걷기와 운전 보기</summary><div class="mobile">
+<img src="/log/pose-mobile-foot.webp" alt="세로 화면의 도보 조작" width="390" height="844" loading="lazy">
+<img src="/log/pose-mobile-cockpit.webp" alt="세로 화면의 운전석 시점" width="390" height="844" loading="lazy">
+</div></details>
+<div class="cta"><a href="/?episode=han-walk">삼성역에서 걷기</a><a href="/?episode=han-drive">운전석에서 출발</a></div>
+</section>
 <section id="contact">
 <small>한이솔　 /　여섯 개의 시점</small>
 <h2>한 걸음을 여러 각도에서</h2>

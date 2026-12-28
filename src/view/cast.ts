@@ -184,10 +184,10 @@ export class Cast {
   const street=g.walking&&!g.move&&!g.fixing&&g.state.stage!==9&&!g.ride.active&&!g.dawn.active
   let onFoot=street
   p.drivingLids?.restore()
+  this.grip.restore()
   this.boarding.restore()
   if(street||g.move)this.motion.restore()
   else this.motion.release()
-  this.grip.restore()
   for(const window of hero.glass)window.opacity=cockpitActive(g)?.087:g.walking?.77:.43
   if(hero instanceof Recovery)hero.outfit(g)
   this.bulbs[k].tick(g)
@@ -245,7 +245,10 @@ export class Cast {
   if(!g.walking&&!g.move){
    this.grip.pose(hero,dt,g.state.settings.reduced)
    if(!g.state.settings.reduced)p.drivingLids?.apply(g.time,2.13)
-  }else this.grip.release()
+  }else{
+   this.grip.release()
+   if(g.move&&!onFoot)this.grip.transfer(hero,p.root,this.boarding.phase)
+  }
   if(p.pupils&&p.eyeHead){
    const {sun,hemi,lighting}=this.district
    p.eyeHead.updateWorldMatrix(true,false)

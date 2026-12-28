@@ -1,3 +1,4 @@
+import {sculptPlanes} from './han-relief'
 import * as T from 'three'
 import {smooth} from '../math'
 
@@ -203,7 +204,19 @@ export function shapeHan(source:T.BufferGeometry){
   else if(e>=0&&d<0)fan(b,c,a,e,f,d)
   else fan(c,a,b,f,d,e)
  }
+ // Draw the scan's irregular sleeve edge under the separate rolled cuff.
+ // Taper about each forearm axis without pulling the adjacent hip panel.
+ for(let i=0;i<xyz.length;i+=3){
+  const h=xyz[i+1]*1000,x=xyz[i]*1000
+  if(h<849||h>905||Math.abs(x)<201)continue
+  const dx=x-Math.sign(x)*240,dz=xyz[i+2]*1000+17-.14*(h-858)
+  const r=Math.hypot(dx/24,dz/35)
+  const inward=smooth(905,866,h)*Math.min(.17,5.5/Math.hypot(dx,dz),.4*smooth(.63,1.15,r))
+  xyz[i]-=.001*dx*inward
+  xyz[i+2]-=.001*dz*inward
+ }
  jawEnvelope(xyz,bones,weights)
+ sculptPlanes(xyz,norm)
  const g=new T.BufferGeometry()
  g.name='Han fitted surface'
  for(let i=0;i<attrs.length;i++){

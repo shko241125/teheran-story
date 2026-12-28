@@ -36,10 +36,13 @@
   <button data-view="hair"><img src="/log/lens-hair.webp" alt="">머리카락<i>03</i></button>
   <button data-view="nape"><img src="/log/lens-nape.webp" alt="">목덜미<i>04</i></button>
   <button data-view="seat"><img src="/log/lens-seat.webp" alt="">운전석<i>05</i></button>
-  <button data-view="grip"><img src="/log/lens-grip.webp" alt="">손가락<i>06</i></button>
+  <button data-view="grip"><img src="/log/lens-grip.webp" alt="">손목과 손<i>06</i></button>
  </nav>
  <section class="dock" aria-label="관찰 도구">
-  <div id="poses" role="group" aria-label="표정과 동작"></div>
+  <div class="motion">
+   <div id="poses" role="group" aria-label="표정과 동작"></div>
+   <button id="swap" hidden>왼손 보기</button>
+  </div>
   <div class="tools">
    <button id="play" title="일시 정지 (Space)" aria-label="일시 정지"><svg viewBox="0 0 24 24"><path class="pause" d="M8 5v14m8-14v14" stroke-width="4"/><path class="play" d="M6 4v16l13-8z" fill="currentColor"/></svg></button>
    <button id="step" title="한 프레임 진행 (.)" aria-label="한 프레임 진행"><svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM19 5v14"/></svg></button>

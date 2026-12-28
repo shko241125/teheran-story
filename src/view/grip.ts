@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {CarView,ActorView} from './assets'
-import {clamp} from '../math'
+import {clamp,smooth} from '../math'
+import {fitPalms} from './han-palm'
 
 const position=(n:T.Object3D,out:T.Vector3)=>out.setFromMatrixPosition(n.matrixWorld)
 const before=new T.Vector3(),after=new T.Vector3()
@@ -20,17 +21,26 @@ const target=new T.Vector3(),aim=new T.Vector3(),pole=new T.Vector3()
 const humerus=new T.Vector3(),lower=new T.Vector3(),collar=new T.Vector3()
 const orientation=new T.Quaternion(),motion=new T.Quaternion(),hub=new T.Vector3()
 const wristAim=new T.Vector3(),palmAim=new T.Vector3(),hint=new T.Vector3()
+const knuckle=new T.Vector3(),grasp=new T.Vector3(),metacarpal=new T.Vector3()
+const rimOrientation=new T.Quaternion(),identity=new T.Quaternion()
 class Arm {
+ private side:number
+ private rim?:T.Object3D
+ private digits:T.Object3D
  private adjusted=false
  private bones:T.Object3D[]
  private base=[new T.Quaternion(),new T.Quaternion(),new T.Quaternion(),new T.Quaternion()]
  constructor(person:ActorView,side:string){
+  this.side=side==='R'?1:-1
+  this.rim=person.skin.getObjectByName('Rim'+side)
+  this.digits=person.skin.getObjectByName('Digits'+side)!
   this.bones=['Clavicle','Arm','Forearm','Hand'].map(key=>person.skin.getObjectByName(key+side)!)
  }
  reset(){
   if(!this.adjusted)return
   this.adjusted=false
   this.bones.forEach((b,i)=>b.quaternion.copy(this.base[i]))
+  if(this.rim){this.rim.quaternion.identity();this.rim.position.setScalar(0)}
  }
  private begin(){
   this.adjusted=true
@@ -39,25 +49,41 @@ class Arm {
   position(arm,shoulder);position(forearm,elbow);position(hand,wrist)
   hand.getWorldQuaternion(orientation)
  }
- pose(){
+ pose(steer:number,contact:number){
   this.begin()
   orientation.premultiply(motion)
   target.copy(wrist).sub(hub).applyQuaternion(motion).add(hub)
-  this.solve()
+  if(this.rim){
+   // The fixed contact point is at the knuckles, not the wrist.
+   grasp.copy(this.digits.position).applyQuaternion(orientation)
+   target.add(grasp)
+  }
+  this.solve(undefined,0,this.rim,.201+.031*steer*this.side+.023*steer*steer)
+  if(this.rim&&contact<1){
+   // Fade on the same reversible timeline as the seated animation.
+   for(let i=0;i<this.bones.length;i++)this.bones[i].quaternion.slerp(this.base[i],1-contact)
+   this.rim.quaternion.slerp(identity,1-contact)
+   this.rim.position.multiplyScalar(contact)
+  }
  }
  reach(point:T.Vector3,direction:T.Vector3,elbowHint:T.Vector3,amount:number){
   this.begin()
   const hand=this.bones[3]
   target.copy(wrist).lerp(point,amount)
-  position(hand.children[0],before).sub(wrist).normalize()
+  position(this.digits??hand.children[0],before).sub(wrist).normalize()
   rotation.setFromUnitVectors(before,direction)
   motion.identity().slerp(rotation,amount)
   orientation.premultiply(motion)
   this.solve(elbowHint,amount)
  }
- private solve(elbowHint?:T.Vector3,amount=0){
+ private solve(elbowHint?:T.Vector3,amount=0,rim?:T.Object3D,bend=0){
   const [joint,arm,forearm,hand]=this.bones
-  const a=shoulder.distanceTo(elbow),b=elbow.distanceTo(wrist)
+  const a=shoulder.distanceTo(elbow),fore=elbow.distanceTo(wrist)
+  // Keep a little wrist extension instead of locking the arm straight.
+  // Solve to the knuckle using a forearm + palm triangle, then recover
+  // its middle joint once the elbow is known.
+  const span=rim?grasp.length():0
+  const b=rim?Math.sqrt(fore*fore+span*span+2*fore*span*Math.cos(bend)):fore
   // At full lock the outside wrist moves past the resting reach.
   // Let the clavicle protract only as much as the arm needs.
   if(target.distanceTo(shoulder)>a+b-.009){
@@ -83,6 +109,20 @@ class Arm {
   pole.multiplyScalar(Math.sqrt(Math.max(0,a*a-q*q))).addScaledVector(aim,q)
   swing(arm,humerus,pole)
   position(forearm,elbow);position(hand,wrist)
+  if(rim){
+   knuckle.subVectors(target,elbow).normalize()
+   const offset=fore*Math.sin(bend)/b
+   metacarpal.copy(grasp).addScaledVector(knuckle,-grasp.dot(knuckle)).normalize()
+    .multiplyScalar(offset).addScaledVector(knuckle,Math.sqrt(1-offset*offset))
+   target.addScaledVector(metacarpal,-span)
+   rimOrientation.copy(orientation)
+   rotation.setFromUnitVectors(grasp.normalize(),metacarpal)
+   orientation.premultiply(rotation)
+   // Counter-rotate the part already on the leather, about the finger
+   // bases. The cuff follows the wrist, the fingers follow the rim.
+   rim.quaternion.copy(orientation).invert().multiply(rimOrientation)
+   rim.position.copy(this.digits.position).applyQuaternion(rim.quaternion).negate().add(this.digits.position)
+  }
   swing(forearm,lower.subVectors(wrist,elbow),aim.subVectors(target,elbow))
   forearm.getWorldQuaternion(inverse)
   hand.quaternion.copy(inverse.invert()).multiply(orientation).normalize()
@@ -131,6 +171,7 @@ export class DriverGrip {
  private arms:Arm[]
  private pressure?:Pressure
  constructor(p:ActorView){
+  fitPalms(p.skin)
   this.arms=[new Arm(p,'L'),new Arm(p,'R')]
   p.skin.traverse(m=>{
    if(!(m instanceof T.SkinnedMesh)||!m.morphTargetInfluences||!m.morphTargetDictionary)return
@@ -163,13 +204,22 @@ export class DriverGrip {
  }
  pose(car:CarView,dt=1/60,quiet=false){
   this.pressure?.step(car.angle,dt,quiet)
-  if(Math.abs(car.angle)<.00001)return
+  if(!this.pressure&&Math.abs(car.angle)<.00001)return
+  this.steer(car,1)
+ }
+ transfer(car:CarView,actor:T.Object3D,phase:number){
+  if(!this.pressure||phase<=.84)return
+  // During entry and exit the character still belongs to the street.
+  actor.updateWorldMatrix(true,true)
+  this.steer(car,smooth(.84,1,phase))
+ }
+ private steer(car:CarView,contact:number){
   car.root.updateWorldMatrix(true,true)
   const wheel=car.steering
   position(wheel,hub)
   wheel.parent!.getWorldQuaternion(inverse)
   motion.copy(inverse).multiply(wheel.quaternion).multiply(inverse.invert())
-  for(const arm of this.arms)arm.pose()
+  for(const arm of this.arms)arm.pose(car.angle,contact)
   this.adjusted=true
  }
 }

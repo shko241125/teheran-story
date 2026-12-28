@@ -19,7 +19,7 @@ const shots=[
  {target:[0,1.43,.084],h:-.32,v:.16,d:.72,span:.59,width:.56,pan:.23,choices:walk,tip:'달리다 멈출 때 머리카락이 가라앉는 모습을 보세요.'},
  {target:[-.018,1.51,.049],h:-.85,v:.16,d:.49,span:.208,width:.84,pan:.13,choices:walk,tip:'귓불 아래부터 옷깃까지 돌려 보세요.'},
  {target:[-.413,1.039,.12],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'가속과 제동을 바꿔 머리받침에 닿는 머리카락을 확인하세요.'},
- {target:[-.014,.016,-.074],h:.85,v:.49,d:.397,span:.215,width:.94,pan:.078,choices:steer,tip:'손가락을 따라가며 운전대를 쥔 모양을 보여 줍니다.'}
+ {target:[-.007,.005,-.047],h:.85,v:.46,d:.397,span:.242,width:1.17,pan:.078,choices:steer,tip:'회전 중에 멈추고 왼손과 오른손을 바꿔 보세요.'}
 ]
 const mark=(b:HTMLElement,active:boolean)=>b.setAttribute('aria-pressed',String(active))
 function error(reason:unknown){
@@ -28,7 +28,7 @@ function error(reason:unknown){
  const retry=document.createElement('a')
  retry.href=location.href;retry.textContent='다시 불러오기';retry.onclick=e=>{e.preventDefault();location.reload()}
  const records=document.createElement('a')
- records.href='/updates.html#contact';records.textContent='촬영한 장면 보기'
+ records.href='/updates.html#pose';records.textContent='촬영한 장면 보기'
  loading.append(retry,records);loading.hidden=false
 }
 
@@ -41,14 +41,25 @@ async function start(){
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap
  const s=new Studio({renderer})
- const wrist=s.actor.skin.getObjectByName('HandR')!,target=new T.Vector3()
+ const wrists=['HandR','HandL'].map(key=>s.actor.skin.getObjectByName(key)!)
+ const swap=get<HTMLButtonElement>('#swap'),target=new T.Vector3()
+ let left=false
+ swap.onclick=()=>{
+  left=!left
+  s.horizontal=-s.horizontal
+  swap.textContent=left?'오른손 보기':'왼손 보기'
+  dirty=true
+ }
  s.control(canvas)
  let view=-1,choice=0,token=0,lighting=0,dirty=true,slow=false,spin=false,clock=0,step=0
  let paused=matchMedia('(prefers-reduced-motion: reduce)').matches
- let w=1,h=1,mainHeight=1,previous=0
+ let w=1,h=1,pad=0,previous=0
  function resize(){
-  mainHeight=get('main').clientHeight
   w=Math.max(1,canvas.clientWidth);h=Math.max(1,canvas.clientHeight)
+  // Portrait controls sit outside the stage. In landscape reserve the
+  // measured overlay height, including changes to the safe area.
+  const overlap=canvas.getBoundingClientRect().bottom-get('.dock').getBoundingClientRect().top
+  pad=clamp(overlap/h,0,.38)
   renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt((coarse?1180000:3200000)/(w*h))))
   renderer.setSize(w,h,false)
   dirty=true
@@ -63,7 +74,7 @@ async function start(){
  function reset(){
   setSpin(false)
   const shot=shots[view]
-  s.horizontal=shot.h;s.elevation=shot.v;s.zoom=1.48;s.spin=false
+  s.horizontal=view===5&&left?-shot.h:shot.h;s.elevation=shot.v;s.zoom=1.48;s.spin=false
   height.value='0'
   s.directGaze(0,0)
   sync()
@@ -110,6 +121,7 @@ async function start(){
     if(n===0)s.face()
     if(n>=4){s.passenger();s.interior()}
    }
+   swap.hidden=n!==5
    view=n
    reset();light(lighting)
    get('#tip').textContent=shot.tip
@@ -128,17 +140,18 @@ async function start(){
  function compose(camera:T.PerspectiveCamera){
   const a=w/h,shot=shots[view]
   camera.aspect=a
-  // Reserve space for the floating controls on a wide screen.
-  const pad=h===mainHeight?Math.min(.32,(h<470?93:136)/h):0
   const span=shot.span*Math.max(1,shot.width/a)*1.48/(s.zoom*(1-pad))
   const [x,base,z]=shot.target
-  if(view===5)wrist.getWorldPosition(target)
+  const mirror=view===5&&left
+  if(view===5)wrists[mirror?1:0].getWorldPosition(target)
   else target.set(0,0,0)
-  target.x+=x;target.y+=base+shot.pan*Number(height.value)/100;target.z+=z
-  const d=shot.d*Math.cos(s.elevation),angle=s.horizontal
-  camera.position.set(d*Math.sin(angle),shot.d*Math.sin(s.elevation),d*Math.cos(angle)).add(target)
+  target.x+=mirror?-x:x;target.y+=base+shot.pan*Number(height.value)/100;target.z+=z
+  // The door glass is close to the driver's left hand.
+  const distance=mirror?.248:shot.d
+  const d=distance*Math.cos(s.elevation),angle=s.horizontal
+  camera.position.set(d*Math.sin(angle),distance*Math.sin(s.elevation),d*Math.cos(angle)).add(target)
   camera.lookAt(target)
-  camera.fov=360/Math.PI*Math.atan(.5*span/shot.d)
+  camera.fov=360/Math.PI*Math.atan(.5*span/distance)
   camera.setViewOffset(w,h,0,h*pad*.46,w,h)
  }
  function bound(){
@@ -146,7 +159,7 @@ async function start(){
    s.horizontal=clamp(s.horizontal,1.17,2.29)
    s.elevation=clamp(s.elevation,-.24,.415)
   }else if(view===5){
-   s.horizontal=clamp(s.horizontal,-.06,1.79)
+   s.horizontal=left?clamp(s.horizontal,-1.79,.06):clamp(s.horizontal,-.06,1.79)
    s.elevation=clamp(s.elevation,-.21,.93)
   }
  }
@@ -156,7 +169,7 @@ async function start(){
   if(view>=0&&!document.hidden&&(dirty||!paused||spin||step)){
    if(spin){
     clock+=dt*.85
-    if(view>=4)s.horizontal=view===4?1.73+.52*Math.sin(clock):.85+.78*Math.sin(clock)
+    if(view>=4)s.horizontal=view===4?1.73+.52*Math.sin(clock):(left?-1:1)*(.85+.78*Math.sin(clock))
     else s.horizontal+=dt*.39
    }
    bound()
@@ -202,7 +215,9 @@ async function start(){
   }else return
   e.preventDefault()
  })
- new ResizeObserver(resize).observe(canvas)
+ const layout=new ResizeObserver(resize)
+ layout.observe(canvas)
+ layout.observe(get('.dock'))
  resize();pause(paused)
  await choose(fromHash())
  render(performance.now())

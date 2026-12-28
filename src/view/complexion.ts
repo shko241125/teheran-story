@@ -1,4 +1,6 @@
-import {hanJacket} from './han-fabric'
+import {eyelidSkin} from './han-relief'
+import {hands} from './han-hands'
+import {hanJacket,tailorHan} from './han-fabric'
 import {hanHair,hairGloss} from './han-strands'
 import {hanLobe,hanNape} from './han-lobe'
 import * as T from 'three'
@@ -55,32 +57,6 @@ const cartilage=`
               *smoothstep(1530.,1540.,restMM.y)*(1.-smoothstep(1597.,1608.,restMM.y));
  float thin=pinna*(.34+.66*smoothstep(5.,26.,abs(restMM.y-1569.)));
  float exposed=pinna;
-`
-// Project relief down the length of the fingers before skinning. Narrow
-// creases share the skin's mip chain and fade below a pixel in wide shots.
-const hands=`
- #include <normal_fragment_maps>
- float palmMask=smoothstep(180.,199.,abs(restMM.x))*(1.-smoothstep(819.,831.,restMM.y));
- float nail=palmMask*smoothstep(.13,.87,handUV.x);
- float fold=palmMask*(1.-handUV.y);
- float pad=(1.-smoothstep(736.,765.,restMM.y))*(1.-nail);
- vec2 palmUV=vec2(-restMM.z+.39*abs(restMM.x),restMM.y);
- vec2 du=dFdx(palmUV),dv=dFdy(palmUV);
- float visiblePalm=palmMask*(1.-smoothstep(.58,2.14,length(fwidth(palmUV))));
- vec4 skinGrain=texture2D(uRelief,palmUV/14.)*2.-1.;
- vec2 ridges=texture2D(uRelief,palmUV/vec2(41.,8.8)).xy*2.-1.;
- // Raised nail plates have a broad reflection, fine longitudinal
- // striations and a soft transition at the cuticle.
- vec2 slope=mix(skinGrain.xy*.116+ridges*vec2(.024,.08),ridges*vec2(.026,.006),nail)*visiblePalm;
- vec3 dpdx=dFdx(-vViewPosition),dpdy=dFdy(-vViewPosition);
- vec3 a=cross(normal,dpdx),b=cross(dpdy,normal);
- vec3 sx=b*du.x+a*dv.x,sy=b*du.y+a*dv.y;
- normal=normalize(normal+(sx*slope.x+sy*slope.y)*inversesqrt(max(1e-20,max(dot(sx,sx),dot(sy,sy)))));
- diffuseColor.rgb*=1.+visiblePalm*(1.-nail)*(.205*skinGrain.z+.054*skinGrain.w);
- diffuseColor.rgb*=mix(vec3(1.),vec3(.962,.882,.842),palmMask);
- diffuseColor.rgb*=1.-vec3(.16,.23,.24)*fold;
- roughnessFactor=mix(roughnessFactor+.052*fold+.084*visiblePalm*skinGrain.w,
-                     .33+.028*ridges.x,nail);
 `
 const faceDepth=`
  float nostrilWing=(1.-smoothstep(1.,8.,abs(abs(x)-10.5)))*(1.-smoothstep(2.,10.,abs(y-26.)));
@@ -427,9 +403,10 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0},
   if(!wetEye){
    const depth=palms?cartilage+'\n thin+=palmMask*(.09+.52*pad); exposed+=palmMask*.59;':han?hanDepth:shared?cartilage:faceDepth
    if(palms){
-    const uv='varying vec2 handUV;\n'
+    const uv='varying vec2 handUV; varying float handLoad;\n'
     shader.vertexShader=uv+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n handUV=uv;')
-    shader.fragmentShader=uv+shader.fragmentShader.replace('#include <normal_fragment_maps>',hands+tissue)
+     .replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\n handLoad=clamp(length(transformed-position)*900.,0.,1.);')
+    shader.fragmentShader=uv+shader.fragmentShader.replace('#include <normal_fragment_maps>',hands+eyelidSkin+tissue)
    }
    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',direct(depth,han||palms?diffuseSkin:dermis))
    const rest='varying vec3 restMM;\n'
@@ -439,8 +416,9 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0},
   }
   if(han){
    mat.map!.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4)
-   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',hanSurface+tissue)
+   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',hanSurface+eyelidSkin+tissue)
     .replace('#include <opaque_fragment>',hanBounce+'\n#include <opaque_fragment>')
+   tailorHan(shader)
    return
   }
   if(shared){
