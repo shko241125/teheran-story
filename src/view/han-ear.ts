@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {smooth} from '../math'
 import {relief} from './complexion'
+import {nape} from './han-lobe'
 
 // Cross sections of Han's pinna in bind-space mm. Start above the concha,
 // go behind the ear, round the lobe, and return beside the temple. Each
@@ -71,22 +72,29 @@ function shell(){
    if(side===1)indices.push(a,b,c)
    else indices.push(a,c,b)
   }
-  // Spend the last two subdivisions on the return behind the lobe.
-  // The broad bowl can interpolate directly between its inner rings.
-  const rings=2*radii.length-3
-  for(let j=1;j<=rings;j++){
+  // The back of the helix rolls in quickly, then the lobule narrows
+  // toward the neck. Keep the final edge well inside the atlas.
+  const faceRings=2*radii.length-6
+  const returns=[
+   // radius, medial offset, posterior offset at the lobe, skin coordinate
+   [1.006,1.6,.48,1.019],[1.001,3.7,.96,1.041],[.956,6.2,1.82,1.066],
+   [.873,9.1,2.64,1.103],[.49,0,1.1,1.30],
+  ]
+  for(let j=1;j<=faceRings+returns.length;j++){
    const u=Math.min(10,j<=4?j:(j+4)*.5),m=Math.floor(u),f=u-m
-   const back=Math.max(0,j-(rings-3))
-   const r=back?[0,1.002,.925,.49][back]:radii[m]*(1-f)+radii[Math.ceil(u)]*f
+   const back=returns[j-faceRings-1]
+   const r=back?back[0]:radii[m]*(1-f)+radii[Math.ceil(u)]*f
    const ring=points.length/3
    for(let i=0;i<steps;i++){
     const k=Math.floor(i/2)
     const sample=(col:number)=>cubic(section(k-1)[col],section(k)[col],section(k+1)[col],section(k+2)[col],(i%2)*.5)
     const x=(p:number)=>p>0?sample(1+Math.min(radii.length,p)):68.3
-    const outward=back?[0,x(10)-2,x(10)*.63+18,52][back]:cubic(x(m-1),x(m),x(m+1),x(m+2),f)
+    const outward=back?(back[1]?x(10)-back[1]:52):cubic(x(m-1),x(m),x(m+1),x(m+2),f)
     const rear=smooth(17,28,sample(0))*smooth(6,-11,sample(1))
-    const z=17+r*(sample(0)-17)+rear*[0,.68,2.5,1.1][back],y=r*sample(1)
-    add(side,back?1+[0,.024,.067,.30][back]:r,outward,z,y)
+    const y=r*sample(1)
+    const join=bell((y+11.6)/4.3,(sample(0)-35)/2.9)
+    const z=17+r*(sample(0)-17)+rear*(back?back[2]+1.1*join:0)
+    add(side,back?back[3]:r,outward,z,y)
     const a=ring+i,b=ring+(i+1)%steps
     if(j===1)face(center,a,b)
     else {face(a-steps,a,b);face(a-steps,b,b-steps)}
@@ -145,12 +153,15 @@ const detail=`
  float root=smoothstep(.87,1.,radius);
  float attachment=smoothstep(.973,1.11,radius);
  float crown=smoothstep(15.,24.,mm.y);
- vec2 dermal=mm+vec2(earForm.z-70.,.17*(earForm.z-70.))*smoothstep(.95,1.06,radius);
+ // Unroll the skin tile past the rim. Projecting onto a single plane
+ // would stretch pores into horizontal streaks when the surface turns.
+ vec2 dermal=mm;
+ dermal.x+=dorsal*max(0.,radius-.986)*89.;
  vec3 skinPatch=texture2D(earPatch,dermal/16.).rgb*2.-1.;
- float grain=skinPatch.b;
+ float grain=skinPatch.b*(1.-.29*root);
  // Keep slopes in chart space as the character turns.
  vec3 a=cross(normal,dFdx(-vViewPosition)),b=cross(dFdy(-vViewPosition),normal);
- vec3 du=b*dFdx(mm.x)+a*dFdy(mm.x),dv=b*dFdx(mm.y)+a*dFdy(mm.y);
+ vec3 du=b*dFdx(dermal.x)+a*dFdy(dermal.x),dv=b*dFdx(dermal.y)+a*dFdy(dermal.y);
  float strength=.19*inversesqrt(max(1e-20,max(dot(du,du),dot(dv,dv))));
  normal=normalize(normal+strength*(du*skinPatch.r+dv*skinPatch.g));
  diffuseColor.rgb*=vec3(1.)-vec3(.06,.15,.14)*bowl-vec3(.49,.58,.57)*canal;
@@ -158,6 +169,8 @@ const detail=`
  diffuseColor.rgb*=max(.36,1.-.47*scapha-.28*root-.49*crown);
  diffuseColor.rgb*=1.+.35*grain;
  roughnessFactor=.64+.08*grain;
+ vec3 behind=vec3(earForm.z,mm.yx);
+${nape}
 `
 
 // One shared geometry, separate material uniforms for the street and studio.
@@ -187,8 +200,13 @@ export function installEars(root:T.Object3D,cabin:{value:number}){
     outgoingLight=mix(outgoingLight,diffuseColor.rgb*(.31+.1*earCabin),scattering);
     outgoingLight+=diffuseColor.rgb*(.04+.16*earCabin);
     outgoingLight+=vec3(.025,.009,.006)*rim;
-    float hollow=smoothstep(.99,1.045,radius)*(1.-smoothstep(56.,69.,earForm.z));
-    outgoingLight*=vec3(1.,1.-.09*attachment,1.-.14*attachment)*(1.-.68*attachment)*(1.-.49*hollow);
+    float hollow=smoothstep(1.015,1.115,radius);
+    float sulcus=(radius-1.088+.007*sin(.4*mm.y))/.033;
+    float ridge=exp(-sulcus*sulcus)*dorsal;
+    float wrap=smoothstep(.982,1.033,radius)*(1.-hollow);
+    outgoingLight+=diffuseColor.rgb*vec3(.065,.014,.006)*wrap;
+    outgoingLight*=vec3(1.,1.-.16*attachment,1.-.24*attachment)
+      *(1.-.56*attachment)*(1.-.49*hollow)*(1.-.43*ridge);
     #include <opaque_fragment>
    `)
  }

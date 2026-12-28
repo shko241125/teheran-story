@@ -210,6 +210,11 @@ export class Studio {
   this.zoom=1.19
  }
  animate(name:string){this.actor.play(name)}
+ hairView(){
+  const crop=frames[3]
+  this.focus=3
+  this.horizontal=crop.h;this.elevation=crop.v;this.zoom=5.85
+ }
  detail(){
   if(!this.portrait||this.offDuty)return
   this.focus=(this.focus+1)%frames.length

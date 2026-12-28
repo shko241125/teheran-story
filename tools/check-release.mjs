@@ -98,7 +98,10 @@ for(const name of files){
    assert.equal(hand.targets.length,4)
    assert.ok(hand.targets.every(t=>'NORMAL' in t&&'POSITION' in t))
    const fitted=!!bySlot('Han_Atlas').extras?.fittedSurface
-   if(base.endsWith('dist'))assert(fitted,'missing procedural Han surface')
+   if(base.endsWith('dist')){
+    assert(fitted&&bySlot('Han_Atlas').extras.freeTail,'missing fitted yoke')
+    assert.equal(header.accessors[bySlot('Han_Atlas').indices].count,50670*3)
+   }
    const triangles=parts.reduce((sum,p)=>sum+header.accessors[p.indices].count,0)/3
    assert(triangles<(fitted?74000:58000))
    if(fitted)assert(triangles>70000&&data.length<3800000,'surface budget')

@@ -47,6 +47,26 @@ test('Han’s cartilage covers the scan on both sides and follows every clip',as
   const hit=ray.intersectObject(cartilage)[0],scan=ray.intersectObject(skin)[0]
   assert(hit&&scan&&hit.distance<scan.distance,'rear lobe conceals the atlas edge')
  }
+ // The lobe should roll toward the neck on both sides of its thickest
+ // point. A flat return can hide the atlas from the side and still
+ // expose the scan through a triangular gap below the hairline.
+ ray.far=.07 // Exclude the folds at the front of the ear.
+ for(const side of [1,-1]){
+  const depth=(x:number,y:number,checkScan=false)=>{
+   ray.set(new T.Vector3(side*x*.001,y*.001,.09),new T.Vector3(0,0,-1))
+   const hits=ray.intersectObject(cartilage)
+   assert.equal(hits.length,1,'one continuous rear surface')
+   if(checkScan){
+    const scan=ray.intersectObject(skin)[0]
+    assert(scan&&hits[0].distance+.0005<scan.distance,'clearance below the hairline')
+   }
+   return hits[0].point.z*1000
+  }
+  const inset=side===1?0:1.1
+  const apex=depth(76-inset,1560)
+  assert(apex>depth(72-inset,1560)+.4&&apex>depth(80-inset,1560)+.4,'convex lobe profile')
+  for(const x of [74,75,76])depth(x,1563,true)
+ }
  const bind=atlas.skeleton.boneInverses[atlas.skeleton.bones.indexOf(head as T.Bone)]
  const mixer=new T.AnimationMixer(scene)
  for(const clip of animations){

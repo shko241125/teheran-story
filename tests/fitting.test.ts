@@ -11,6 +11,7 @@ test('New and legacy fitting links use the isolated preview slot',()=>{
  assert.equal(fittingView('fit-driver'),'driver')
  assert.equal(fittingView('fit-face'),'isol')
  assert.equal(fittingView('han-face'),'isol')
+ assert.equal(fittingView('han-hair'),'groom')
  assert.equal(fittingView('han-driver'),'driver')
  assert.equal(fittingView('han-walk'),'walk')
  assert.equal(fittingView('han-drive'),'drive')

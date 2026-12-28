@@ -70,6 +70,16 @@ void main(){
 }
 `
 
+export function filamentMaterial(){
+  const material=new T.ShaderMaterial({
+   uniforms:T.UniformsUtils.merge([T.UniformsLib.lights,{viewportHeight:{value:1}}]),
+   vertexShader:vary+vertex,fragmentShader:vary+fragment,lights:true,
+   transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true
+  })
+  material.name='Han_Filaments'
+  return material
+}
+
 type Guide={ids:number[],wisp:boolean}
 type Row={a:number,b:number,t:number}
 type Node={a:number,b:number,dx:number,dy:number,dz:number,follow:number}
@@ -194,12 +204,7 @@ export class Filaments{
   geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
   geometry.setAttribute('filament',new T.Float32BufferAttribute(fibre,3))
   geometry.setIndex(index)
-  const material=new T.ShaderMaterial({
-   uniforms:T.UniformsUtils.merge([T.UniformsLib.lights,{viewportHeight:{value:1}}]),
-   vertexShader:vary+vertex,fragmentShader:vary+fragment,lights:true,
-   transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true
-  })
-  material.name='Han_Filaments'
+  const material=filamentMaterial()
   this.mesh=new T.SkinnedMesh(geometry,material)
   this.mesh.name='Han_Filaments'
   this.mesh.bind(hair.skeleton,hair.bindMatrix)

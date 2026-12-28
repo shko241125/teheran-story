@@ -5,6 +5,7 @@ import {defaults,type Progress} from './state'
 // keeps its own controls and quality settings, separate from story progress.
 export function fittingView(param:string|null){
  switch(param){
+  case 'han-hair':return 'groom'
   case 'han-walk':
   case 'fit-walk':return 'walk'
   case 'han-face':

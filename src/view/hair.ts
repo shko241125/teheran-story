@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {HairContact} from './hairContact'
 import {Filaments} from './han-filaments'
+import {HanGroom} from './han-groom'
 import {clamp,smooth} from '../math'
 
 // A connected component is one continuous strip of hair in the exported
@@ -124,6 +125,7 @@ export class Bend{
 
 export class HairMotion{
  readonly filaments?:Filaments
+ readonly groom?:HanGroom
  private guides:Lock[]
  private contact?:HairContact
  private rest:T.BufferAttribute
@@ -152,13 +154,20 @@ export class HairMotion{
   if(gathered&&mesh instanceof T.SkinnedMesh&&mesh.skeleton.getBoneByName('TailTip')){
    const body=mesh.parent?.children.find(o=>o instanceof T.SkinnedMesh&&o.skeleton.bones[0]===mesh.skeleton.bones[0]&&
     o.geometry.boundingBox&&o.geometry.boundingBox.min.y<.2&&o.geometry.boundingBox.max.y>1.65)
-   if(body instanceof T.SkinnedMesh)this.contact=new HairContact(mesh.skeleton,mesh,body)
+   if(body instanceof T.SkinnedMesh&&body.geometry.userData.freeTail){
+    const old=new Set<number>()
+    for(const guide of this.guides)if(guide.ids.some(i=>this.rest.getY(i)<1.5))for(const i of guide.ids)old.add(i)
+    this.guides=this.guides.filter(g=>!old.has(g.ids[0]))
+    mesh.geometry.setIndex(Array.from(g.index!.array).filter(i=>!old.has(i)))
+    this.groom=new HanGroom(mesh.skeleton,this.actor)
+   }else if(body instanceof T.SkinnedMesh)this.contact=new HairContact(mesh.skeleton,mesh,body)
    if(g.attributes.uv&&mesh.name==='Han_Isol_4')this.filaments=new Filaments(mesh,this.rest,this.guides)
   }
  }
  get count(){return this.guides.length}
- update(dt:number,seated:boolean,quiet:boolean){
+ update(dt:number,seated:boolean,quiet:boolean,camera?:T.PerspectiveCamera,height=0){
   const changed=this.sitting!==seated
+  this.groom?.update(dt,seated,quiet,camera,height)
   if(!changed&&((quiet&&this.frozen)||dt<=0)){
    this.contact?.update(0,quiet)
    return

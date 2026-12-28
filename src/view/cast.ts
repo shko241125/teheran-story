@@ -254,7 +254,8 @@ export class Cast {
    p.pupils.update(dt,lighting.atEye(this.eyePosition,hemi.intensity,sun.intensity,
        p.glass,this.eyeDirection.dot(this.incident)))
   }
-  if(p.root.visible)p.hair?.update(dt,!g.walking&&!g.move||g.ride.riding,g.state.settings.reduced)
+  if(p.root.visible)p.hair?.update(dt,!g.walking&&!g.move||g.ride.riding,g.state.settings.reduced,
+   this.district.camera,this.district.renderer.domElement.height)
  }
  private passenger(dt:number){
   const g=this.game,p=g.passenger

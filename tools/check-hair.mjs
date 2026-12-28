@@ -1,12 +1,13 @@
 /** Project the exported hair onto actual skinned jacket triangles. Unlike the
  * runtime constraint this measurement uses no fitted collar profile. The
- * centre panel merged into the ponytail in the scan is deliberately excluded.
+ * full reconstructed collar is included. --original checks the old scan.
  * Run with node --import tsx tools/check-hair.mjs. */
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {shapeHan} from '../src/view/han-form.ts'
 import {readRig} from './read-rig.ts'
+import {releaseYoke} from '../src/view/han-yoke.ts'
 import {HairMotion} from '../src/view/hair.ts'
 import {Attention} from '../src/view/attention.ts'
 
@@ -15,13 +16,16 @@ const scene=clone(source),meshes=[]
 scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o)})
 scene.updateMatrixWorld()
 const body=meshes.find(o=>o.geometry.boundingBox.min.y<.2)
+const original=process.argv.includes('--original')||process.argv.includes('--control')
 body.geometry=shapeHan(body.geometry)
+if(!original)body.geometry=releaseYoke(body.geometry)
 const hair=meshes.find(o=>o.geometry.boundingBox.min.y>1.2&&o.geometry.boundingBox.max.y>1.65)
 const chest=scene.getObjectByName('Chest'),head=scene.getObjectByName('Head')
 const bind=chest.matrixWorld.clone(),t=new T.Matrix4(),v=new T.Vector3()
 const anim=new T.AnimationMixer(scene),look=new Attention(scene)
 const motion=new HairMotion(hair,head,scene,false,true)
-assert(motion.count===70&&motion.contact)
+const groom=motion.groom
+assert(original?motion.count===70&&motion.contact:motion.count===32&&groom)
 const select=(mesh,main)=>{
  const {skinIndex:s,skinWeight:w,position:p}=mesh.geometry.attributes
  const out=[]
@@ -36,14 +40,19 @@ const select=(mesh,main)=>{
 }
 const detail=motion.filaments.mesh
 // The two generated vertices share a centre and expand only in the shader.
-const groups=[select(body,true),select(hair,false),select(detail,false).filter(i=>i%2===0)]
+const groups=original?[select(body,true),select(hair,false),select(detail,false).filter(i=>i%2===0)]:[
+ Array.from({length:groom.core.geometry.attributes.position.count},(_,i)=>i),
+ Array.from({length:groom.hairs.geometry.attributes.position.count/2},(_,i)=>i*2),
+ // Midpoints along the long edges catch inter-row intersections.
+ Array.from({length:groom.core.geometry.attributes.position.count},(_,i)=>i).filter(i=>i%210<200)
+]
 console.log('groups',groups.map(g=>g.length))
 const {position:p,skinIndex:j,skinWeight:wt}=body.geometry.attributes
 const si=body.geometry.index
 const cloth=[]
 const clothv=new Map()
 const eligible=i=>{
- if(Math.abs(p.getX(i))>.15||p.getZ(i)<.025||p.getY(i)<1.17||p.getY(i)>1.468)return false
+ if(Math.abs(p.getX(i))>.15||p.getZ(i)<.025||p.getY(i)<1.17||p.getY(i)>(original?1.468:1.494))return false
  for(let k=0;k<4;k++)if(wt.getComponent(i,k)>.001&&body.skeleton.bones[j.getComponent(i,k)].name.startsWith('Tail'))return false
  return true
 }
@@ -75,6 +84,7 @@ function fitCloth(){
   }
  }
 }
+const other=new T.Vector3()
 const hit=[0,0,0]
 function ray(x,y,z,k){
  const tris=grid.get(cell(ix(x),ix(y)))
@@ -115,10 +125,18 @@ for(const stress of [false,true])for(const clip of animations){
   scene.updateMatrixWorld(true)
   t.copy(chest.matrixWorld).invert().premultiply(bind)
   fitCloth()
-  for(const [k,m] of [body,hair,detail].entries())for(const i of groups[k]){
-   m.getVertexPosition(i,v).applyMatrix4(m.matrixWorld).applyMatrix4(t)
+  for(const [k,m] of (original?[body,hair,detail]:[groom.core,groom.hairs,groom.core]).entries())for(const i of groups[k]){
+   if(original)m.getVertexPosition(i,v).applyMatrix4(m.matrixWorld).applyMatrix4(t)
+   else {
+    const pos=m.geometry.attributes.position
+    v.fromBufferAttribute(pos,i)
+    if(k===2)v.lerp(other.fromBufferAttribute(pos,i+10),.5)
+   }
    const distance=ray(v.x,v.y,v.z,k)
-   if(distance<0)negative[k]++
+   if(distance<0){
+    if(negative[k]===0)console.log('overlap',k,i,f,v.toArray().map(x=>Math.round(x*1000)))
+    negative[k]++
+   }
    min[k]=Math.min(min[k],distance)
   }
   poses++

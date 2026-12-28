@@ -1,3 +1,4 @@
+import {releaseYoke} from './han-yoke'
 import * as T from 'three'
 import {GLTFLoader,type GLTF} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -214,7 +215,7 @@ export class ActorView {
    if(this.windowLight){
     // Production GLBs already carry this fit. In dev keep edits to the
     // procedural surface visible without repacking on every reload.
-    if(import.meta.env.DEV&&mat.name==='Han_Atlas'&&!m.geometry.userData.fittedSurface)m.geometry=shapeHan(m.geometry)
+    if(import.meta.env.DEV&&mat.name==='Han_Atlas')m.geometry=releaseYoke(m.geometry.userData.fittedSurface?m.geometry:shapeHan(m.geometry))
     if(mat.name==='Han_Eyes'&&m instanceof T.SkinnedMesh){
      const eyes=mat.clone()
      m.material=eyes

@@ -158,7 +158,12 @@ async function start(){
  if(import.meta.env.DEV)Object.assign(window,{qa:{game,district,car,city,render,spawn,controls,director,hud,menu,audio}})
  progress('출발 준비 완료',100)
  boot.hidden=true
- if(direct==='isol'&&!game.page){
+ if(direct==='groom'&&!game.page){
+  menu.act('inspect-3')
+  if(menu.studio?.spin)menu.act('spin')
+  if(!game.state.settings.reduced)menu.act('pose-1')
+  menu.studio?.hairView()
+ }else if(direct==='isol'&&!game.page){
   menu.act('inspect-3')
   menu.act('face')
   menu.act('mood-2')

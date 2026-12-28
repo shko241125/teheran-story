@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>바람결과 눈빛 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="테헤란로 블랙아웃 1.23. 한이솔의 움직이는 잔머리, 눈꺼풀의 반사광과 말할 때 달라지는 턱선을 게임 장면으로 비교해 보세요.">
-<meta property="og:image" content="/log/fibre-live-hero.webp">
+<title>걸음과 머릿결 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="테헤란로 블랙아웃 1.24. 한이솔의 묶은 머리가 걸음에 따라 어떻게 흩어지고 가라앉는지 직접 움직여 보세요.">
+<meta property="og:image" content="/log/groom-live-hero.webp">
 <link rel="icon" href="/relay.svg">
 <style>
 @font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
@@ -109,48 +109,141 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 #record:has([value=before]:checked) .wipe span:last-of-type,
 #record:has([value=after]:checked) .wipe span:first-of-type,
 #record:has([value=split]:not(:checked)) .wipe :is(input,i){display:none}
-:is(#turn,#pulse,#optics,#adapt,#fibre) video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
-:is(#turn,#pulse,#optics,#adapt,#fibre) .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
-:is(#turn,#pulse,#optics,#adapt,#fibre) .film p{margin:10px 0 19px}
-:is(#turn,#pulse,#optics,#adapt,#fibre) .film h2{margin-top:0}
-:is(#turn,#pulse,#optics,#adapt,#fibre) summary{cursor:pointer;color:var(--sky);font-weight:680}
-:is(#turn,#pulse,#optics,#adapt,#fibre) .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
-:is(#turn,#pulse,#optics,#adapt,#fibre) .hero-room{margin:2rem 0}
-:is(#turn,#pulse,#optics,#adapt,#fibre) .wipe span{font-size:1.16rem}
-:is(#turn,#pulse,#optics,#adapt,#fibre) details{margin:26px 0 38px}
-@media(max-width:740px){:is(#turn,#pulse,#optics,#adapt,#fibre) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
-:is(#pulse,#optics,#adapt,#fibre) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-:is(#pulse,#optics,#adapt,#fibre) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
-:is(#pulse,#optics,#adapt,#fibre) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
-:is(#pulse,#optics,#adapt,#fibre) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
-:is(#pulse,#optics,#adapt,#fibre) h3{margin-top:1.5em}
-:is(#pulse,#optics,#adapt,#fibre) .mobile img{border-radius:13px}
-:is(#pulse,#optics,#adapt,#fibre) .wipe input{touch-action:pan-y}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom) video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom) .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom) .film p{margin:10px 0 19px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom) .film h2{margin-top:0}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom) summary{cursor:pointer;color:var(--sky);font-weight:680}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom) .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom) .hero-room{margin:2rem 0}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom) .wipe span{font-size:1.16rem}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom) details{margin:26px 0 38px}
+@media(max-width:740px){:is(#turn,#pulse,#optics,#adapt,#fibre,#groom) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
+:is(#pulse,#optics,#adapt,#fibre,#groom) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+:is(#pulse,#optics,#adapt,#fibre,#groom) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
+:is(#pulse,#optics,#adapt,#fibre,#groom) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
+:is(#pulse,#optics,#adapt,#fibre,#groom) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
+:is(#pulse,#optics,#adapt,#fibre,#groom) h3{margin-top:1.5em}
+:is(#pulse,#optics,#adapt,#fibre,#groom) .mobile img{border-radius:13px}
+:is(#pulse,#optics,#adapt,#fibre,#groom) .wipe input{touch-action:pan-y}
 #adapt .sequence{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);margin:1.4rem 0 3rem}
 #adapt .sequence img{display:block;width:100%;height:auto;border-radius:10px}
 #adapt .sequence b{color:var(--sky);font-variant-numeric:tabular-nums}
 #adapt .sequence figcaption{font-size:.9rem;margin-top:10px}
 #adapt kbd{border:1px solid #668490;border-radius:6px;padding:0 6px;font-family:monospace}
 @media(max-width:640px){#adapt .sequence{grid-template-columns:1fr;gap:20px}#adapt .sequence img{aspect-ratio:3.1;object-fit:cover;object-position:50% 64%}}
-#fibre .jog{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#fibre .jog output{color:var(--sky);font-variant-numeric:tabular-nums}
-#fibre .jog button{flex:0 1 33%}
-#fibre kbd{font-family:monospace;padding:0 7px;border:1px solid #738b94;border-radius:4px}
-#fibre .flowpair{margin:24px auto}
-#fibre .log-shot{width:100%;height:auto;border-radius:12px;display:block}
+:is(#fibre,#groom) .jog{display:flex;align-items:center;justify-content:space-between;gap:8px}
+:is(#fibre,#groom) .jog output{color:var(--sky);font-variant-numeric:tabular-nums}
+:is(#fibre,#groom) .jog button{flex:0 1 33%}
+:is(#fibre,#groom) kbd{font-family:monospace;padding:0 7px;border:1px solid #738b94;border-radius:4px}
+:is(#fibre,#groom) .flowpair{margin:24px auto}
+:is(#fibre,#groom) .log-shot{width:100%;height:auto;border-radius:12px;display:block}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#fibre">제작 기록</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#groom">제작 기록</a></nav>
 <main>
 <header class="curves story14">
-<img src="/log/fibre-live-hero.webp" alt="빛을 받으며 무전을 듣는 한이솔" fetchpriority="high" width="1120" height="630">
-<small>테헤란로　 /　1.23.0</small>
-<h1>바람결과<br>눈빛</h1>
-<p>시선이 돌아오고, 머리끝이 한 박자 늦게 따라옵니다.<br>이솔이 무전에 답하는 순간을 가까이에서 살펴보세요.</p>
-<div class="cta"><a href="/?episode=han-face">이솔의 표정 보기</a><a href="/?episode=han-walk">삼성역에서 걷기</a><a href="/?episode=han-drive">운전석에 앉기</a></div>
+<img src="/log/groom-live-hero.webp" alt="빛을 받으며 무전을 듣는 한이솔" fetchpriority="high" width="1120" height="630">
+<small>테헤란로　 /　1.24.0</small>
+<h1>걸음과<br>머릿결</h1>
+<p>걷다가 달리기로 바꿔 보세요.<br>이솔의 발이 땅에 닿고 나서도 머리끝은 잠시 더 흔들립니다.</p>
+<div class="cta"><a href="/?episode=han-hair">머릿결 직접 보기</a><a href="/?episode=han-walk">삼성역에서 걷기</a><a href="/?episode=han-drive">운전석에 앉기</a></div>
 </header>
+<section id="groom">
+<small>한이솔　 /　머리카락과 옷깃</small>
+<div class="film">
+<figure>
+<video controls preload="none" playsinline muted loop width="704" height="396" poster="/log/groom-live-walk.webp" aria-label="한이솔의 걷기, 달리기, 고개 돌리기, 운전 동작을 한 장면씩 보기">
+<source src="/log/groom-motion.mp4" type="video/mp4">
+<a href="/log/groom-motion.mp4">8초 영상 열기</a>
+</video>
+<div class="chapters" role="group" aria-label="동작 선택">
+<button type="button" data-at="0"><time>0:00</time>걷기</button>
+<button type="button" data-at="2"><time>0:02</time>달리기</button>
+<button type="button" data-at="4"><time>0:04</time>고개 돌리기</button>
+<button type="button" data-at="6"><time>0:06</time>운전</button>
+</div>
+<div class="chapters jog" role="group" aria-label="한 장씩 보기">
+<button type="button" data-step="-1">이전 장</button><output aria-label="영상 위치">1 / 160</output><button type="button" data-step="1">다음 장</button>
+</div>
+</figure>
+<div><h2>발이 닿는 순간</h2>
+<p>‘달리기’를 누른 뒤 한 장씩 넘겨 보세요. 목덜미에서 시작한 움직임이 길이가 다른 24개 모발 묶음의 끝까지 이어집니다.</p>
+<p>직접 보기에서는 화면을 끌어 각도를 바꾸고, ‘걷기’와 ‘달리기’를 번갈아 선택하세요. ‘대기’를 누르면 머리카락이 다시 가라앉습니다.</p>
+<div class="cta"><a href="/?episode=han-hair">동작 바꿔 보기</a><a href="/?episode=han-driver">조수석에서 보기</a></div></div>
+</div>
+<h2>재킷에서 떨어진 머리카락</h2>
+<p>경계선을 움직여 같은 동작을 비교하세요. 왼쪽은 1.23, 오른쪽은 1.24입니다.</p>
+<figure>
+<div class="wipe">
+<img src="/log/groom-live-run.webp" alt="1.24 한이솔의 달리는 뒷모습" width="1120" height="630" loading="lazy">
+<img src="/log/groom-prior-run.webp" alt="1.23 한이솔의 달리는 뒷모습" width="1120" height="630" loading="lazy">
+<span>1.23</span><span>1.24</span><i></i><input type="range" min="0" max="100" value="43" aria-label="달리는 뒷모습 전후 비교">
+</div>
+<figcaption>달릴 때 머리카락에 끌려 늘어나던 옷깃을 분리했습니다.</figcaption>
+</figure>
+<div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/groom-live-walk.webp" alt="1.24 한이솔의 걷는 뒷모습" width="1120" height="630" loading="lazy">
+<img src="/log/groom-prior-walk.webp" alt="1.23 한이솔의 걷는 뒷모습" width="1120" height="630" loading="lazy">
+<span>1.23</span><span>1.24</span><i></i><input type="range" min="0" max="100" value="43" aria-label="걷는 뒷모습 전후 비교">
+</div>
+<figcaption>걸음에 따라 각 묶음이 조금씩 다른 궤적을 그립니다.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/groom-live-ends.webp" alt="1.24 한이솔의 묶은 머리 끝" width="1120" height="630" loading="lazy">
+<img src="/log/groom-prior-ends.webp" alt="1.23 한이솔의 묶은 머리 끝" width="1120" height="630" loading="lazy">
+<span>1.23</span><span>1.24</span><i></i><input type="range" min="0" max="100" value="43" aria-label="묶은 머리 끝 전후 비교">
+</div>
+<figcaption>굵은 묶음 사이에 384가닥의 잔머리를 더하고 끝으로 갈수록 가늘어지게 했습니다.</figcaption>
+</figure>
+</div><h2>귀에서 목덜미로</h2><figure>
+<div class="wipe">
+<img src="/log/groom-live-ear.webp" alt="1.24 한이솔의 귓불 뒤쪽" width="1120" height="630" loading="lazy">
+<img src="/log/groom-prior-ear.webp" alt="1.23 한이솔의 귓불 뒤쪽" width="1120" height="630" loading="lazy">
+<span>1.23</span><span>1.24</span><i></i><input type="range" min="0" max="100" value="43" aria-label="귓불 뒤쪽 전후 비교">
+</div>
+<figcaption>귓바퀴 뒤쪽에 곡면을 다섯 겹으로 이어 붙이고, 피부에 닿는 곳의 음영을 다듬었습니다.</figcaption>
+</figure>
+<div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/groom-live-knot.webp" alt="1.24 한이솔의 머리끈과 잔머리" width="1120" height="630" loading="lazy">
+<img src="/log/groom-prior-knot.webp" alt="1.23 한이솔의 머리끈과 잔머리" width="1120" height="630" loading="lazy">
+<span>1.23</span><span>1.24</span><i></i><input type="range" min="0" max="100" value="43" aria-label="머리끈과 잔머리 전후 비교">
+</div>
+<figcaption>머리끈은 고개를 따라 움직이고 아래쪽 모발은 뒤늦게 따라옵니다.</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/groom-live-collar.webp" alt="1.24 한이솔의 옆에서 본 목깃" width="1120" height="630" loading="lazy">
+<img src="/log/groom-prior-collar.webp" alt="1.23 한이솔의 옆에서 본 목깃" width="1120" height="630" loading="lazy">
+<span>1.23</span><span>1.24</span><i></i><input type="range" min="0" max="100" value="43" aria-label="옆에서 본 목깃 전후 비교">
+</div>
+<figcaption>머리카락에 가려졌던 재킷 뒷면에 옷감과 봉제선을 복원했습니다.</figcaption>
+</figure>
+</div><figure>
+<div class="wipe">
+<img src="/log/groom-live-seat.webp" alt="1.24 한이솔의 운전 중 옆모습" width="1120" height="630" loading="lazy">
+<img src="/log/groom-prior-seat.webp" alt="1.23 한이솔의 운전 중 옆모습" width="1120" height="630" loading="lazy">
+<span>1.23</span><span>1.24</span><i></i><input type="range" min="0" max="100" value="43" aria-label="운전 중 옆모습 전후 비교">
+</div>
+<figcaption>조수석에서 바라본 이솔입니다. 차 안에서는 머리카락의 흔들림이 줄어듭니다.</figcaption>
+</figure>
+<h2>삼성역에서 출발하기</h2>
+<div class="flowpair">
+<figure><img class="log-shot" src="/log/groom-foot.webp" width="1120" height="630" alt="삼성역 도로 옆에서 걷는 이솔" loading="lazy"><figcaption>키보드로 걷다가 F로 탑승</figcaption></figure>
+<figure><img class="log-shot" src="/log/groom-corner.webp" width="1120" height="630" alt="운전석에서 오른쪽으로 조향하는 모습" loading="lazy"><figcaption>C로 운전석 전환 후 조향</figcaption></figure>
+</div>
+<details><summary>세로 화면의 도보와 운전석 보기</summary><div class="mobile">
+<img src="/log/groom-mobile-foot.webp" alt="세로 화면의 도보 조작" width="390" height="844" loading="lazy">
+<img src="/log/groom-mobile-cockpit.webp" alt="세로 화면의 운전석 시점" width="390" height="844" loading="lazy">
+</div></details>
+<p><a href="/credits.html#groom">제작에 참고한 오픈소스</a> · <a href="https://github.com/shko241125/teheran-story/blob/main/docs/GROOM.md">모발 모델링과 충돌 실험 기록</a></p>
+</section>
 <section id="fibre">
+<h2>1.23　바람결과 눈빛</h2>
 <small>한이솔　 /　움직임 관찰</small>
 <div class="film">
 <figure>
@@ -1335,13 +1428,13 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 </main>
 <footer><span>지도 © OpenStreetMap contributors · 서울특별시</span><a href="/credits.html">자료와 제작 정보</a><a href="https://github.com/shko241125/teheran-story">GitHub ↗</a></footer>
 <script>
-{
- const film=document.querySelector('#fibre video')
- const counter=document.querySelector('#fibre output')
+for(const chapter of document.querySelectorAll('#groom,#fibre')){
+ const film=chapter.querySelector('video')
+ const counter=chapter.querySelector('output')
  const current=()=>Math.max(0,Math.min(159,Math.floor(film.currentTime*20+.0001)))
  const refresh=()=>counter.textContent=(current()+1)+' / 160'
  for(const event of ['timeupdate','seeked','loadedmetadata'])film.addEventListener(event,refresh)
- for(const step of document.querySelectorAll('#fibre [data-step]')){
+ for(const step of chapter.querySelectorAll('[data-step]')){
   step.onclick=()=>{
    film.pause()
    const frame=Math.max(0,Math.min(159,current()+Number(step.dataset.step)))

@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.24.0　걸음과 머릿결
+
+[묶은 머리 직접 움직여 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-hair) · [8초 영상과 일곱 장면 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#groom) · [설계, 참고 자료와 검증](docs/GROOM.md)
+
+뒤쪽에서 **걷기 → 달리기 → 대기**를 눌러 보세요. 한이솔의 목깃에 붙어 있던 머리카락을 분리해 24개 묶음으로 만들고 384가닥의 잔머리에 서로 다른 탄성을 주었습니다. 귀 뒤와 목깃도 새로 다듬었습니다.
+
 ## 1.23.0　바람결과 눈빛
 
 [눈가·턱선·머리 가까이 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [8초 영상과 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#fibre) · [참고 자료와 구현 기록](docs/FIBRE.md)

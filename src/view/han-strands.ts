@@ -11,7 +11,7 @@ export const hanHair=/* glsl */ `
    float back=smoothstep(43.,61.,scalpZ)*smoothstep(1504.,1563.,scalpY);
    float crown=smoothstep(1661.,1682.,scalpY);
    float cap=max(max(back,fringe)*brown,crown);
-   float tail=smoothstep(1209.,1258.,scalpY)*(1.-smoothstep(1545.,1580.,scalpY))*
+   float tail=smoothstep(1481.,1493.,scalpY)*(1.-smoothstep(1545.,1580.,scalpY))*
      smoothstep(65.,109.,scalpZ)*(1.-smoothstep(32.,61.,ax));
    hairMask=max(cap,tail*(1.-smoothstep(.175,.39,diffuseColor.g)));
    // Strands fan from the part, sweep across the temple and converge at

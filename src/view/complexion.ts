@@ -296,14 +296,22 @@ const hanSurface=`
  diffuseColor.rgb*=1.-jawZone*(.065*cords+.087*throat);
  vec2 chart=vec2(restMM.x+sign(restMM.x)*max(restMM.z+41.,0.)*.53,y);
  vec4 pore=texture2D(uRelief,chart/16.)*2.-1.;
- // The source capture baked dark ponytail colour into the jacket.
- // Classify the underlying fabric by its Tail / TailTip weights before
- // treating dark pigment as hair. The two surfaces separate on a run.
- float yoke=smoothstep(1210.,1262.,restMM.y)*(1.-smoothstep(1449.,1467.,restMM.y))
-           *smoothstep(34.,73.,restMM.z)*(1.-smoothstep(48.,76.,ax));
- float threshold=mix(.076,.31,smoothstep(1398.,1432.,restMM.y));
- float dye=yoke*(1.-smoothstep(.004,threshold,hanTail))*(1.-smoothstep(.165,.325,diffuseColor.g));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.586,.385,.483)*(1.+.034*pore.b),dye);
+ // The freed yoke has no source UVs across its new seam. Project
+ // continuous rose jersey here, fading out on intact shoulder fabric.
+ float rearCloth=smoothstep(1184.,1237.,restMM.y)*smoothstep(44.,67.,restMM.z)
+                 *(1.-smoothstep(49.,75.,ax))*(1.-smoothstep(1486.,1498.,restMM.y));
+ float binding=restMM.y-1484.+.0046*ax*ax;
+ float collarAA=clamp(fwidth(binding),.22,3.);
+ float welt=1.-smoothstep(.3,.79+collarAA,abs(binding+3.2));
+ float roll=exp(-.126*binding*binding);
+ vec3 knit=vec3(.563,.36,.459)*(1.+.026*pore.b+.105*roll-.115*welt);
+ knit*=1.-.18*smoothstep(1476.,1495.,restMM.y);
+ vec3 neckline=mix(knit,vec3(.502,.294,.206),smoothstep(4.,7.,binding));
+ diffuseColor.rgb=mix(diffuseColor.rgb,neckline,rearCloth);
+ roughnessFactor=mix(roughnessFactor,.79,rearCloth);
+ // On the inside fold of the rolled collar use the continuous outer
+ // normal. The atlas is two-sided and Three flips the lining at grazing angles.
+ if(!gl_FrontFacing&&rearCloth>.54&&restMM.y>1400.)normal=-normal;
  float footprint=length(fwidth(chart));
  float closeDetail=1.-smoothstep(.45,1.8,footprint);
  // Expression-driven folds. The centre of the nasolabial groove moves
@@ -358,7 +366,7 @@ ${hanLobe}
  // Keep a projected sliver of the jacket off the side of the neck.
  float collar=smoothstep(1447.,1457.,restMM.y)*(1.-smoothstep(1478.,1506.,restMM.y));
  float spillNeck=collar*smoothstep(9.,22.,restMM.z)*(1.-smoothstep(42.,52.,ax));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.492,.285,.194),spillNeck*smoothstep(.43,.66,diffuseColor.g));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.492,.285,.194),spillNeck*(1.-rearCloth)*smoothstep(.26,.47,diffuseColor.g));
 ${hanJacket}
 `
 const hanDepth=cartilage+`
@@ -429,12 +437,6 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0},
   }
   if(han){
    mat.map!.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4)
-   const tag='varying float hanTail;\n'
-   shader.vertexShader=tag+shader.vertexShader.replace('#include <begin_vertex>',`
-    #include <begin_vertex>
-    hanTail=dot(skinWeight,step(vec4(4.5),skinIndex)-step(vec4(6.5),skinIndex));
-   `)
-   shader.fragmentShader=tag+shader.fragmentShader
    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',hanSurface+tissue)
     .replace('#include <opaque_fragment>',hanBounce+'\n#include <opaque_fragment>')
    return
