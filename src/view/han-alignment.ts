@@ -15,6 +15,7 @@ export function alignHan(clip:T.AnimationClip){
  if(!neck||!head)return
  const q=new T.Quaternion(),rot=new T.Quaternion()
  const x=new T.Vector3(1,0,0),y=new T.Vector3(0,1,0),z=new T.Vector3(0,0,1)
+ const direction=new T.Vector3(),hinge=new T.Vector3()
  const gait=clip.name==='Walk'||clip.name==='Run'
  const pelvis=keys.get('Hips.position')
  const lateral=gait&&pelvis?new T.LinearInterpolant(pelvis.times,pelvis.values,3):undefined
@@ -45,6 +46,11 @@ export function alignHan(clip:T.AnimationClip){
     // inward deviation without twisting the wrist or moving its pivot.
     q.premultiply(rot.setFromAxisAngle(x,-.329))
     q.premultiply(rot.setFromAxisAngle(z,name.endsWith('L')?.086:-.104))
+    // Both links point down local +Y. Remove swing in the measured
+    // hinge plane, retaining twist and a small pole for the flex study.
+    direction.copy(y).applyQuaternion(q)
+    hinge.crossVectors(y,direction).normalize()
+    q.premultiply(rot.setFromAxisAngle(hinge,.012-y.angleTo(direction)))
    }
    if(name==='Neck')q.multiply(rot.setFromAxisAngle(x,degrees*lift))
    if(name==='Head')q.premultiply(rot.setFromAxisAngle(x,-degrees*(lift+lift*.19)))

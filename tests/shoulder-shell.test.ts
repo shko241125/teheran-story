@@ -82,21 +82,22 @@ test('The fitted torso has one shallow lumbar curve and a continuous front over 
  }
  const centre=Array.from({length:21},(_,i)=>depth(0,(1000+i*20)/1000))
  console.log('Back depths every 20 mm',centre.map(Math.round))
- assert(centre[9]>81&&centre[9]<88)
- assert(centre[13]>86&&centre[13]<94)
- assert(Math.max(...centre)-Math.min(...centre)<18)
+ assert(centre[9]>94&&centre[9]<102)
+ assert(centre[13]>102&&centre[13]<109)
+ assert(Math.max(...centre)-Math.min(...centre)<19)
  for(let i=1;i<centre.length-1;i++){
   assert(Math.abs(centre[i-1]-2*centre[i]+centre[i+1])<5)
-  if(i>=9)assert(centre[i+1]>=centre[i]-.6)
+  if(i>=9&&i<15)assert(centre[i+1]>=centre[i]-.6)
+  if(i>=17)assert(centre[i+1]<centre[i])
  }
  for(const side of [-1,1]){
-  assert(depth(side*.03,1.14)>depth(0,1.14)+1)
+  assert(Math.abs(depth(side*.03,1.14)-depth(0,1.14))<1)
   // Keep the body of the scapula under the knit, but make the
   // high ridge recede into the collar instead of projecting past it.
   const blade=depth(side*.08,1.34)-depth(0,1.34)
   const top=depth(side*.08,1.4)-depth(0,1.4)
-  assert(blade>5&&blade<6.5)
-  assert(top> -5&&top<0)
+  assert(blade> -6&&blade< -2)
+  assert(top> -9&&top< -1)
   assert(Math.abs(blade-(depth(-side*.08,1.34)-depth(0,1.34)))<1)
   assert(depth(side*.08,1.34)>depth(side*.125,1.34)+5)
  }
@@ -445,7 +446,7 @@ test('Deep bend inspection preserves both bones, the sampled inner gap and the o
   return {upper,joint,hand,rest:joint.quaternion.clone(),a:joint.position.length(),b:hand.position.length()}
  })
  const p=mesh.geometry.attributes.position,idx=mesh.geometry.index!.array
- for(const deg of [45,75,90,105,120,135,120]){
+ for(const deg of [45,75,90,105,120,135,120,45]){
   elbows.degrees=deg
   elbows.apply()
   grip.support!();grip.effort!.update(.25);motion.update(.25)
@@ -456,6 +457,14 @@ test('Deep bend inspection preserves both bones, the sampled inner gap and the o
    const v=hand.getWorldPosition(new T.Vector3()).sub(centre)
    assert(Math.abs(u.length()-a)<1e-5&&Math.abs(v.length()-b)<1e-5)
    assert(Math.abs(180-T.MathUtils.radToDeg(u.angleTo(v))-deg)<.01)
+   const fold=upper.getObjectByName('SleeveFold'+joint.name.slice(-1))
+   assert.equal(fold?.visible??false,deg>=120)
+   if(deg===135){
+    assert(fold instanceof T.Mesh)
+    const crest=fold.localToWorld(new T.Vector3(0,0,.075)).sub(centre)
+    const inside=u.clone().normalize().add(v.clone().normalize()).normalize()
+    assert(crest.dot(inside)>.074&&crest.angleTo(inside)<.001)
+   }
    if(deg<120&&deg!==90)continue
    // Section through the flexion plane. Check both sides of the
    // concave arc against its bisector, even on triangles with good area.

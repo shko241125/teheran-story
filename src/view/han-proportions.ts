@@ -62,13 +62,23 @@ const frontLine=profile([
  [1320,92,25,11],[1350,76,22,5],[1380,55,18,1],[1410,29,16,0]
 ])
 // Back: centre, lateral roll, lumbar columns, scapula, pelvis.
-const backLine=profile([
+const lateralBack=profile([
  [815,81,4,0,0,4],[855,90,5,0,0,6.5],[895,94,6,0,0,8.3],
  [935,94.8,7,.2,0,5],[975,93.5,8,.7,0,2.1],[1015,91.6,9.4,1.3,0,.4],
  [1060,89.5,10.5,2.2,0,0],[1100,88,11.5,3.6,0,0],[1140,87.3,11.8,4.85,0,0],
  [1180,87.6,11.9,3.8,0,0],[1220,89.2,12,2.3,1.6,0],[1260,91.5,12,1.5,5,0],
  [1300,94,11,1,9,0],[1340,96,9,.5,13.5,0],[1370,98,7,0,10,0],
  [1400,99,5,0,6,0],[1430,98,2,0,4,0]
+])
+const backLine=profile([
+ [815,81,4,0,0,4],[855,90,5,0,0,6.5],[895,94,6,0,0,8.3],
+ [935,94.8,7,.2,0,5],[975,93.5,8,.7,0,2.1],[1015,91.6,9.4,1.3,0,.4],
+ // Carry the thoracic arc across the midline. The compressed jacket
+ // follows one broad surface with only a trace of paired blade relief.
+ [1060,92,10.5,2.2,0,0],[1100,93.4,11,2.4,0,0],[1140,95.8,11,2.4,0,0],
+ [1180,99,11,1.9,0,0],[1220,102.5,11,1.3,.4,0],[1260,106,11,1,1,0],
+ [1300,109,10,1,2,0],[1340,109,9,.5,2,0],[1370,106,8,0,1,0],
+ [1400,101,6,0,0,0],[1430,98,2,0,0,0]
 ])
 const bell=(x:number)=>Math.exp(-x*x)
 function panelDepth(u:number,h:number,z:number){
@@ -88,16 +98,20 @@ function panelDepth(u:number,h:number,z:number){
   const cover=smooth(4,Math.max(30,depth-42),-z)
   return lerp(z,-depth,.89*pelvis*side*cover*smooth(1410,1350,h))
  }
+ // Preserve the underarm circumference where the sleeve joins the
+ // torso. Blend into the rounder back before reaching that seam.
  const [centre,roll,columns,blade,seat]=backLine(h)
+ const [edge,drop,ridgeHeight,relief]=lateralBack(h)
+ const blend=smooth(116,65,u)
  // The paired columns fan out towards the pelvis. Keep their
  // ridges broad and ease into the sacrum above the waistband.
  const span=33+10*smooth(1160,980,h)
- const ridge=columns*(bell((u-span)/21.8)+bell((u+span)/21.8))
+ const ridge=lerp(ridgeHeight,columns,blend)*(bell((u-span)/21.8)+bell((u+span)/21.8))
  const tip=78+.16*(h-1310)
- const scapula=blade*bell((u-tip)/39)
+ const scapula=lerp(relief,blade,blend)*bell((u-tip)/39)
  const hip=seat*bell((u-70)/54)
- const target=centre-roll*r*r-2*r**4+ridge+scapula+hip
- const cover=smooth(1,Math.max(33,target-34),z)
+ const target=lerp(edge,centre,blend)-lerp(drop,roll,blend)*r*r-2*r**4+ridge+scapula+hip
+ const cover=smooth(1,Math.max(33,target-34-21*blend*smooth(1010,1150,h)*smooth(1360,1280,h)),z)
  return lerp(z,target,.92*pelvis*side*cover*smooth(1430,1370,h))
 }
 
@@ -251,7 +265,9 @@ export function fitProportions(g:T.BufferGeometry){
  const h=.15
  for(let i=0;i<p.count;i++){
   const x=p.getX(i)*1000,y=p.getY(i)*1000,z=p.getZ(i)*1000
-  if(y<=110||y>=1430)continue
+  // Include the entire posterior shoulder falloff. Cutting the fit at
+  // 1430 left a ledge between the last fitted row and the collar.
+  if(y<=110||y>=1452)continue
   fit(x,y,z,d)
   // The normal follows the inverse transpose of the local deformation,
   // preserving the original seams and normal detail across atlas islands.

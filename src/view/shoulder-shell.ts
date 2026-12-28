@@ -1,3 +1,4 @@
+import {SleeveFold} from './sleeve-fold'
 import type {JacketContact} from './jacket-contact'
 import * as T from 'three'
 import {clamp,lerp,smooth} from '../math'
@@ -15,12 +16,12 @@ const bell=(v:number)=>Math.exp(-v*v)
 // rows describe axial slip, the next three describe depth (mm).
 // Each triplet separates the inner pad, rear cap and oblique margins.
 const foldSamples=[
- [8.904, 10.460, 14.033, 7.849, -6.909],
- [-1.601, -8.872, -9.675, -8.726, -2.106],
- [-0.786, 3.229, 6.189, 4.801, -1.621],
- [-19.828, -13.565, -10.537, -3.082, -2.171],
- [-8.813, -6.255, -2.441, -4.272, 1.136],
- [-9.294, -8.355, -3.964, -2.154, -1.964]
+ [9.234, 9.591, 12.866, 8.258, -7.783],
+ [-1.708, -8.968, -9.730, -8.753, -2.115],
+ [-0.108, 3.583, 4.789, 5.306, -3.179],
+ [-18.291, -13.933, -11.079, -2.104, -2.958],
+ [-8.949, -6.270, -2.429, -4.255, 1.143],
+ [-9.154, -6.066, -0.968, -4.239, -2.438]
 ]
 
 // Local deformation modes, in mm. Positive z is behind the wearer.
@@ -230,11 +231,14 @@ class Girdle {
  private arm:T.Object3D
  private elbow:T.Object3D
  private wrist:T.Object3D
+ readonly fold:SleeveFold
+ angle=0
  bend=0
  contact=0
  constructor(root:T.Object3D,private index:number){
   const joint=(name:string)=>root.getObjectByName(name+(index?'R':'L'))!
   this.clavicle=joint('Clavicle');this.arm=joint('Arm');this.elbow=joint('Forearm');this.wrist=joint('Hand')
+  this.fold=new SleeveFold(this.elbow,this.wrist)
  }
  sample(values:Float32Array){
   // Measure in the chest frame, after steering IK. World yaw, slope,
@@ -244,6 +248,7 @@ class Girdle {
   const angle=this.elbow.position.angleTo(direction.copy(this.wrist.position).applyQuaternion(this.elbow.quaternion))
   this.bend=smooth(.46,1.81,angle)
   this.contact=smooth(1.74,2.41,angle)
+  this.angle=angle
   const d=direction.copy(this.elbow.position).normalize().applyQuaternion(orientation)
   const axis=outer.set(1,0,0).applyQuaternion(orientation)
   const socket=outerSocket.copy(this.arm.position).applyQuaternion(this.clavicle.quaternion)
@@ -327,6 +332,7 @@ export class ShoulderMotion {
    this.pose[b+4]=stage>=2?skin[k]-root[k]:0
    this.pose[b+5]=stage>=2?skin[k+1]-root[k+1]:0
    this.pose[b+6]=stage?this.sides[j].bend:0
+   this.sides[j].fold.update(stage?this.sides[j].angle:0)
    this.pose[b+7]=stage?this.sides[j].contact:0
    this.pose[b+8]=stage===3?.18*(cloth[k]-skin[k]):0
    this.pose[b+9]=stage===3?.12*(cloth[k+1]-skin[k+1])+.065*cloth[k+3]-.054*cloth[k]:0

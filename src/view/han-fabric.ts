@@ -32,7 +32,7 @@ export const hanJacket=/* glsl */ `
  float reach=drape.x,raise=drape.y,twist=drape.z,closeArm=drape.w;
  float spine=rear*(1.-smoothstep(2.,33.,u))*smoothstep(1025.,1130.,h)*(1.-smoothstep(1370.,1440.,h));
  float bladeU=u-80.-.17*(h-1320.)-6.*reach;
- float scapular=rear*clothLobe(bladeU/49.)*clothLobe((h-1320.-6.*raise)/66.);
+ float scapular=.18*rear*clothLobe(bladeU/49.)*clothLobe((h-1320.-6.*raise)/66.);
  float backPanel=rear*torso*smoothstep(1006.,1039.,h)*(1.-smoothstep(1404.,1436.,h));
  // Follow the outside of the sleeve, clear of its compressing inner pad.
  // Keep the seam parallel to each shaft, with a continuous transition
@@ -107,7 +107,7 @@ export const hanJacket=/* glsl */ `
  float jersey=max(armFit,stretch)*(1.-shirt);
  base=mix(base,vec3(.778,.520,.575),jersey*.75);
  vec3 knit=base*mix(vec3(1.04,.91,.942),vec3(1.),shirt);
- knit*=1.-panelShade*vec3(.116,.216,.146)-vec3(.065,.146,.098)*highBack;
+ knit*=1.-panelShade*vec3(.116,.216,.146)-vec3(.038,.076,.048)*highBack;
  // Broad knitted panels follow the lumbar columns and the curve
  // of the obliques. They remain in material space during a turn.
  float span=33.+10.*(1.-smoothstep(980.,1160.,h));
@@ -125,6 +125,10 @@ export const hanJacket=/* glsl */ `
  float spec=.62+.34*sin(centre*.9+.51)*fineFade;
  knit=mix(knit,vec3(.974,.848,.806)*spec,satin);
  knit=mix(knit,vec3(.94,.934,.864),max(max(accent,.64*strap),.46*piping)*.89*seamFade);
+ // Diffuse occlusion at fabric contact fades with the bend. Keep the
+ // outer elbow and the resting arm clear of a painted crease.
+ float compression=clothBend*inseam*clothLobe((h-1093.)/49.);
+ knit*=1.-vec3(.21,.28,.25)*compression;
  diffuseColor.rgb=mix(diffuseColor.rgb,knit,cloth);
  roughnessFactor=mix(roughnessFactor,.729-.084*panelShade-.089*thread-.25*satin-.195*enamel+.034*ribs,cloth);
 

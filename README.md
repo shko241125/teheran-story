@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.38.0　등과 어깨, 깊게 굽힌 팔
+
+[등과 어깨 관찰](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#back) · [양팔 135° 굽힘](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#flex-135) · [전후 비교와 실제 게임 화면](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#line)
+
+목깃 바로 아래에서 튀어나오던 경계를 다듬고 어깨 사이부터 허리 위까지 등판을 둥글게 채웠습니다. 서 있을 때는 양팔을 곧게 내립니다. 팔을 깊게 굽히면 안쪽에 접히는 원단이 관절을 따라 움직여 소매 사이로 배경이 비치는 현상을 줄입니다.
+
 ## 1.37.0　사선에서 본 팔꿈치와 양팔의 정렬
 
 [관찰실에서 135°로 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#flex-135) · [전후 8쌍과 게임 장면 8개](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#arc) · [단면 측정](docs/FLEX.md)

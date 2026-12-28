@@ -28,7 +28,7 @@ test('The jacket, hip, sleeve and calf sections follow the fitted bones on both 
    peak=Math.max(peak,Math.abs(point.y-y))
    adjusted++
   }
-  if(point.y>=1.43||point.y<=.11)assert(point.equals(v.fromBufferAttribute(ref,i)))
+  if(point.y>=1.452||point.y<=.11)assert(point.equals(v.fromBufferAttribute(ref,i)))
   assert(Number.isFinite(point.x+point.z))
   if(v.fromBufferAttribute(raw.attributes.normal,i).length()>.9)
    assert(Math.abs(v.fromBufferAttribute(n,i).length()-1)<.001)
@@ -165,8 +165,8 @@ test('Sleeve centres follow the bind axes and idle leaves both elbows slightly f
    const upper=b.clone().sub(a),lower=c.sub(b)
    const bend=T.MathUtils.radToDeg(upper.angleTo(lower))
    upper.z=0;lower.z=0
-   assert(T.MathUtils.radToDeg(upper.angleTo(lower))<3.2)
-   assert(bend>8&&bend<13,side+' '+bend)
+   assert(T.MathUtils.radToDeg(upper.angleTo(lower))<.5)
+   assert(bend>.5&&bend<.9,side+' '+bend)
   }
  }
 })
