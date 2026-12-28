@@ -1,3 +1,4 @@
+import {alignHan,centreJoints} from '../src/view/han-alignment.ts'
 /** Project the exported hair onto actual skinned jacket triangles. Unlike the
  * runtime constraint this measurement uses no fitted collar profile. The
  * full reconstructed collar is included. --original checks the old scan.
@@ -18,7 +19,10 @@ scene.updateMatrixWorld()
 const body=meshes.find(o=>o.geometry.boundingBox.min.y<.2)
 const original=process.argv.includes('--original')||process.argv.includes('--control')
 body.geometry=shapeHan(body.geometry)
-if(!original)body.geometry=releaseYoke(body.geometry)
+if(!original){
+ body.geometry=centreJoints(releaseYoke(body.geometry))
+ animations.forEach(alignHan)
+}
 const hair=meshes.find(o=>o.geometry.boundingBox.min.y>1.2&&o.geometry.boundingBox.max.y>1.65)
 const chest=scene.getObjectByName('Chest'),head=scene.getObjectByName('Head')
 const bind=chest.matrixWorld.clone(),t=new T.Matrix4(),v=new T.Vector3()

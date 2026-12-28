@@ -1,3 +1,4 @@
+import {alignHan,centreJoints} from '../src/view/han-alignment.ts'
 // Independently rasterize the front surface of each production seat in
 // 1 mm cells. Compare actual posed geometry with the mesh, not the proxy.
 import assert from 'node:assert/strict'
@@ -40,7 +41,8 @@ async function upholstery({id,seat}){
 
 const {scene,animations}=await readRig('isol-han','Drive')
 const m=scene.getObjectByName('Han_Isol_1'),head=scene.getObjectByName('Head')
-m.geometry=releaseYoke(shapeHan(m.geometry))
+m.geometry=centreJoints(releaseYoke(shapeHan(m.geometry)))
+animations.forEach(alignHan)
 scene.updateMatrixWorld(true)
 const motion=new HairMotion(scene.getObjectByName('Han_Isol_4'),head,scene,false,true)
 const {groom}=motion

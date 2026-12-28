@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.28.0　전신 균형과 손목
+
+[자세 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#balance) · [조향 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#wrist) · [손목과 손](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#grip) · [전신](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#body) · [측정 방법과 결과](docs/WRIST.md)
+
+목과 머리의 기울기를 동작별로 보정하고 팔꿈치와 무릎을 중심으로 옷이 접히게 했습니다. 손목에 집중되던 회전을 아래팔 전체에 나눴습니다. 인물 관찰실의 **연속**으로 조향할 때의 손가락과 소매를, **급전환**으로 걷기와 전력 질주 사이의 움직임을 확인할 수 있습니다.
+
 ## 1.27.0　어깨부터 손끝까지
 
 [달리기 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#reach) · [양팔 살펴보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#grip) · [운전석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-drive) · [구현과 검증 기록](docs/REACH.md)

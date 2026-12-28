@@ -8,6 +8,7 @@ import {CARS,STEERING_LIMIT} from '../drive'
 import type {Game} from '../game'
 import {Recovery} from './recovery'
 import {ExhibitPanels} from './dashboard'
+import {MotionStudy} from './motion-study'
 import {DriverGrip} from './grip'
 import {Seatbelt} from './restraint'
 import {ActorView,CarView} from './assets'
@@ -105,6 +106,8 @@ export class Studio {
  private readonly grip=new DriverGrip(this.actor)
  private readonly wheelAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
  seated=false
+ readonly strides=new MotionStudy()
+ runningStudy=false
  steering=0
  seatLoad=0
  subject=0
@@ -188,6 +191,8 @@ export class Studio {
  }
  get offDuty(){return this.actor!==this.uniform}
  select(index:number,offDuty=false){
+  this.strides.stop(this.actor)
+  this.runningStudy=false
   this.fixation=this.tap=undefined
   this.attention.clear()
   this.gesture.restore()
@@ -376,7 +381,8 @@ export class Studio {
    this.attention.restore()
    this.gesture.restore()
    const quiet=this.reduced
-   this.actor.mixer.update(this.portrait&&quiet?0:dt)
+   if(this.runningStudy)this.strides.sample(this.actor,dt)
+   else this.actor.mixer.update(this.portrait&&quiet?0:dt)
    const m=this.portrait?this.mood:-1
    this.takeTime+=dt
    const pose={...dispatch(m,this.takeTime,quiet,this.horizontal),quiet}
@@ -425,6 +431,7 @@ export class Studio {
    if(car.door)car.door.rotation.y=-1.082*this.open
    if(car.rightDoor)car.rightDoor.rotation.y=1.082*this.open
   }
+  if(driver||this.seated)this.grip.support?.()
   if(driver||this.seated)this.actor.hair?.update(dt,this.seated,this.reduced,undefined,0,this.seated?this.seatLoad:undefined)
   // Reuse the turntable lights. A lower key in portrait mode reaches
   // the eyes and avoids a hot specular strip at the bridge of the nose.

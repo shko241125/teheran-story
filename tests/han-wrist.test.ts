@@ -48,7 +48,7 @@ test('Both wrists track the wheel at the knuckles without a kink or dismount off
   }
  }
  console.log({min,max,miss})
- assert(min>8&&max<15)
+ assert(min<5&&max<10,'allow neutral through centre and bound the full sweep')
  assert(miss<.0001)
 })
 

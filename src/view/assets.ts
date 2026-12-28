@@ -1,3 +1,4 @@
+import {alignHan,centreJoints} from './han-alignment'
 import {releaseYoke} from './han-yoke'
 import * as T from 'three'
 import {GLTFLoader,type GLTF} from 'three/addons/loaders/GLTFLoader.js'
@@ -25,6 +26,7 @@ const pending=new Map<string,Promise<GLTF>>()
 export async function model(id:string){
  if(!pending.has(id)){
   const job=loader.loadAsync('/models/'+id+'.glb').then(gltf=>{
+   if(gltf.scene.getObjectByName('Han_Isol'))gltf.animations.forEach(alignHan)
    // glTF requires the same number of shape keys on all primitives.
    // Drop zero copies before cloning, uploading or allocating hair buffers.
    mats(gltf.scene,(mesh,mat)=>{
@@ -191,6 +193,7 @@ export class ActorView {
  readonly pupils?:Pupil
  readonly eyeHead?:T.Object3D
  get glass(){return this.windowLight?.value??0}
+ readonly gripLoad=new T.Vector4()
  readonly facialMotion?:T.Vector4
  current=''
  shadow:T.Mesh
@@ -215,7 +218,7 @@ export class ActorView {
    if(this.windowLight){
     // Production GLBs already carry this fit. In dev keep edits to the
     // procedural surface visible without repacking on every reload.
-    if(import.meta.env.DEV&&mat.name==='Han_Atlas')m.geometry=releaseYoke(m.geometry.userData.fittedSurface?m.geometry:shapeHan(m.geometry))
+    if(import.meta.env.DEV&&mat.name==='Han_Atlas')m.geometry=centreJoints(releaseYoke(m.geometry.userData.fittedSurface?m.geometry:shapeHan(m.geometry)))
     if(mat.name==='Han_Eyes'&&m instanceof T.SkinnedMesh){
      const eyes=mat.clone()
      m.material=eyes
@@ -230,7 +233,7 @@ export class ActorView {
      // Keep window lighting local while sharing the underlying textures.
      const personal=mat.clone()
      m.material=personal
-     finishPortrait(personal,this.windowLight,this.facialMotion)
+     finishPortrait(personal,this.windowLight,this.facialMotion,this.gripLoad)
     }
    }
   })

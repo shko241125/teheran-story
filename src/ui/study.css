@@ -110,3 +110,12 @@ input{width:clamp(78px,9vw,155px);margin:0;accent-color:var(--accent);height:26p
  :is(#swap,#arms){padding-inline:6px}
  .motion:has(#arms:not([hidden])) #poses button{min-width:48px;padding-inline:6px}
 }
+
+@media(max-width:490px){
+ .motion:has(#arms:not([hidden])) #poses button{padding-inline:5px;min-width:43px}
+ #poses button{min-width:48px;padding-inline:8px}
+}
+@media(max-width:355px){
+ .motion:has(#arms:not([hidden])) :is(#poses button,#swap,#arms){font-size:12px;padding-inline:4px}
+ .motion:has(#arms:not([hidden])) #poses button{min-width:38px}
+}

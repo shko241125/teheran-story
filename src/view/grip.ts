@@ -2,6 +2,7 @@ import * as T from 'three'
 import type {CarView,ActorView} from './assets'
 import {clamp,smooth} from '../math'
 import {STEERING_LIMIT} from '../drive'
+import {fitForearms,WristFrame} from './forearm'
 import {fitPalms} from './han-palm'
 
 const position=(n:T.Object3D,out:T.Vector3)=>out.setFromMatrixPosition(n.matrixWorld)
@@ -28,6 +29,7 @@ const rimOrientation=new T.Quaternion(),identity=new T.Quaternion()
 class Arm {
  private side:number
  private rim?:T.Object3D
+ private frame?:WristFrame
  private digits:T.Object3D
  private adjusted=false
  private bones:T.Object3D[]
@@ -35,6 +37,7 @@ class Arm {
  constructor(person:ActorView,side:string){
   this.side=side==='R'?1:-1
   this.rim=person.skin.getObjectByName('Rim'+side)
+  if(this.rim&&person.skin.getObjectByName('Elbow'+side))this.frame=new WristFrame(person.skin,side)
   this.digits=person.skin.getObjectByName('Digits'+side)!
   this.bones=['Clavicle','Arm','Forearm','Hand'].map(key=>person.skin.getObjectByName(key+side)!)
  }
@@ -42,6 +45,7 @@ class Arm {
   if(!this.adjusted)return
   this.adjusted=false
   this.bones.forEach((b,i)=>b.quaternion.copy(this.base[i]))
+  this.frame?.reset()
   if(this.rim){this.rim.quaternion.identity();this.rim.position.setScalar(0)}
  }
  private begin(){
@@ -74,13 +78,14 @@ class Arm {
    // Ease the low elbow away from the ribs. A continuously moving
    // pole avoids the abrupt reversal of a projected resting elbow.
    hint.set(this.side*(.31-.22*lift+.12*lift*lift),-1,.08).applyQuaternion(cabin)
-   this.solve(hint,1,this.rim,.201+.031*steer*this.side+.023*steer*steer)
+   this.solve(hint,1,this.rim)
   }else this.solve()
   if(this.rim&&contact<1){
    // Fade on the same reversible timeline as the seated animation.
    for(let i=0;i<this.bones.length;i++)this.bones[i].quaternion.slerp(this.base[i],1-contact)
    this.rim.quaternion.slerp(identity,1-contact)
    this.rim.position.multiplyScalar(contact)
+   this.frame?.fade(1-contact)
   }
  }
  reach(point:T.Vector3,direction:T.Vector3,elbowHint:T.Vector3,amount:number){
@@ -93,14 +98,17 @@ class Arm {
   orientation.premultiply(motion)
   this.solve(elbowHint,amount)
  }
- private solve(elbowHint?:T.Vector3,amount=0,rim?:T.Object3D,bend=0){
+ private solve(elbowHint?:T.Vector3,amount=0,rim?:T.Object3D){
   const [joint,arm,forearm,hand]=this.bones
   const a=shoulder.distanceTo(elbow),fore=elbow.distanceTo(wrist)
-  // Keep a little wrist extension instead of locking the arm straight.
+  // Keep enough elbow flexion to absorb a steering reversal.
   // Solve to the knuckle using a forearm + palm triangle, then recover
   // its middle joint once the elbow is known.
   const span=rim?grasp.length():0
-  const b=rim?Math.sqrt(fore*fore+span*span+2*fore*span*Math.cos(bend)):fore
+  // Refine the reach using the bend allowed in each anatomical plane.
+  // A first pass needs only the elbow point, not a modified skeleton.
+  let bend=rim ? .15 : 0
+  let b=rim?Math.sqrt(fore*fore+span*span+2*fore*span*Math.cos(bend)):fore
   // At full lock the outside wrist moves past the resting reach.
   // Let the clavicle protract only as much as the arm needs.
   if(target.distanceTo(shoulder)>a+b-.009){
@@ -114,22 +122,30 @@ class Arm {
    swing(joint,humerus,pole)
    position(arm,shoulder);position(forearm,elbow)
   }
-  const d=clamp(aim.subVectors(target,shoulder).length(),Math.abs(a-b)+.0001,a+b-.0001)
-  aim.normalize()
-  const q=(a*a-b*b+d*d)/(2*d)
-  humerus.subVectors(elbow,shoulder)
-  if(elbowHint){
-   pole.copy(elbowHint).normalize().multiplyScalar(a)
-   pole.lerpVectors(humerus,pole,amount)
-  }else pole.copy(humerus)
-  pole.addScaledVector(aim,-pole.dot(aim)).normalize()
-  pole.multiplyScalar(Math.sqrt(Math.max(0,a*a-q*q))).addScaledVector(aim,q)
+  for(let pass=0;pass<(rim&&this.frame?2:1);pass++){
+   const d=clamp(aim.subVectors(target,shoulder).length(),Math.abs(a-b)+.0001,a+b-.0001)
+   aim.normalize()
+   const q=(a*a-b*b+d*d)/(2*d)
+   humerus.subVectors(elbow,shoulder)
+   if(elbowHint){
+    pole.copy(elbowHint).normalize().multiplyScalar(a)
+    pole.lerpVectors(humerus,pole,amount)
+   }else pole.copy(humerus)
+   pole.addScaledVector(aim,-pole.dot(aim)).normalize()
+   pole.multiplyScalar(Math.sqrt(Math.max(0,a*a-q*q))).addScaledVector(aim,q)
+   if(!pass&&rim&&this.frame){
+    knuckle.subVectors(target,shoulder).sub(pole).normalize()
+    bend=this.frame.bend(metacarpal,orientation,knuckle,grasp)
+    b=Math.sqrt(fore*fore+span*span+2*fore*span*Math.cos(bend))
+   }
+  }
   swing(arm,humerus,pole)
   position(forearm,elbow);position(hand,wrist)
   if(rim){
    knuckle.subVectors(target,elbow).normalize()
    const offset=fore*Math.sin(bend)/b
-   metacarpal.copy(grasp).addScaledVector(knuckle,-grasp.dot(knuckle)).normalize()
+   if(!this.frame)metacarpal.copy(grasp)
+   metacarpal.addScaledVector(knuckle,-metacarpal.dot(knuckle)).normalize()
     .multiplyScalar(offset).addScaledVector(knuckle,Math.sqrt(1-offset*offset))
    target.addScaledVector(metacarpal,-span)
    rimOrientation.copy(orientation)
@@ -141,6 +157,7 @@ class Arm {
    rim.position.copy(this.digits.position).applyQuaternion(rim.quaternion).negate().add(this.digits.position)
   }
   swing(forearm,lower.subVectors(wrist,elbow),aim.subVectors(target,elbow))
+  if(rim)this.frame?.align(forearm,hand,orientation)
   forearm.getWorldQuaternion(inverse)
   hand.quaternion.copy(inverse.invert()).multiply(orientation).normalize()
   hand.updateWorldMatrix(false,true)
@@ -155,13 +172,17 @@ class Pressure {
  private rate=0
  private load=0
  private active=false
- constructor(private values:number[],private slots:number[]){}
+ private wrap=[0,0]
+ private turn=0
+ constructor(private values:number[],private slots:number[],private stress=new T.Vector4()){}
  clear(){
   for(const i of this.slots)this.values[i]=0
+  this.stress.setScalar(0)
  }
  release(){
   this.clear()
-  this.previous=this.rate=this.load=0
+  this.previous=this.rate=this.load=this.turn=0
+  this.wrap.fill(0)
   this.active=false
  }
  step(angle:number,dt:number,quiet:boolean){
@@ -170,15 +191,23 @@ class Pressure {
   this.previous=angle
   this.active=true
   this.rate=snap?0:this.rate+(speed-this.rate)*(1-Math.exp(-24*dt))
-  const target=clamp(angle/STEERING_LIMIT+.13*this.rate,-1,1)
+  // Steering torque changes sign before the hands cross the centre.
+  // Let the fabric relax more slowly than the thumb changes direction.
+  const target=clamp(angle/STEERING_LIMIT+.15*this.rate,-1,1)
+  this.turn=snap?0:this.turn+(this.rate/3.5-this.turn)*(1-Math.exp(-11*dt))
   this.load=snap?target:this.load+(target-this.load)*(1-Math.exp(-14*dt))
   for(let j=0;j<2;j++){
    const side=j===0?-1:1
    const pull=side*this.load
    const curl=.94*Math.max(0,pull)+.09*Math.max(0,-pull)
    const slide=.72*Math.max(0,-pull)+.052*Math.abs(this.rate)
+   const wrap=this.slots[4+j]
+   this.wrap[j]=snap?curl:this.wrap[j]+(curl-this.wrap[j])*(1-Math.exp(-(curl>this.wrap[j]?18:24)*dt))
    this.values[this.slots[2*j]]=curl
-   this.values[this.slots[2*j+1]]=Math.min(1-curl,slide)
+   if(wrap!==undefined)this.values[wrap]=this.wrap[j]
+   this.values[this.slots[2*j+1]]=Math.min(1-Math.max(curl,this.wrap[j]),slide)
+   this.stress.setComponent(j,.62*curl+.38*this.wrap[j])
+   this.stress.setComponent(2+j,side*this.turn)
   }
  }
 }
@@ -187,14 +216,18 @@ export class DriverGrip {
  private adjusted=false
  private arms:Arm[]
  private pressure?:Pressure
+ readonly support?:()=>void
  constructor(p:ActorView){
   fitPalms(p.skin)
+  if(p.skin.getObjectByName('RimL'))this.support=fitForearms(p.skin)
   this.arms=[new Arm(p,'L'),new Arm(p,'R')]
   p.skin.traverse(m=>{
    if(!(m instanceof T.SkinnedMesh)||!m.morphTargetInfluences||!m.morphTargetDictionary)return
    if(!m.geometry.morphAttributes.normal?.length)return
    const indices=['CurlL','RollL','CurlR','RollR'].map(name=>m.morphTargetDictionary![name])
-   if(indices.every(Number.isInteger))this.pressure=new Pressure(m.morphTargetInfluences,indices)
+   const wraps=['WrapL','WrapR'].map(name=>m.morphTargetDictionary![name])
+   if(wraps.every(Number.isInteger))indices.push(...wraps)
+   if(indices.every(Number.isInteger))this.pressure=new Pressure(m.morphTargetInfluences,indices,p.gripLoad)
   })
  }
  release(){this.pressure?.release()}

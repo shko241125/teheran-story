@@ -326,6 +326,7 @@ export class Cast {
    this.grip.tapReader(this.person.root,this.coach.root,g.ride.phase==='enter',g.ride.reach)
   }
   const range=[120,185,238][this.district.quality]
+  this.grip.support?.()
   const cam=this.district.camera,forward=cam.getWorldDirection(this.forward)
   this.vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
   this.viewVolume.setFromProjectionMatrix(this.vp)

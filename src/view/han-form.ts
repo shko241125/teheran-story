@@ -213,8 +213,14 @@ export function shapeHan(source:T.BufferGeometry){
   const dx=x-Math.sign(x)*240,dz=xyz[i+2]*1000+17-.14*(h-858)
   const r=Math.hypot(dx/24,dz/35)
   const inward=smooth(905,866,h)*Math.min(.17,5.5/Math.hypot(dx,dz),.4*smooth(.63,1.15,r))
-  xyz[i]-=.001*dx*inward
-  xyz[i+2]-=.001*dz*inward
+  // The sleeve was crossing the rounded band at different heights
+  // around the wrist. Tuck its cut edge inside the band before flaring.
+  const radius=Math.hypot(dx/28,dz/39)
+  const limit=.865+.44*smooth(884,901,h)
+  const safe=1-6.2/Math.max(.001,Math.hypot(dx,dz))
+  const scale=Math.max(safe,Math.min(1-inward,limit/Math.max(.001,radius)))
+  xyz[i]-=.001*dx*(1-scale)
+  xyz[i+2]-=.001*dz*(1-scale)
  }
  fitShoulders(xyz,bones,weights)
  jawEnvelope(xyz,bones,weights)

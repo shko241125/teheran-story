@@ -8,6 +8,7 @@ import {model} from './view/assets'
 import {loadFleet} from './view/cast'
 import {cast217} from './view/crossing'
 import {Game,DT} from './game'
+import {frameSeconds} from './math'
 import {Controls} from './controls'
 import {Menu} from './ui/menu'
 import {Mixer} from './sound'
@@ -137,8 +138,8 @@ async function start(){
  })
  let endingRequested=false
  const raf=(now:number)=>{
-  const elapsed=Math.min(.12,(now-last)/1000)
-  last=now
+  const elapsed=frameSeconds(now,last)
+  last=Math.max(last,now)
   if(menu.open){menu.frame(elapsed);requestAnimationFrame(raf);return}
   budget+=elapsed
   while(budget>=DT){

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {clamp,dist,ease,lerp,smooth,wrap,type Pose} from '../math'
 import type {ActorView} from './assets'
+import {ArmFollow} from './arm-follow'
 import {walkingGaze} from './expression'
 import type {Game} from '../game'
 import type {City} from '../city'
@@ -138,6 +139,7 @@ export class BlinkLayer {
 export class Locomotion{
  readonly step=new StepCycle()
  private actor?:ActorView
+ private arms?:ArmFollow
  private feet?:Grounding
  private blink?:BlinkLayer
  private gaze?:ReturnType<typeof walkingGaze>
@@ -150,6 +152,7 @@ export class Locomotion{
  restore(){
   this.feet?.restore()
   if(!this.adjusted)return
+  this.arms?.restore()
   this.blink?.restore()
   this.gaze?.restore()
   for(let i=0;i<this.joints.length;i++)this.joints[i].quaternion.copy(this.saved[i])
@@ -171,6 +174,7 @@ export class Locomotion{
    this.release()
    this.actor=p
    this.feet=new Grounding(p.skin)
+   this.arms=p.skin.getObjectByName('Han_Isol')?new ArmFollow(p.skin):undefined
    this.joints=bones.map(name=>p.skin.getObjectByName(name)!)
    this.actions=clips.map(name=>p.actions.get(name)!)
    this.blink=new BlinkLayer(p)
@@ -201,14 +205,14 @@ export class Locomotion{
   this.saved[index].copy(q)
   q.premultiply(this.offset.setFromEuler(this.angles.set(x,y,z,'YXZ'))).normalize()
  }
- apply(ground?:Pick<City,'height'|'surface'>){
+ apply(ground?:Pick<City,'height'|'surface'>,leadTorso=!!ground){
   if(ground)this.feet?.place(ground,this.step)
   const {bank,pitch,look,nod,twist,focus}=this.step
   this.blink?.apply(this.step.time)
   // Positive yaw looks along -X. Acquire the turn with the eyes, then
   // counter-rotate them while the neck catches up to the same target.
   this.gaze?.apply(-.39*focus-2.75*(focus-look),.81*nod)
-  const lead=ground?twist*.48:0
+  const lead=leadTorso?twist*.48:0
   // The gaze leads the bend, the chest follows, and the neck cancels
   // most of the torso roll to keep the eyes close to the horizon.
   this.turn(0,pitch*.64,look*.08+lead*.43,bank*.63)
@@ -216,6 +220,7 @@ export class Locomotion{
   this.turn(2,nod*.4-pitch*.39,look*.34,-bank*.43)
   this.turn(3,nod*.6-pitch*.44,look*.42,-bank*.35)
   this.turn(4,-pitch*.54,-look*.37,bank*.21)
+  this.arms?.apply(this.step)
   this.adjusted=true
  }
 }

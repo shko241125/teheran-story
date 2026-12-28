@@ -366,7 +366,7 @@ ${hairGloss}
 `
 
 const applied=new WeakSet<T.MeshStandardMaterial>()
-export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0},activity?:T.Vector4){
+export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0},activity?:T.Vector4,grip?:T.Vector4){
  const wetEye=mat.name==='Isol_Cornea'
  const locks=mat.name==='Han_Locks'
  const hair=mat.name==='Isol_Hair'
@@ -383,6 +383,9 @@ export function finishPortrait(mat:T.MeshStandardMaterial,windowLight={value:0},
   shader.uniforms.uCabin=windowLight
   shader.fragmentShader='uniform float uCabin;\n'+shader.fragmentShader
   if(han||palms){
+   shader.uniforms.uGrip={value:grip??new T.Vector4()}
+   shader.vertexShader='uniform vec4 uGrip;\n'+shader.vertexShader
+   shader.fragmentShader='uniform vec4 uGrip;\n'+shader.fragmentShader
    shader.uniforms.uAct={value:activity??new T.Vector4(0,0,0,0)}
    shader.fragmentShader='uniform vec4 uAct;\n'+shader.fragmentShader
   }

@@ -1,3 +1,4 @@
+import {centreJoints} from '../../src/view/han-alignment'
 import {releaseYoke} from '../../src/view/han-yoke'
 /** Compile the rest-space fit once into the production GLB. The editable
  * base and its authoring pipeline stay intact under public/models. */
@@ -21,7 +22,7 @@ const root=doc.getRoot()
 const prim=root.listMeshes()[0].listPrimitives().find(p=>p.getMaterial()?.getName()==='Han_Atlas')!
 const {scene}=await readRig('isol-han')
 const source=(scene.getObjectByName('Han_Isol_1') as Mesh).geometry
-const fitted=releaseYoke(shapeHan(source))
+const fitted=centreJoints(releaseYoke(shapeHan(source)))
 assert.equal(source.index!.count,prim.getIndices()!.getCount())
 assert(fitted.attributes.position.count<65535)
 const columns={
@@ -34,7 +35,7 @@ for(const [key,field] of Object.entries(columns)){
  attr.setArray(dest.array).setNormalized(dest.normalized)
 }
 prim.getIndices()!.setArray(fitted.index!.array)
-prim.setExtras({...prim.getExtras(),fittedSurface:true,freeTail:true})
+prim.setExtras({...prim.getExtras(),fittedSurface:true,freeTail:true,centredJoints:true})
 for(const target of prim.listTargets()){
  const delta=target.getAttribute('POSITION')!
  assert(delta.getArray()!.every(x=>x===0),'preserve active shape keys')

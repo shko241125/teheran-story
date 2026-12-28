@@ -109,7 +109,11 @@ export const hanJacket=/* glsl */ `
      float inside=1.-smoothstep(-19.,42.,depth+.29*across);
      float elbow=h-1092.+2.6*asymmetric+.006*depth*depth+.31*depth;
      float gather=smoothstep(-28.,22.,across-.68*depth);
-     float stress=(.48+.66*clothBend)*smoothstep(155.,177.,u);
+     // x/y store hand compression and z/w the lagged, signed torque.
+     vec2 strain=restMM.x<0.?uGrip.xz:uGrip.yw;
+     float bunch=strain.x+.38*abs(strain.y);
+     elbow+=strain.y*(.103*across-.076*depth);
+     float stress=(.48+.66*clothBend+.28*bunch)*smoothstep(155.,177.,u);
      // Let two oblique folds meet at the inner seam. The back is taut.
      tucks+=pressFold(elbow+.53*across,6.7)*stress*inside;
      tucks+=pressFold(elbow-15.-.44*across,5.2)*stress*(1.-.65*gather);
@@ -118,8 +122,16 @@ export const hanJacket=/* glsl */ `
      tucks+=pressFold(elbow-28.-.58*depth+.49*across,7.9)*stress*.58*gather;
      // Low folds just above the close-cut wristband.
      float wrist=h-905.-.38*(u-231.)+.47*(z-25.);
-     tucks+=pressFold(wrist,4.)*.34*(1.-smoothstep(26.,70.,abs(z-6.)));
-     tucks+=pressFold(wrist-15.+.51*(u-231.),5.1)*.23;
+     float bias=(u-231.)*.46-(z-25.)*.38;
+     float seamTurn=strain.y*bias;
+     wrist+=.48*seamTurn-2.4*strain.x;
+     tucks+=pressFold(wrist,4.)*(.34+.46*bunch)*(1.-smoothstep(26.,70.,abs(z-6.)));
+     tucks+=pressFold(wrist-15.+.51*(u-231.),5.1)*(.23+.57*bunch);
+     // Short diagonal returns emerge first on the loaded side of the cuff.
+     float twistFold=h-944.+.51*(z-31.)-.37*(u-221.)+.64*seamTurn;
+     float loaded=smoothstep(-28.,19.,bias+17.*strain.y);
+     tucks+=pressFold(twistFold,7.7)*bunch*(.34+.45*loaded);
+     tucks+=pressFold(twistFold-19.+.76*bias,5.6)*bunch*(.71-.56*loaded);
    }else if(h>1010.){
      float waist=hem-41.-.16*(u-87.)+.00148*(z+25.)*(z+25.)-4.*asymmetric;
      float hold=smoothstep(12.,71.,u)*(1.-smoothstep(131.,155.,u))*smoothstep(1010.,1028.,h);
@@ -285,7 +297,15 @@ export function tailorHan(shader:{vertexShader:string,fragmentShader:string}){
     vec3 restP=position*1000.;
     float sideP=abs(restP.x);
     float rollMM=0.;
-    if(sideP>163. && restP.y>1010. && restP.y<1170.){
+    if(sideP>181. && restP.y>866. && restP.y<=1010.){
+     vec2 strain=restP.x<0.?uGrip.xz:uGrip.yw;
+     float bias=(sideP-231.)*.46-(restP.z-25.)*.38;
+     float turn=strain.y*bias;
+     float gather=restP.y-944.+.51*(restP.z-31.)-.37*(sideP-221.)+.64*turn;
+     float fade=smoothstep(866.,888.,restP.y)*(1.-smoothstep(988.,1010.,restP.y));
+     rollMM=fade*(strain.x+.38*abs(strain.y))*
+       (1.56*clothLobe((gather+14.)/18.)-.85*clothLobe(gather/13.)+.87*clothLobe((gather-16.)/18.));
+    }else if(sideP>163. && restP.y>1010. && restP.y<1170.){
      float offset=restP.y-1092.+.36*(sideP-206.);
      float inner=1.-smoothstep(48.,108.,restP.z+.49*(sideP-206.));
      rollMM=inner*(.34+.82*clothBend)*smoothstep(163.,180.,sideP)*

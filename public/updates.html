@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>어깨부터 손끝까지 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="테헤란로 블랙아웃 1.27. 달리는 이솔의 어깨와 운전대를 끝까지 돌리는 양손을 같은 각도에서 비교하세요.">
+<title>걸음마다 달라지는 이솔의 자세 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="테헤란로 블랙아웃 1.28. 이솔의 목과 어깨, 팔꿈치와 손목의 변화를 비교하고 전력 질주와 방향 전환을 관찰하세요.">
 <meta property="og:image" content="/arrival.webp">
 <link rel="icon" href="/relay.svg">
 <style>
@@ -109,47 +109,161 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 #record:has([value=before]:checked) .wipe span:last-of-type,
 #record:has([value=after]:checked) .wipe span:first-of-type,
 #record:has([value=split]:not(:checked)) .wipe :is(input,i){display:none}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .film p{margin:10px 0 19px}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .film h2{margin-top:0}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) summary{cursor:pointer;color:var(--sky);font-weight:680}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .hero-room{margin:2rem 0}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .wipe span{font-size:1.16rem}
-:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) details{margin:26px 0 38px}
-@media(max-width:740px){:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) h3{margin-top:1.5em}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .mobile img{border-radius:13px}
-:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach) .wipe input{touch-action:pan-y}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .film p{margin:10px 0 19px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .film h2{margin-top:0}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) summary{cursor:pointer;color:var(--sky);font-weight:680}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .hero-room{margin:2rem 0}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .wipe span{font-size:1.16rem}
+:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) details{margin:26px 0 38px}
+@media(max-width:740px){:is(#turn,#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) h3{margin-top:1.5em}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .mobile img{border-radius:13px}
+:is(#pulse,#optics,#adapt,#fibre,#groom,#contact,#pose,#reach,#balance) .wipe input{touch-action:pan-y}
 #adapt .sequence{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);margin:1.4rem 0 3rem}
 #adapt .sequence img{display:block;width:100%;height:auto;border-radius:10px}
 #adapt .sequence b{color:var(--sky);font-variant-numeric:tabular-nums}
 #adapt .sequence figcaption{font-size:.9rem;margin-top:10px}
 #adapt kbd{border:1px solid #668490;border-radius:6px;padding:0 6px;font-family:monospace}
 @media(max-width:640px){#adapt .sequence{grid-template-columns:1fr;gap:20px}#adapt .sequence img{aspect-ratio:3.1;object-fit:cover;object-position:50% 64%}}
-:is(#fibre,#groom,#contact,#pose,#reach) .jog{display:flex;align-items:center;justify-content:space-between;gap:8px}
-:is(#fibre,#groom,#contact,#pose,#reach) .jog output{color:var(--sky);font-variant-numeric:tabular-nums}
-:is(#fibre,#groom,#contact,#pose,#reach) .jog button{flex:0 1 33%}
-:is(#fibre,#groom,#contact,#pose,#reach) kbd{font-family:monospace;padding:0 7px;border:1px solid #738b94;border-radius:4px}
-:is(#fibre,#groom,#contact,#pose,#reach) .flowpair{margin:24px auto}
-:is(#fibre,#groom,#contact,#pose,#reach) .log-shot{width:100%;height:auto;border-radius:12px;display:block}
+:is(#fibre,#groom,#contact,#pose,#reach,#balance) .jog{display:flex;align-items:center;justify-content:space-between;gap:8px}
+:is(#fibre,#groom,#contact,#pose,#reach,#balance) .jog output{color:var(--sky);font-variant-numeric:tabular-nums}
+:is(#fibre,#groom,#contact,#pose,#reach,#balance) .jog button{flex:0 1 33%}
+:is(#fibre,#groom,#contact,#pose,#reach,#balance) kbd{font-family:monospace;padding:0 7px;border:1px solid #738b94;border-radius:4px}
+:is(#fibre,#groom,#contact,#pose,#reach,#balance) .flowpair{margin:24px auto}
+:is(#fibre,#groom,#contact,#pose,#reach,#balance) .log-shot{width:100%;height:auto;border-radius:12px;display:block}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#reach">제작 기록</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#balance">제작 기록</a></nav>
 <main>
 <header class="curves story14">
 <img src="/arrival.webp" alt="테헤란로 위의 한이솔과 선율 GT" fetchpriority="high" width="1920" height="1080">
-<small>테헤란로　 /　1.27.0</small>
-<h1>어깨부터<br>손끝까지</h1>
-<p>전력으로 달릴 때도, 핸들을 끝까지 돌릴 때도<br>이솔의 어깨와 팔이 함께 움직입니다.</p>
-<div class="cta"><a href="/character.html#grip">양팔 살펴보기</a><a href="/?episode=han-drive">운전석에 앉기</a></div>
+<small>테헤란로　 /　1.28.0</small>
+<h1>걸음마다 달라지는<br>이솔의 자세</h1>
+<p>달리다가 방향을 틀거나 운전대를 돌릴 때 뼈대와 옷이 어떻게 함께 움직이는지 비교해 보세요.</p>
+<div class="cta"><a href="/character.html#grip">양손 살펴보기</a><a href="/?episode=han-drive">운전석에 앉기</a></div>
 </header>
+<section id="balance">
+<small>01　 /　자세 전후 비교</small>
+<h2>턱을 살짝 당기고, 팔꿈치를 몸 가까이</h2>
+<p>가운데 선을 좌우로 밀어 보세요. 서 있을 때는 고개가 어깨 위에 오도록 목의 기울기를 줄였습니다. 달릴 때는 몸통이 앞으로 기울어도 시선이 바닥에 떨어지지 않게 했습니다.</p>
+<div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/wrist-supported-idle.webp" alt="교정 후 서 있을 때 귀와 어깨의 위치" width="896" height="504" loading="lazy">
+<img src="/log/wrist-prior-idle.webp" alt="교정 전 서 있을 때 귀와 어깨의 위치" width="896" height="504" loading="lazy">
+<span>전</span><span>후</span><i></i><input type="range" min="0" max="100" value="43" aria-label="서 있을 때 귀와 어깨의 위치 전후 비교">
+</div>
+<figcaption>서 있을 때 귀와 어깨의 위치</figcaption></figure><figure>
+<div class="wipe">
+<img src="/log/wrist-supported-run.webp" alt="교정 후 달릴 때 목의 기울기와 팔꿈치" width="896" height="504" loading="lazy">
+<img src="/log/wrist-prior-run.webp" alt="교정 전 달릴 때 목의 기울기와 팔꿈치" width="896" height="504" loading="lazy">
+<span>전</span><span>후</span><i></i><input type="range" min="0" max="100" value="43" aria-label="달릴 때 목의 기울기와 팔꿈치 전후 비교">
+</div>
+<figcaption>달릴 때 목의 기울기와 팔꿈치</figcaption></figure></div>
+<details><summary>걷기와 수리 자세도 비교하기</summary>
+<div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/wrist-supported-walk.webp" alt="교정 후 디딘 발 쪽으로 움직이는 몸통" width="896" height="504" loading="lazy">
+<img src="/log/wrist-prior-walk.webp" alt="교정 전 디딘 발 쪽으로 움직이는 몸통" width="896" height="504" loading="lazy">
+<span>전</span><span>후</span><i></i><input type="range" min="0" max="100" value="43" aria-label="디딘 발 쪽으로 움직이는 몸통 전후 비교">
+</div>
+<figcaption>디딘 발 쪽으로 움직이는 몸통</figcaption></figure><figure>
+<div class="wipe">
+<img src="/log/wrist-supported-repair.webp" alt="교정 후 두 팔을 들어 수리할 때의 소매" width="896" height="504" loading="lazy">
+<img src="/log/wrist-prior-repair.webp" alt="교정 전 두 팔을 들어 수리할 때의 소매" width="896" height="504" loading="lazy">
+<span>전</span><span>후</span><i></i><input type="range" min="0" max="100" value="43" aria-label="두 팔을 들어 수리할 때의 소매 전후 비교">
+</div>
+<figcaption>두 팔을 들어 수리할 때의 소매</figcaption></figure></div>
+<p>관절을 구부리면 옷이 과하게 늘어나던 원인을 찾았습니다. 기본 자세에서 소매 단면 중심은 팔꿈치보다 약 6 cm 뒤에 있었습니다. 소매와 바지의 중심을 관절 쪽으로 옮기고, 접히는 부분에 보조 뼈를 넣어 두께가 급격히 줄지 않게 했습니다.</p>
+<p>같은 카메라로 자세 보정 전후를 촬영했습니다. 사람의 건강 상태를 판단하는 기준은 아닙니다. <a href="/credits.html#wrist">참고 자료 보기</a></p>
+</details>
+<div class="cta"><a href="/character.html#body">전신 동작 보기</a><a href="#wrist">조향 비교로 이동</a></div>
+
+<small id="wrist">02　 /　조향 전후 비교</small>
+<h2>손목에 몰린 회전을 나눴습니다</h2>
+<p>가운데 선을 밀면 같은 순간을 비교할 수 있습니다. 팔꿈치 쪽 소매는 자리를 지키고, 손목에 가까워질수록 손의 회전을 따라갑니다.</p>
+<div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/wrist-refit-left-R.webp" alt="1.28 왼쪽으로 돌릴 때 올라가는 오른손" width="896" height="504" loading="lazy">
+<img src="/log/reach-viewer-left-R.webp" alt="1.27 왼쪽으로 돌릴 때 올라가는 오른손" width="896" height="504" loading="lazy">
+<span>1.27</span><span>1.28</span><i></i><input type="range" min="0" max="100" value="43" aria-label="왼쪽으로 돌릴 때 올라가는 오른손 전후 비교">
+</div>
+<figcaption>왼쪽으로 돌릴 때 올라가는 오른손</figcaption></figure>
+<figure>
+<div class="wipe">
+<img src="/log/wrist-refit-right-R.webp" alt="1.28 오른쪽으로 돌릴 때 내려가는 오른손" width="896" height="504" loading="lazy">
+<img src="/log/reach-viewer-right-R.webp" alt="1.27 오른쪽으로 돌릴 때 내려가는 오른손" width="896" height="504" loading="lazy">
+<span>1.27</span><span>1.28</span><i></i><input type="range" min="0" max="100" value="43" aria-label="오른쪽으로 돌릴 때 내려가는 오른손 전후 비교">
+</div>
+<figcaption>오른쪽으로 돌릴 때 내려가는 오른손</figcaption></figure></div>
+<details><summary>왼손과 양팔도 비교하기</summary>
+<div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/wrist-refit-left-L.webp" alt="1.28 왼쪽으로 돌릴 때 내려가는 왼손" width="896" height="504" loading="lazy">
+<img src="/log/reach-viewer-left-L.webp" alt="1.27 왼쪽으로 돌릴 때 내려가는 왼손" width="896" height="504" loading="lazy">
+<span>1.27</span><span>1.28</span><i></i><input type="range" min="0" max="100" value="43" aria-label="왼쪽으로 돌릴 때 내려가는 왼손 전후 비교">
+</div>
+<figcaption>왼쪽으로 돌릴 때 내려가는 왼손</figcaption></figure>
+<figure>
+<div class="wipe">
+<img src="/log/wrist-refit-right-L.webp" alt="1.28 오른쪽으로 돌릴 때 올라가는 왼손" width="896" height="504" loading="lazy">
+<img src="/log/reach-viewer-right-L.webp" alt="1.27 오른쪽으로 돌릴 때 올라가는 왼손" width="896" height="504" loading="lazy">
+<span>1.27</span><span>1.28</span><i></i><input type="range" min="0" max="100" value="43" aria-label="오른쪽으로 돌릴 때 올라가는 왼손 전후 비교">
+</div>
+<figcaption>오른쪽으로 돌릴 때 올라가는 왼손</figcaption></figure></div>
+<div class="flowpair"><figure>
+<div class="wipe">
+<img src="/log/wrist-refit-left-arms.webp" alt="1.28 좌회전 중의 팔꿈치와 손목" width="896" height="504" loading="lazy">
+<img src="/log/reach-viewer-left-arms.webp" alt="1.27 좌회전 중의 팔꿈치와 손목" width="896" height="504" loading="lazy">
+<span>1.27</span><span>1.28</span><i></i><input type="range" min="0" max="100" value="43" aria-label="좌회전 중의 팔꿈치와 손목 전후 비교">
+</div>
+<figcaption>좌회전 중의 팔꿈치와 손목</figcaption></figure>
+<figure>
+<div class="wipe">
+<img src="/log/wrist-refit-right-arms.webp" alt="1.28 우회전 중의 팔꿈치와 손목" width="896" height="504" loading="lazy">
+<img src="/log/reach-viewer-right-arms.webp" alt="1.27 우회전 중의 팔꿈치와 손목" width="896" height="504" loading="lazy">
+<span>1.27</span><span>1.28</span><i></i><input type="range" min="0" max="100" value="43" aria-label="우회전 중의 팔꿈치와 손목 전후 비교">
+</div>
+<figcaption>우회전 중의 팔꿈치와 손목</figcaption></figure></div>
+</details>
+<h3>손가락마다 힘이 바뀌는 순간</h3>
+<p>인물 관찰실에서 <strong>연속</strong>을 누르면 핸들이 좌우로 빠르게 움직입니다. 잠깐 멈춘 뒤 한 프레임씩 넘기며 검지와 약지가 닫히는 순서, 소매 끝에 생기는 주름을 확인하세요.</p>
+<div class="flowpair"><figure><img class="log-shot" src="/log/wrist-refit-sweep.webp" alt="조향 방향이 바뀔 때의 오른손" width="896" height="504" loading="lazy">
+<figcaption>조향 방향이 바뀔 때의 오른손</figcaption></figure>
+<figure><img class="log-shot" src="/log/wrist-refit-exchange.webp" alt="반대쪽에서 본 왼손과 손가락 마디" width="896" height="504" loading="lazy">
+<figcaption>반대쪽에서 본 왼손과 손가락 마디</figcaption></figure></div>
+<details><summary>손목 각도를 어떻게 확인했나요?</summary>
+<p>두 손으로 좌우를 빠르게 두 번 왕복하는 97시점을 검사했습니다. 굽힘과 폄 방향의 가장 큰 편차는 13.6°에서 8.8°로, 옆으로 기우는 각도는 14.9°에서 8.3°로 줄었습니다. 손등의 두 점을 잇는 선과 아래팔의 각도도 15.8°에서 10.6°로 줄었습니다.</p>
+<p>게임 모델에서 측정한 값입니다. <a href="/credits.html#wrist">참고 자료 보기</a></p>
+</details>
+<div class="cta"><a href="/character.html#grip">손목과 손 보기</a><a href="/?episode=han-drive">직접 운전하기</a></div>
+<h3>03　 /　발걸음과 팔의 리듬</h3>
+<h2>걸음을 재촉하다가 방향을 틀 때</h2>
+<p>전신에서 <strong>급전환</strong>을 선택하세요. 이솔이 걷다가 달리기 시작하고 두 번 방향을 바꿉니다. 절반 속도로 재생하면 어깨가 먼저 움직이고 팔꿈치와 손목이 뒤따르는 모습을 볼 수 있습니다.</p>
+<div class="flowpair"><figure><img class="log-shot" src="/log/wrist-refit-burst.webp" alt="달리기 시작하며 팔꿈치를 접는 순간" width="896" height="504" loading="lazy">
+<figcaption>달리기 시작하며 팔꿈치를 접는 순간</figcaption></figure>
+<figure><img class="log-shot" src="/log/wrist-refit-cut.webp" alt="방향을 바꾸며 바깥쪽 팔로 균형을 잡는 순간" width="896" height="504" loading="lazy">
+<figcaption>방향을 바꾸며 바깥쪽 팔로 균형을 잡는 순간</figcaption></figure></div>
+<div class="cta"><a href="/character.html#body">전신 동작 보기</a><a href="/?episode=han-walk">거리에서 달리기</a></div>
+<h3>04　 /　세로 터치 화면</h3>
+<h2>운전석에서 본 양손</h2>
+<p>Chromium의 390 × 844 모바일 화면에서 왼쪽 조이스틱을 양쪽으로 움직였습니다. 실물 스마트폰의 성능은 기기에 따라 달라집니다.</p>
+<div class="mobile"><figure><img class="log-shot" src="/log/wrist-checked-turn-left.webp" alt="왼쪽으로 조향할 때" width="390" height="844" loading="lazy">
+<figcaption>왼쪽으로 조향할 때</figcaption></figure><figure><img class="log-shot" src="/log/wrist-checked-turn-right.webp" alt="오른쪽으로 조향할 때" width="390" height="844" loading="lazy">
+<figcaption>오른쪽으로 조향할 때</figcaption></figure></div>
+<details><summary>모바일 인물 관찰실 화면 보기</summary>
+<div class="mobile"><figure><img class="log-shot" src="/log/wrist-checked-left.webp" alt="오른손 확대" width="390" height="844" loading="lazy">
+<figcaption>오른손 확대</figcaption></figure><figure><img class="log-shot" src="/log/wrist-checked-arms-right.webp" alt="양팔을 함께 본 모습" width="390" height="844" loading="lazy">
+<figcaption>양팔을 함께 본 모습</figcaption></figure></div>
+</details>
+</section>
 <section id="reach">
 <small>01　 /　전력 질주</small>
 <h2>팔이 뒤로 뻗는 순간</h2>

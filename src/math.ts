@@ -3,6 +3,9 @@ export type Point = { x:number; z:number }
 export type Pose = Point & { yaw:number }
 export const PI = Math.PI, TAU = Math.PI * 2, HALF = Math.PI / 2
 export const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x))
+// A queued frame can predate the performance.now() sampled at boot or
+// resume. Never integrate a spring backwards or incur negative tick debt.
+export const frameSeconds=(now:number,last:number,limit=.12)=>clamp((now-last)/1000,0,limit)
 export const smooth=(a:number,b:number,x:number)=>{ const f=clamp((x-a)/(b-a),0,1); return f*f*(3-2*f) }
 export const lerp=(a:number,b:number,t:number)=>a+(b-a)*t
 export const ease=(rate:number,dt:number)=>1-Math.exp(-rate*dt)

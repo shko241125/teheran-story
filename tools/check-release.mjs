@@ -129,6 +129,9 @@ for(const id of ['hatch','van','sport']){
  required.push('models/'+id+'.glb','models/'+id+'-low.glb')
 }
 for(const f of [...required,'city/walk.bin','models/minseo.glb','models/taeseong.glb','models/traffic.glb','models/haru.glb','models/haru-low.glb','models/haru-cabin.glb','models/isol.glb','models/citizen.glb','models/citizen_f.glb','models/courier.glb'])assert.ok(has.has(f),f)
+// Include both sides of before/after sliders, even inside closed details.
+const updates=(await open('updates.html')).toString()
+for(const [,asset] of updates.matchAll(/(?:src|poster)="\/(log\/[^"]+)"/g))assert(has.has(asset),asset)
 // Isol can be examined without booting the campaign, city or drivetrain.
 const study=(await open('character.html')).toString()
 assert.match((await open('index.html')).toString(),/href="\/character.html"/)

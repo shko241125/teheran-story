@@ -3,6 +3,17 @@
 // are in bind-space mm, so the fine marks travel with the bent phalanges.
 export const hands=/* glsl */ `
  #include <normal_fragment_maps>
+ // The wristband shares the detail mesh. Narrow welt shading stays
+ // attached to the rolled hem on both sides of a steering reversal.
+ float cuffY=restMM.y;
+ float seamWidth=max(.55,fwidth(cuffY));
+ if(abs(restMM.x)>188.&&cuffY>832.&&cuffY<895.){
+  float seamFade=1.-smoothstep(1.4,3.6,seamWidth);
+  float thread=1.-smoothstep(.34,.7+seamWidth,abs(cuffY-883.));
+  float piping=1.-smoothstep(.5,1.3+seamWidth,abs(cuffY-886.));
+  diffuseColor.rgb*=1.+seamFade*(.08*thread-.14*piping);
+  roughnessFactor+=.06*seamFade*piping;
+ }
  float palmMask=smoothstep(180.,199.,abs(restMM.x))*(1.-smoothstep(819.,831.,restMM.y));
  float nail=palmMask*smoothstep(.13,.87,handUV.x);
  float fold=palmMask*(1.-handUV.y);
@@ -46,11 +57,17 @@ export const hands=/* glsl */ `
   float shoulder=1.-smoothstep(1.,7.1,abs(slopeY));
   // The skin over the high point grows tighter when the wheel is
   // gripped. Shallow interrupted arcs accompany the deeper fold.
+  vec2 strain=restMM.x<0.?uGrip.xz:uGrip.yw;
+  float squeeze=clamp(strain.x+.21*abs(strain.y),0.,1.);
   float pressure=handLoad*visiblePalm*(1.-nail);
+  // Skin over the knuckles stretches across a closed fist. Move only
+  // the shallow creases. Nail plates and the principal joint stay fixed.
+  float tension=squeeze*(.61+.39*handLoad);
+  float glide=(.41*tension+.19*strain.y)*(1.-distal*.53);
   float clearLine=1.-smoothstep(.24,1.10,pitchMM);
   float width=.27+.21*(1.-distal)+min(.36,pitchMM*.42);
   float t=slopeY+.17*sin(z*1.2+center*.41)+.08*skinGrain.z;
-  vec3 arc=vec3(t,t-1.67-.085*lateral,t+1.85-.052*lateral)/width;
+  vec3 arc=vec3(t,t-1.67-.085*lateral-glide,t+1.85-.052*lateral+.64*glide)/width;
   vec3 section=1.-smoothstep(vec3(.09),vec3(1.45),abs(arc));
   vec3 strength=vec3(.87,.49,.52)*(.87+.13*ridges.x)*creaseBand*clearLine*(1.-.23*base);
   float fine=dot(strength,section);
@@ -63,13 +80,15 @@ export const hands=/* glsl */ `
   float offset=lane+49.-dot(path,vec3(19.,19.,18.));
   float tendon=(1.-smoothstep(0.,6.,abs(offset)))*smoothstep(762.,775.,h)
      *(1.-smoothstep(789.,823.,h))*smoothstep(242.,251.,x)*visiblePalm;
-  slope.x-=.027*offset*tendon;
+  slope.x-=(.027+.024*tension)*offset*tendon;
+  slope.y+=.048*tension*slopeY*shoulder*creaseBand;
   float crest=shoulder*creaseBand;
   float skin=visiblePalm*(1.-nail);
   diffuseColor.rgb*=1.+skin*(.191*skinGrain.z+.041*skinGrain.w)+.046*tendon;
   diffuseColor.rgb*=1.+crest*vec3(.049,-.049,-.056)-fine*vec3(.178,.229,.234);
   diffuseColor.rgb*=1.+pressure*vec3(.051,.088,.081)*(.38+.62*creaseBand*shoulder);
-  roughnessFactor+=.051*fine-.055*pressure-.043*crest;
+  diffuseColor.rgb*=1.+tension*crest*vec3(.038,.066,.068)+.039*tension*tendon;
+  roughnessFactor+=.051*fine-.055*pressure-(.043+.047*tension)*crest;
   // The plate and the nail bed share vertices. The measured base of
   // each plate places its pale half-moon inside the existing cuticle.
   float bed=mix(710.8+dot(band,vec3(-3.1,4.7,12.8)),770.2,thumb);
