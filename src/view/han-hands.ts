@@ -72,7 +72,7 @@ export const hands=/* glsl */ `
   roughnessFactor+=.051*fine-.055*pressure-.043*crest;
   // The plate and the nail bed share vertices. The measured base of
   // each plate places its pale half-moon inside the existing cuticle.
-  float bed=mix(710.8+dot(band,vec3(-3.3,4.8,12.9)),770.2,thumb);
+  float bed=mix(710.8+dot(band,vec3(-3.1,4.7,12.8)),770.2,thumb);
   float transverse=mix(side+dot(band,vec3(.8,.25,.4))-.95,x-213.,thumb);
   float moon=length(vec2(transverse*.25,(h-bed-.23)*.52));
   float pale=nail*(1.-smoothstep(.79,1.43,moon))*clearLine;

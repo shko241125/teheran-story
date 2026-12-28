@@ -1,3 +1,4 @@
+import {fitShoulders} from './han-shoulder'
 import {sculptPlanes} from './han-relief'
 import * as T from 'three'
 import {smooth} from '../math'
@@ -215,6 +216,7 @@ export function shapeHan(source:T.BufferGeometry){
   xyz[i]-=.001*dx*inward
   xyz[i+2]-=.001*dz*inward
  }
+ fitShoulders(xyz,bones,weights)
  jawEnvelope(xyz,bones,weights)
  sculptPlanes(xyz,norm)
  const g=new T.BufferGeometry()

@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.27.0　어깨부터 손끝까지
+
+[달리기 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#reach) · [양팔 살펴보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#grip) · [운전석](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-drive) · [구현과 검증 기록](docs/REACH.md)
+
+전력 질주할 때 재킷 어깨 끝이 솟던 현상을 수정했습니다. 조향할 때는 어깨가 앞뒤로 움직이고 팔꿈치가 부드럽게 접힙니다. 인물 관찰실에서 **손목과 손**을 열고 좌우로 조향한 뒤 **양팔**을 누르면 같은 순간의 팔 전체를 볼 수 있습니다.
+
 ## 1.26.0　운전대를 잡는 손
 
 [양손 살펴보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#grip) · [조향 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#pose) · [구현과 검증 기록](docs/POSE.md)

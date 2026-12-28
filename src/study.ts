@@ -19,8 +19,9 @@ const shots=[
  {target:[0,1.43,.084],h:-.32,v:.16,d:.72,span:.59,width:.56,pan:.23,choices:walk,tip:'달리다 멈출 때 머리카락이 가라앉는 모습을 보세요.'},
  {target:[-.018,1.51,.049],h:-.85,v:.16,d:.49,span:.208,width:.84,pan:.13,choices:walk,tip:'귓불 아래부터 옷깃까지 돌려 보세요.'},
  {target:[-.413,1.039,.12],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'가속과 제동을 바꿔 머리받침에 닿는 머리카락을 확인하세요.'},
- {target:[-.007,.005,-.047],h:.85,v:.46,d:.397,span:.242,width:1.17,pan:.078,choices:steer,tip:'회전 중에 멈추고 왼손과 오른손을 바꿔 보세요.'}
+ {target:[-.007,.005,-.047],h:.85,v:.46,d:.397,span:.242,width:1.17,pan:.078,choices:steer,tip:'회전 중에 멈추고 양팔을 눌러 어깨부터 손목까지 살펴보세요.'}
 ]
+const armShot={target:[-.346,.814,-.248],h:1.68,v:.10,d:.70,span:.665,width:1.5,pan:.23}
 const mark=(b:HTMLElement,active:boolean)=>b.setAttribute('aria-pressed',String(active))
 function error(reason:unknown){
  console.error(reason)
@@ -43,7 +44,20 @@ async function start(){
  const s=new Studio({renderer})
  const wrists=['HandR','HandL'].map(key=>s.actor.skin.getObjectByName(key)!)
  const swap=get<HTMLButtonElement>('#swap'),target=new T.Vector3()
- let left=false
+ const arms=get<HTMLButtonElement>('#arms')
+ let left=false,both=false
+ const lens=()=>both?armShot:shots[view]
+ function showBoth(active:boolean){
+  both=active
+  mark(arms,active)
+  swap.hidden=view!==5||both
+  arms.hidden=view!==5
+  arms.title=both?'손 가까이 보기':'양팔을 함께 보기'
+ }
+ arms.onclick=()=>{
+  showBoth(!both)
+  reset()
+ }
  swap.onclick=()=>{
   left=!left
   s.horizontal=-s.horizontal
@@ -73,8 +87,8 @@ async function start(){
  }
  function reset(){
   setSpin(false)
-  const shot=shots[view]
-  s.horizontal=view===5&&left?-shot.h:shot.h;s.elevation=shot.v;s.zoom=1.48;s.spin=false
+  const shot=lens()
+  s.horizontal=view===5&&!both&&left?-shot.h:shot.h;s.elevation=shot.v;s.zoom=1.48;s.spin=false
   height.value='0'
   s.directGaze(0,0)
   sync()
@@ -121,8 +135,8 @@ async function start(){
     if(n===0)s.face()
     if(n>=4){s.passenger();s.interior()}
    }
-   swap.hidden=n!==5
    view=n
+   showBoth(false)
    reset();light(lighting)
    get('#tip').textContent=shot.tip
    get('#poses').replaceChildren(...shot.choices.map((text,i)=>{
@@ -138,12 +152,12 @@ async function start(){
   }catch(reason){if(job===token)error(reason)}
  }
  function compose(camera:T.PerspectiveCamera){
-  const a=w/h,shot=shots[view]
+  const a=w/h,shot=lens()
   camera.aspect=a
   const span=shot.span*Math.max(1,shot.width/a)*1.48/(s.zoom*(1-pad))
   const [x,base,z]=shot.target
-  const mirror=view===5&&left
-  if(view===5)wrists[mirror?1:0].getWorldPosition(target)
+  const mirror=view===5&&!both&&left
+  if(view===5&&!both)wrists[mirror?1:0].getWorldPosition(target)
   else target.set(0,0,0)
   target.x+=mirror?-x:x;target.y+=base+shot.pan*Number(height.value)/100;target.z+=z
   // The door glass is close to the driver's left hand.
@@ -155,7 +169,10 @@ async function start(){
   camera.setViewOffset(w,h,0,h*pad*.46,w,h)
  }
  function bound(){
-  if(view===4){
+  if(both){
+   s.horizontal=clamp(s.horizontal,1.02,1.92)
+   s.elevation=clamp(s.elevation,.05,.54)
+  }else if(view===4){
    s.horizontal=clamp(s.horizontal,1.17,2.29)
    s.elevation=clamp(s.elevation,-.24,.415)
   }else if(view===5){
@@ -169,7 +186,8 @@ async function start(){
   if(view>=0&&!document.hidden&&(dirty||!paused||spin||step)){
    if(spin){
     clock+=dt*.85
-    if(view>=4)s.horizontal=view===4?1.73+.52*Math.sin(clock):(left?-1:1)*(.85+.78*Math.sin(clock))
+    if(both)s.horizontal=1.47+.44*Math.sin(clock)
+    else if(view>=4)s.horizontal=view===4?1.73+.52*Math.sin(clock):(left?-1:1)*(.85+.78*Math.sin(clock))
     else s.horizontal+=dt*.39
    }
    bound()

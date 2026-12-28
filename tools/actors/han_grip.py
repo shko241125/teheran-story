@@ -322,15 +322,25 @@ def contact(mesh, start, table):
         delta=local-radial*176
         # Close the thumb pad around the inside edge. Ease the displacement
         # into the metacarpal, keeping the joint and nail on the same arc.
-        if any(name.startswith('Thumb') for name in w):
-            grip=2.42*smooth(810,782,p.z)*smooth(34,21,delta.length)
+        thumb=any(name.startswith('Thumb') for name in w)
+        if thumb:
+            grip=3.08*smooth(810,782,p.z)*smooth(34,21,delta.length)
             shift=delta.normalized()*grip
             p-=m.inverted()@(to_wheel.inverted()@shift)
             delta-=shift
-        if delta.length<19:
-            lift=(17.35-delta.length)
-            if lift<1.65:lift=(lift+1.65)**2/(4*1.65)
+        # Spread the pads over the 12-sided leather section. Leave a
+        # small allowance for chord sag across neighbouring skin vertices.
+        if delta.length<20.5:
+            # Longer triangles cross the inside of the rim between
+            # the thumb rings and below the index finger's last joint.
+            allowance=.28*gauss(p.z,766,8) if thumb else .38*gauss(p.z,712,9)*smooth(35,42,p.y)
+            lift=(17.86+allowance-delta.length)*smooth(20.5,18.65,delta.length)
             p+=m.inverted()@(to_wheel.inverted()@(delta.normalized()*lift))
+        # The two central fingertips lie behind the horizontal spoke.
+        # Give its outer bevel some clearance before applying torque.
+        if p.z<722 and -1<local.y<43:
+            relief=smooth(722,706,p.z)*smooth(170,151,abs(local.x))
+            p+=m.inverted()@(to_wheel.inverted()@V((0,0,-1.55*relief)))
 
 
 def pressure(actor, mesh, table, fingers):
@@ -367,6 +377,10 @@ def pressure(actor, mesh, table, fingers):
                 mid=smooth(.36,.69,u)
                 end=smooth(.65,.94,u)
                 curl=(base*2.1+mid*5.6+end*3.2)*(1.12,.96,.83,.65,.60)[digit]
+                # At the spoke the middle and ring fingers load at the
+                # middle joint while the distal pad stays on the leather.
+                if digit in (1,2):
+                    curl*=1-(.95 if digit==1 else .76)*smooth(.46,.84,u)
                 swivel=(base*.61+mid*.39)
                 for k,key in enumerate(keys):
                     if thumb:
@@ -384,6 +398,7 @@ def pressure(actor, mesh, table, fingers):
                     if k==0:
                         radial=V((dst.x,dst.y,0)).normalized()
                         gap=dst-radial*176
-                        press=min(max(0,gap.length-17.52),.96*mid)*smooth(32,19,gap.length)
+                        minimum=17.92+(.41*end if digit==0 else .26*end if thumb else 0.)
+                        press=min(max(0,gap.length-minimum),.96*mid)*smooth(32,19,gap.length)
                         dst-=gap.normalized()*press
                     key.data[i].co=(p+transform.inverted()@(dst-local))*.001

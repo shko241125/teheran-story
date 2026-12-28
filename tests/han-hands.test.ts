@@ -38,7 +38,7 @@ test('the shipped fold and nail masks still cover all measured finger landmarks'
    d.load=Math.max(d.load,delta.fromBufferAttribute(curl,i).length())
   }
   for(const [j,d] of digits.entries()){
-   assert(Math.abs(d.base-[710.8,707.5,712.3,725.2,770.2][j])<.2)
+   assert(Math.abs(d.base-[710.8,707.7,712.4,725.2,770.2][j])<.2)
    assert(d.fold&&(j===4||d.tip))
    assert(d.load>.001)
   }

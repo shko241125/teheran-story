@@ -4,7 +4,7 @@ import {clamp,ease,lerp,PI,TAU} from '../math'
 import {Attention} from './attention'
 import {rig} from './dialogue'
 import {dispatch,RadioGesture} from './dispatch'
-import {CARS} from '../drive'
+import {CARS,STEERING_LIMIT} from '../drive'
 import type {Game} from '../game'
 import {Recovery} from './recovery'
 import {ExhibitPanels} from './dashboard'
@@ -313,7 +313,7 @@ export class Studio {
  }
  adjustZoom(factor:number){this.zoom=clamp(this.zoom*factor,.73,this.standalone?7:this.portrait?10.32:this.subject===3?6.24:2.33)}
  private turn(car:CarView,v:number){
-  car.angle=v*.916
+  car.angle=v*STEERING_LIMIT
   car.steering.quaternion.setFromAxisAngle(this.wheelAxis,car.angle)
   for(let j=0;j<2;j++)car.wheels[j].rotation.y=-v*(.5+v*(j?.05:-.05))
  }
@@ -392,7 +392,7 @@ export class Studio {
     this.actor.mixer.update(dt)
     if(!this.reduced)this.actor.drivingLids?.apply(this.clock,2.13)
     const smooth=this.reduced?1:ease(8.8,dt)
-    this.turn(car,lerp(car.angle/.916,this.steering,smooth))
+    this.turn(car,lerp(car.angle/STEERING_LIMIT,this.steering,smooth))
     this.grip.pose(car,dt,this.reduced)
     // Sample the solved hand *after* steering IK. Move around the rim
     // with it while keeping the horizon level for small touch screens.

@@ -3,7 +3,7 @@ import * as T from 'three'
 import {GLTFLoader,type GLTF} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
-import {CARS,colors,type Drive} from '../drive'
+import {CARS,STEERING_LIMIT,colors,type Drive} from '../drive'
 import {HairMotion} from './hair'
 import {finishHanEyes} from './han-eyes'
 import {installEars} from './han-ear'
@@ -168,7 +168,7 @@ export class CarView {
   this.suspension.apply(this.root,s,showTransfer)
   if(this.foil)this.deploy(showTransfer?foilLift(Math.max(0,s[11])*3.6):0)
   this.shadow.position.y=.027
-  this.angle=clamp(-(s[25]+s[26])*.83,-.93,.93)
+  this.angle=clamp(-(s[25]+s[26])*.83,-STEERING_LIMIT,STEERING_LIMIT)
   this.steering.quaternion.setFromAxisAngle(columnAxis,this.angle)
   for(let i=0;i<4;i++){
    const wheel=this.wheels[i];wheel.rotation.set(s[16+i],i<2?s[25+i]:0,0,'YXZ')

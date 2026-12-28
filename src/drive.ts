@@ -1,5 +1,7 @@
 import type {City} from './city'
 import {clamp,type Pose} from './math'
+// Steering column travel in radians for the cockpit and character viewer.
+export const STEERING_LIMIT=.93
 export const CARS=[
  {id:'hatch',name:'온새 EV',color:'#ffac16',type:'전기 해치백',w:1.77,l:4.08,h:1.5,r:.325,seat:[-.39,.505,-.07]},
  {id:'sport',name:'선율 GT',color:'#1362c5',type:'스포츠 세단',w:1.88,l:4.78,h:1.43,r:.35,seat:[-.41,.465,-.045]},

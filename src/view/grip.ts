@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {CarView,ActorView} from './assets'
 import {clamp,smooth} from '../math'
+import {STEERING_LIMIT} from '../drive'
 import {fitPalms} from './han-palm'
 
 const position=(n:T.Object3D,out:T.Vector3)=>out.setFromMatrixPosition(n.matrixWorld)
@@ -16,6 +17,7 @@ function swing(bone:T.Object3D,from:T.Vector3,to:T.Vector3){
  bone.updateWorldMatrix(false,true)
 }
 
+const cabin=new T.Quaternion(),slide=new T.Vector3()
 const shoulder=new T.Vector3(),elbow=new T.Vector3(),wrist=new T.Vector3()
 const target=new T.Vector3(),aim=new T.Vector3(),pole=new T.Vector3()
 const humerus=new T.Vector3(),lower=new T.Vector3(),collar=new T.Vector3()
@@ -58,7 +60,22 @@ class Arm {
    grasp.copy(this.digits.position).applyQuaternion(orientation)
    target.add(grasp)
   }
-  this.solve(undefined,0,this.rim,.201+.031*steer*this.side+.023*steer*steer)
+  if(this.rim){
+   // The hand going up the wheel leads with the collarbone. Keep the
+   // shoulder on a sphere about its sternum attachment, even on a slope.
+   const [joint,arm,forearm]=this.bones
+   const lift=-this.side*Math.sin(steer)/Math.sin(STEERING_LIMIT)
+   position(joint,collar)
+   humerus.subVectors(shoulder,collar)
+   slide.set(0,.012*lift+.003*lift*lift,-.027*lift-.016*lift*lift)
+    .applyQuaternion(cabin).add(humerus)
+   swing(joint,humerus,slide)
+   position(arm,shoulder);position(forearm,elbow);position(this.bones[3],wrist)
+   // Ease the low elbow away from the ribs. A continuously moving
+   // pole avoids the abrupt reversal of a projected resting elbow.
+   hint.set(this.side*(.31-.22*lift+.12*lift*lift),-1,.08).applyQuaternion(cabin)
+   this.solve(hint,1,this.rim,.201+.031*steer*this.side+.023*steer*steer)
+  }else this.solve()
   if(this.rim&&contact<1){
    // Fade on the same reversible timeline as the seated animation.
    for(let i=0;i<this.bones.length;i++)this.bones[i].quaternion.slerp(this.base[i],1-contact)
@@ -153,7 +170,7 @@ class Pressure {
   this.previous=angle
   this.active=true
   this.rate=snap?0:this.rate+(speed-this.rate)*(1-Math.exp(-24*dt))
-  const target=clamp(angle/.93+.13*this.rate,-1,1)
+  const target=clamp(angle/STEERING_LIMIT+.13*this.rate,-1,1)
   this.load=snap?target:this.load+(target-this.load)*(1-Math.exp(-14*dt))
   for(let j=0;j<2;j++){
    const side=j===0?-1:1
@@ -218,6 +235,7 @@ export class DriverGrip {
   const wheel=car.steering
   position(wheel,hub)
   wheel.parent!.getWorldQuaternion(inverse)
+  cabin.copy(inverse)
   motion.copy(inverse).multiply(wheel.quaternion).multiply(inverse.invert())
   for(const arm of this.arms)arm.pose(car.angle,contact)
   this.adjusted=true
