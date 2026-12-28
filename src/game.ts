@@ -1,3 +1,4 @@
+import {advanceStride} from './stride'
 import {cameraPosition,composition,lensPose,lookouts,type FramePose} from './lens'
 import {rendezvous} from './coda'
 import type {Footpath} from './footpath'
@@ -813,11 +814,8 @@ export class Game {
   const forward=input.throttle,side=input.turn
   const strength=Math.min(1,Math.hypot(forward,side))
   const speed=strength*this.dawn.pace(input)
-  this.footSpeed=lerp(this.footSpeed,speed,ease(14,DT))
-  if(strength>.06){
-   const aim=this.camYaw+Math.atan2(-side,forward)
-   this.person.yaw=blendAngle(this.person.yaw,aim,ease(19,DT))
-  }
+  const aim=strength>.06?this.camYaw+Math.atan2(-side,forward):undefined
+  advanceStride(this,speed,aim,DT)
   const dx=-Math.sin(this.person.yaw)*this.footSpeed*DT,dz=-Math.cos(this.person.yaw)*this.footSpeed*DT
   const before={...this.person}
   this.city.slide(this.person,dx,dz,.36)

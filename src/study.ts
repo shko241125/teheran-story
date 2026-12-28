@@ -10,13 +10,13 @@ const canvas=get<HTMLCanvasElement>('#subject'),loading=get('#loading')
 const zoom=get<HTMLInputElement>('.zoom input'),height=get<HTMLInputElement>('.scale input')
 const tabs=buttons('nav button'),lights=buttons('.light button')
 const clips=['Idle','Walk','Run','Repair']
-const walk=['대기','걷기','달리기','수리','급전환']
+const walk=['대기','걷기','달리기','수리','급전환','급정지']
 const steer=['좌회전','정면','우회전']
 // Frame heights in metres. Change the lens instead of pushing the camera
 // through the face or the headrest. In the hand view follow the wrist after IK.
 const shots=[
  {target:[0,1.557,-.01],h:-2.88,v:.063,d:.75,span:.353,width:.68,pan:.15,choices:['기본','미소','집중','대화'],tip:'화면을 누르면 시선이 따라옵니다.'},
- {target:[0,.86,0],h:-2.79,v:.025,d:2.73,span:2.12,width:.44,pan:.81,choices:walk,tip:'급전환을 누르면 걷기에서 전력 질주로 이어지는 코너링을 볼 수 있습니다.'},
+ {target:[0,.86,0],h:-2.79,v:.025,d:2.73,span:2.12,width:.44,pan:.81,choices:walk,tip:'급정지를 누르면 걷기와 질주 중 멈추는 순간을 비교할 수 있습니다.'},
  {target:[0,1.43,.084],h:-.32,v:.16,d:.72,span:.59,width:.56,pan:.23,choices:walk,tip:'달리다 멈출 때 머리카락이 가라앉는 모습을 보세요.'},
  {target:[-.018,1.51,.049],h:-.85,v:.16,d:.49,span:.208,width:.84,pan:.13,choices:walk,tip:'귓불 아래부터 옷깃까지 돌려 보세요.'},
  {target:[-.413,1.039,.12],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'가속과 제동을 바꿔 머리받침에 닿는 머리카락을 확인하세요.'},
@@ -113,7 +113,8 @@ async function start(){
   if(view===0)s.speak(n-1)
   else if(view<=3){
    s.strides.stop(s.actor)
-   s.runningStudy=n===4
+   s.runningStudy=n>=4
+   s.stopStudy=n===5
    if(!s.runningStudy)s.actor.play(clips[n],1,initial?0:.16)
   }
   else{

@@ -1,3 +1,4 @@
+import {fitProportions} from './han-proportions'
 import * as T from 'three'
 import {smooth} from '../math'
 
@@ -20,6 +21,9 @@ export function alignHan(clip:T.AnimationClip){
  const degrees=Math.PI/180
  const chain=['Neck','Head']
  if(lateral)chain.push('Waist','Chest')
+ // Relax the A-pose in idle. Rotate the upper arm toward the ribs and
+ // reduce the elbow flexion, leaving carry, reach and steering clips alone.
+ if(clip.name==='Idle')chain.push('ArmL','ArmR','ForearmL','ForearmR')
  for(const name of chain){
   const track=keys.get(name+'.quaternion')
   if(!track)continue
@@ -30,6 +34,11 @@ export function alignHan(clip:T.AnimationClip){
     T.MathUtils.lerp(pitch.Idle,pitch.Ride,smooth(.04,.96,t)):
     T.MathUtils.lerp(pitch.Idle,pitch.Drive,smooth(.04,.96,clip.name==='Exit'?1-t:t)))
    q.fromArray(track.values,4*i)
+   if(name.startsWith('Arm')){
+    q.premultiply(rot.setFromAxisAngle(z,name.endsWith('L')?.043:-.043))
+    q.premultiply(rot.setFromAxisAngle(x,.031))
+   }
+   if(name.startsWith('Forearm'))q.premultiply(rot.setFromAxisAngle(x,-.074))
    if(name==='Neck')q.multiply(rot.setFromAxisAngle(x,degrees*lift))
    if(name==='Head')q.premultiply(rot.setFromAxisAngle(x,-degrees*(lift+lift*.19)))
    if(lateral){
@@ -71,6 +80,7 @@ export function centreJoints(source:T.BufferGeometry){
   v.normalize()
   n.setXYZ(i,v.x,v.y,v.z)
  }
+ fitProportions(g)
  g.computeBoundingBox();g.computeBoundingSphere()
  g.userData={...source.userData,centredJoints:true}
  surfaces.set(source,g)

@@ -32,6 +32,8 @@ export class StepCycle{
  yaw=0
  twist=0
  crouch=0
+ brake=0
+ cut=0
  turn=0
  private at=-1
  private last:Pose={x:0,z:0,yaw:0}
@@ -44,7 +46,7 @@ export class StepCycle{
   if(this.at<0||dt<0||dt>.21||travel>Math.max(.36,dt*(g.boardingWalk?18:7.3))){
    this.dt=-1
    this.yaw=p.yaw
-   this.turn=this.twist=this.crouch=0
+   this.turn=this.twist=this.crouch=this.brake=this.cut=0
    this.bank=this.focus=this.look=this.pitch=this.nod=0
    this.phase=.14
    this.speed=clamp(g.footSpeed,0,5.5)
@@ -52,7 +54,8 @@ export class StepCycle{
    this.running=smooth(2,4.75,this.speed)
   }else if(dt>1e-6){
    const speed=clamp(travel/dt,0,5.5)
-   const accel=clamp((speed-this.speed)/dt,-15,15)
+   const approach=this.speed
+   const accel=clamp((speed-approach)/dt,-15,15)
    this.speed=speed
    const active=smooth(.036,.85,speed)
    const delta=wrap(p.yaw-this.last.yaw)
@@ -72,14 +75,20 @@ export class StepCycle{
     this.phase=(this.phase+travel/(length*Math.max(.32,this.moving)))%1
    }
    const turn=delta/dt
-   // Gameplay yaw follows the stick immediately. Hips catch up a little
+   // Gameplay yaw follows the stick. Hips catch up a little
    // later, so the skeleton can transfer load before a sharp reversal.
    const previous=this.yaw
    this.twist=clamp(wrap(p.yaw-previous)*Math.exp(-21*dt),-.98,.98)
    this.yaw=p.yaw-this.twist
    this.turn=wrap(this.yaw-previous)
    const pivot=smooth(1.1,8,Math.abs(this.turn/dt))
-   const load=Math.max(pivot*.044,smooth(2,13,-accel)*.035)
+   // Keep some load through the final contact even as speed reaches zero.
+   // Low-speed in-place turns still use the separate pivot step.
+   const brake=smooth(1.2,10,-accel)*smooth(.25,2.6,approach)
+   this.brake=lerp(this.brake,brake,ease(brake>this.brake?23:7.5,dt))
+   const cut=clamp(turn*approach/17,-1,1)*smooth(.45,2,approach)
+   this.cut=lerp(this.cut,cut,ease(14,dt))
+   const load=Math.max(pivot*.044,this.brake*.054+Math.abs(this.cut)*.012)
    this.crouch=lerp(this.crouch,load,ease(load>this.crouch?32:12,dt))
    const lateral=clamp(turn*speed*.0106,-.183,.183)
    const glance=wrap(g.camYaw-p.yaw)
@@ -293,7 +302,9 @@ class Contact{
    const dx=this.side*(inward-limit)
    t.x+=dx*c;t.z-=dx*s
   }
-  t.y=yaw+clamp(wrap(t.y-yaw),-.63,.63)
+  // Let the planted heel turn before the shin and boot diverge too far.
+  const range=.63-.27*Math.abs(step.cut)
+  t.y=yaw+clamp(wrap(t.y-yaw),-range,range)
   o.set(t.x-a.x,t.y-yaw,t.z-a.z)
  }
 }
@@ -314,6 +325,7 @@ export class Leg {
  private desired=new T.Vector3()
  private tilt=new T.Quaternion()
  private support=0
+ private steer=0
  private l1:number
  private l2:number
  constructor(skin:T.Object3D,side:string){
@@ -341,6 +353,7 @@ export class Leg {
   this.read()
   this.tilt.identity()
   this.support=1
+  this.steer=0
   this.desired.copy(this.a).lerp(point,blend)
   this.solve(0)
  }
@@ -348,7 +361,12 @@ export class Leg {
   const y=this.a.y
   this.support=1-smooth(.126,.241,y-ground)
   this.contact.update(this.a,step,y-ground<.118,swing)
-  if(this.support<.001)return 0
+  if(this.support<.001){
+   this.support=this.steer=0
+   this.tilt.identity()
+   this.desired.copy(this.a)
+   return 0
+  }
   const {x,z}=this.contact.target
   // Sample slope from the continuous terrain, height from the actual
   // walkable surface. A curb can lift a boot without rotating it 40°.
@@ -357,6 +375,7 @@ export class Leg {
   const gz=clamp((map.height(x,z+.12)-map.height(x,z-.12))/.24,-.19,.19)
   this.tilt.setFromUnitVectors(up,normal.set(-gx*this.support,1,-gz*this.support).normalize())
   const yaw=this.contact.target.y
+  this.steer=Math.max(step.brake,Math.abs(step.cut))*this.support
   const heel=Math.min(this.contact.heel,Math.max(0,ground+.131-y))
   if(heel>0){
    const right=axis.set(Math.cos(yaw),0,-Math.sin(yaw))
@@ -369,11 +388,16 @@ export class Leg {
   const reach=Math.sqrt(Math.max(0,(this.l1+this.l2-.001)**2-dx*dx-dz*dz))
   return Math.max(0,this.h.y-this.desired.y-reach)
  }
+ transfer(drop:number,shift?:T.Vector3){
+  this.desired.y-=drop*(1-this.support)
+  if(shift)this.desired.addScaledVector(shift,1-this.support)
+ }
  keepClear(other:Leg,yaw:number){
-  if(!this.support||!other.support)return
+  if(!this.support&&!other.support)return
   const c=Math.cos(yaw),s=Math.sin(yaw),a=this.desired,b=other.desired
   const dx=b.x-a.x,dz=b.z-a.z
-  const room=.115*(1-smooth(.12,.31,Math.abs(dx*s+dz*c)))
+  const room=.115*(1-smooth(.12,.31,Math.abs(dx*s+dz*c)))*(1-smooth(.115,.2,Math.abs(a.y-b.y)))
+  if(!room)return
   const overlap=room-(dx*c-dz*s)
   if(overlap<=0)return
   // Take the correction on the lighter foot as it swings past the
@@ -382,15 +406,33 @@ export class Leg {
   a.x-=left*c*overlap;a.z+=left*s*overlap
   b.x+=(1-left)*c*overlap;b.z-=(1-left)*s*overlap
  }
- solve(drop:number){
-  if(this.support<.001)return
+ // Estimate load at the midfoot, discounting airborne and lifting boots.
+ pressure(ground:number){
+  return (1-smooth(.109,.177,this.desired.y-ground))*this.support
+ }
+ lateral(origin:T.Vector3,c:number,s:number){
+  return (this.desired.x-origin.x)*c-(this.desired.z-origin.z)*s
+ }
+ solve(drop:number,shift?:T.Vector3){
   const {h,k,a,desired,l1,l2}=this
-  if(a.distanceToSquared(desired)<1e-12&&drop<1e-6&&this.tilt.w>.9999999)return
+  if(!this.support){
+   normal.copy(a)
+   if(shift)normal.add(shift)
+   normal.y-=drop
+   if(normal.distanceToSquared(desired)<1e-12)return
+  }
+  if(a.distanceToSquared(desired)<1e-12&&drop<1e-6&&!shift&&this.tilt.w>.9999999)return
   // Preserve the pole from the original pose before shifting the pelvis.
   axis.subVectors(a,h).normalize()
   pole.subVectors(k,h);pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+  if(this.steer>0){
+   // Stabilize the knee's bend plane in the toe direction during braking.
+   const yaw=this.contact.target.y
+   const front=normal.set(-Math.sin(yaw),0,-Math.cos(yaw)).projectOnPlane(axis).normalize()
+   pole.lerp(front,this.steer*.41).normalize()
+  }
+  if(shift)h.add(shift)
   h.y-=drop
-  desired.y-=drop*(1-this.support)
   const d=clamp(axis.subVectors(desired,h).length(),Math.abs(l1-l2)+.0001,l1+l2-.00025)
   axis.normalize()
   const along=(l1*l1-l2*l2+d*d)/(2*d)
@@ -400,6 +442,7 @@ export class Leg {
   lower.setFromRotationMatrix(this.calf.matrixWorld)
   shoe.setFromRotationMatrix(this.foot.matrixWorld).premultiply(this.tilt)
   h.y+=drop
+  if(shift)h.sub(shift)
   upper.premultiply(turn.setFromUnitVectors(segment.subVectors(k,h).normalize(),normal.copy(out).normalize()))
   lower.premultiply(turn.setFromUnitVectors(segment.subVectors(a,k).normalize(),axis.multiplyScalar(d).sub(out).normalize()))
   this.thigh.quaternion.setFromRotationMatrix(this.thigh.parent!.matrixWorld).invert().multiply(upper).normalize()
@@ -417,17 +460,23 @@ class Grounding{
  private swing?:Leg
  private age=0
  private load=0
+ private across=0
+ private back=0
+ private shift=new T.Vector3()
+ private centre=new T.Vector3()
+ private chest:T.Object3D
  private last=-1
  private dirty=false
  constructor(private skin:T.Object3D){
   this.hips=skin.getObjectByName('Hips')!
+  this.chest=skin.getObjectByName('Chest')!
   this.left=new Leg(skin,'L');this.right=new Leg(skin,'R')
  }
  place(map:Ground,step:StepCycle){
   if(step.dt<0||Math.abs(step.time-this.last-step.dt)>1e-5){
    this.left.contact.reset();this.right.contact.reset()
    this.swing=undefined
-   this.load=0
+   this.load=this.across=this.back=0
   }
   this.last=step.time
   this.savedPosition.copy(this.hips.position)
@@ -455,10 +504,37 @@ class Grounding{
   const phase=this.age/stepTime
   const l=this.left.measure(map,ground,step,rest?(this.swing===this.left?phase:0):-1)
   const r=this.right.measure(map,ground,step,rest?(this.swing===this.right?phase:0):-1)
-  this.left.keepClear(this.right,step.yaw)
+  const c=Math.cos(step.yaw),s=Math.sin(step.yaw)
+  const a=this.left.pressure(ground),b=this.right.pressure(ground)
+  const contact=Math.min(1,a+b)
+  if(step.dt>0){
+   // Project a pelvis/trunk mass proxy onto the lateral support axis.
+   // Positive yaw is a left turn, so the outside foot is the right one.
+   this.chest.updateWorldMatrix(false,false)
+   this.centre.setFromMatrixPosition(this.hips.matrixWorld)
+    .lerp(normal.setFromMatrixPosition(this.chest.matrixWorld),.35)
+   const leftLoad=a*(1-.45*step.cut),rightLoad=b*(1+.45*step.cut)
+   const offset=(leftLoad*this.left.lateral(this.centre,c,s)+rightLoad*this.right.lateral(this.centre,c,s))
+    /Math.max(.01,leftLoad+rightLoad)
+   const demand=Math.max(step.brake,Math.abs(step.cut))
+   const across=clamp(offset*.4,-.042,.042)*demand*contact
+   this.across=lerp(this.across,across,ease(18,step.dt))
+   this.back=lerp(this.back,.043*step.brake*contact,ease(21,step.dt))
+  }
+  // Move only the pelvis. Solve against the original ground contacts, so
+  // the mass transfer cannot drag the shoes along with the trunk.
+  const active=Math.abs(this.across)+this.back>1e-5
+  if(active){
+   this.shift.set(c*this.across+s*this.back,0,c*this.back-s*this.across)
+   this.hips.position.add(normal.copy(this.shift).applyQuaternion(
+    upper.setFromRotationMatrix(this.hips.parent!.matrixWorld).invert()))
+  }
   const drop=Math.min(.069,Math.max(l,r,step.crouch))
   this.hips.position.y-=drop
-  this.left.solve(drop);this.right.solve(drop)
+  const shift=active?this.shift:undefined
+  this.left.transfer(drop,shift);this.right.transfer(drop,shift)
+  this.left.keepClear(this.right,step.yaw)
+  this.left.solve(drop,shift);this.right.solve(drop,shift)
   this.dirty=true
  }
  restore(){

@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.29.0　전신 비율과 급정지
+
+[관절 전후 비교와 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#stride) · [전신 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#body) · [삼성역에서 달리기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-walk) · [구현과 측정 방법](docs/STRIDE.md)
+
+가슴과 골반의 돌출을 줄이고 소매와 다리의 윤곽을 뼈대에 맞췄습니다. 팔꿈치와 무릎이 눌리는 현상을 줄이기 위해 한이솔의 몸과 옷에 Dual Quaternion Skinning을 적용했습니다. 인물 관찰실의 **전신 → 급정지**에서 걷거나 달리다가 멈출 때 골반과 발의 움직임을 살펴보세요.
+
 ## 1.28.0　전신 균형과 손목
 
 [자세 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#balance) · [조향 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#wrist) · [손목과 손](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#grip) · [전신](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#body) · [측정 방법과 결과](docs/WRIST.md)

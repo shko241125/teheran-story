@@ -1,3 +1,4 @@
+import {bindDualSkin} from './dual-skin'
 import * as T from 'three'
 import {smooth} from '../math'
 
@@ -95,7 +96,7 @@ export function fitForearms(root:T.Object3D){
  local.boundingBox=g.boundingBox;local.boundingSphere=g.boundingSphere
  local.userData={...g.userData}
  mesh.geometry=local
- mesh.skeleton=new T.Skeleton(bones,bind)
+ bindDualSkin(mesh,bones,bind)
  return update
 }
 

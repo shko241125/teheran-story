@@ -108,6 +108,7 @@ export class Studio {
  seated=false
  readonly strides=new MotionStudy()
  runningStudy=false
+ stopStudy=false
  steering=0
  seatLoad=0
  subject=0
@@ -381,7 +382,7 @@ export class Studio {
    this.attention.restore()
    this.gesture.restore()
    const quiet=this.reduced
-   if(this.runningStudy)this.strides.sample(this.actor,dt)
+   if(this.runningStudy)this.strides.sample(this.actor,dt,this.stopStudy)
    else this.actor.mixer.update(this.portrait&&quiet?0:dt)
    const m=this.portrait?this.mood:-1
    this.takeTime+=dt
