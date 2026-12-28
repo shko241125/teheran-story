@@ -3,9 +3,13 @@ import test from 'node:test'
 import {readFile} from 'node:fs/promises'
 import sharp from 'sharp'
 import * as T from 'three'
+import {eyeGeometry} from '../src/view/globe'
+import {finishHanEyes} from '../src/view/han-eyes'
+import {eyeField} from '../src/view/eye-field'
+import {macroFragment} from '../src/view/macro'
 import {readRig} from '../tools/read-rig'
 
-test('Han has two closed eye shells and the animated lids cover both pupils',async()=>{
+for(const optics of [false,true])test((optics?'GLSL':'glTF')+' eye shells are closed and the animated lids cover both pupils',async()=>{
  const {scene,animations}=await readRig('isol-han')
  const parts:T.SkinnedMesh[]=[]
  scene.traverse(m=>{
@@ -18,6 +22,28 @@ test('Han has two closed eye shells and the animated lids cover both pupils',asy
   return box.min.y>1.56&&box.max.y<1.62&&box.min.x<-.04&&box.max.x>.04
  })
  assert(eyes,'a skinned primitive reserved for both eyes')
+ if(optics){
+  const source=eyes.geometry
+  const index=eyes.skeleton.bones.findIndex(b=>b.name==='Head')
+  const material=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true})
+  const cabin={value:.8}
+  finishHanEyes(material,eyes,cabin)
+  finishHanEyes(material,eyes,cabin)
+  assert.notEqual(source,eyes.geometry)
+  assert.equal(eyes.geometry,eyeGeometry(index))
+  assert.equal(material.vertexColors,false)
+  const shader={...T.ShaderLib.standard,uniforms:{}} as Parameters<typeof material.onBeforeCompile>[0]
+  material.onBeforeCompile(shader,{} as T.WebGLRenderer)
+  assert.equal(shader.uniforms.uCarLight,cabin)
+  assert.equal(shader.fragmentShader.split(eyeField).length,2)
+  assert(macroFragment.includes(eyeField))
+  assert(!shader.vertexShader.includes('#include <skinning_vertex>'))
+  const {position,skinIndex,skinWeight}=eyes.geometry.attributes
+  for(let i=0;i<position.count;i++){
+   assert.equal(skinIndex.getX(i),index)
+   assert.equal(skinWeight.getX(i),1)
+  }
+ }
  const pos=eyes.geometry.attributes.position,index=eyes.geometry.index!
  const pupils:number[]=[]
  for(const side of [-1,1]){
@@ -26,6 +52,12 @@ test('Han has two closed eye shells and the animated lids cover both pupils',asy
   for(let i=0;i<index.count;i+=3){
    const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2)
    if(side*pos.getX(a)<=0)continue
+   if(optics){
+    const triangle=new T.Triangle().setFromAttributeAndIndices(pos,a,b,c)
+    const n=triangle.getNormal(new T.Vector3())
+    const center=new T.Vector3(.0289*side,1.5899,-.05595)
+    assert(n.dot(triangle.a.clone().sub(center))>.011,'outward-facing triangles')
+   }
    faces++
    for(const [u,v] of [[a,b],[b,c],[c,a]]){
     assert(side*pos.getX(u)>.01,'no bridge across the nose')

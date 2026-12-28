@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.21.0　눈에 맺힌 오후
+
+[홍채 연구실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/iris.html) · [영상과 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#optics) · [한이솔 만나기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [구현 기록](docs/OPTICS.md)
+
+한이솔의 안구와 귓바퀴를 단면에서 생성합니다. 각막에 비치는 창문은 시선에 따라 움직이고 차 안에서는 동공이 조금 커집니다. 머리의 가르마와 묶은 머리, 재킷의 절개선과 지퍼도 같은 인물의 동작을 따라갑니다.
+
 ## 1.20.0　이솔의 작은 표정
 
 [영상과 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#pulse) · [손 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-grip) · [표정 보기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [참고 자료와 검증](docs/PULSE.md)

@@ -113,7 +113,7 @@ for(const name of files){
   img++
  }
 }
-const required=['models/isol-han.glb','models/isol-fit.glb','models/isol-day.glb','models/dawn.glb','models/dawn-rider.glb','city/dawn.webp','models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','updates.html','index.html','arrival.webp','arrival-vertical.webp']
+const required=['models/isol-han.glb','models/isol-fit.glb','models/isol-day.glb','models/dawn.glb','models/dawn-rider.glb','city/dawn.webp','models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','updates.html','iris.html','index.html','arrival.webp','arrival-vertical.webp']
 for(const asset of ['sidewalk','wings','cyclebell','storefront','morning','cup','cabin','busbell','passcard','city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch','cane','crosswalk','shuttle','reprise'])required.push('audio/'+asset+'.mp3')
 for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','stone-n','iron','iron-n','grass','bark0','bark1','spray','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station','probe-west'])required.push('textures/'+asset+'.webp')
 for(const shot of ['front','side','back','roof','door','cab'])required.push('garage/crew-'+shot+'.webp')
@@ -122,6 +122,13 @@ for(const id of ['hatch','van','sport']){
  required.push('models/'+id+'.glb','models/'+id+'-low.glb')
 }
 for(const f of [...required,'city/walk.bin','models/minseo.glb','models/taeseong.glb','models/traffic.glb','models/haru.glb','models/haru-low.glb','models/haru-cabin.glb','models/isol.glb','models/citizen.glb','models/citizen_f.glb','models/courier.glb'])assert.ok(has.has(f),f)
+// The standalone shader must also work on a cold visit, without the city.
+const lab=(await open('iris.html')).toString()
+const modules=[...lab.matchAll(/(?:src|href)="\/(assets\/[^"]+\.js)"/g)].map(m=>m[1])
+assert(modules.some(m=>m.startsWith('assets/iris-')))
+const chunks=await Promise.all(modules.map(open))
+assert(chunks.reduce((bytes,chunk)=>bytes+chunk.length,0)<20000,'iris study loaded the game')
+assert.equal(chunks.filter(chunk=>chunk.includes('HanOptics hanOptics')).length,1)
 const wasm=await WebAssembly.instantiate(await open('drive.wasm'))
 for(const entry of ['reserve','ground','scenery','place','drive','deflect'])assert.equal(typeof wasm.instance.exports[entry],'function')
 const ground=await open('city/ground.bin')

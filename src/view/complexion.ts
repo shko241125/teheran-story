@@ -1,3 +1,5 @@
+import {hanJacket} from './han-fabric'
+import {hanHair,hairGloss} from './han-strands'
 import * as T from 'three'
 
 /** One 16 mm patch. RG holds signed slopes, B holds the height and A
@@ -318,35 +320,19 @@ const hanSurface=`
  roughnessFactor=mix(roughnessFactor,.617-.15*lips-.116*noseSheen+.081*pore.w+.036*crease,skinMask);
  roughnessFactor=mix(roughnessFactor,.552,face*eye);
  diffuseColor.rgb*=1.+skinMask*(.191*min(0.,pore.z)+.014*cheek);
- // Tame isolated projection spill in the hair above the ears and nape.
- float temple=smoothstep(53.,68.,ax)*smoothstep(53.,74.,y)*(1.-smoothstep(104.,131.,y))
-             *smoothstep(-52.,-38.,restMM.z);
- float pony=smoothstep(83.,113.,restMM.z)*smoothstep(1215.,1275.,restMM.y)*(1.-smoothstep(3.,64.,y))*(1.-smoothstep(42.,62.,ax));
- float spill=smoothstep(.079,.258,diffuseColor.g)*max(temple,pony);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.119,.067,.043)*(.78+.52*diffuseColor.g),spill);
- // Comb fine pigment across patches where the front projection has
- // insufficient side coverage. Lock both frequencies to the bind frame.
- float layer=restMM.x+.62*restMM.z+6.*sin(y*.027)+.042*y;
- float comb=mix(layer,y+.57*restMM.z+.8*ax,temple);
- float period=fwidth(comb);
- float wave=sin(1.71*comb+.81*sin(.124*comb+restMM.y*.02));
- float fine=sin(7.1*comb+.6*wave+.01*y)*(1.-smoothstep(.10,.44,period));
- float lock=.48+.22*sin(.52*comb+.3*wave)+.18*wave+.12*fine;
- vec3 strand=mix(vec3(.028,.013,.011),vec3(.115,.061,.039),lock);
- float fringe=temple*(1.-smoothstep(52.,80.,restMM.z));
- float depth=max(pony*.85,fringe*.51)*(1.-smoothstep(.8,2.8,period));
- diffuseColor.rgb=mix(diffuseColor.rgb,strand,depth);
- roughnessFactor=mix(roughnessFactor,.565+.047*wave,depth);
+${hanHair}
  // Keep a projected sliver of the jacket off the side of the neck.
  float collar=smoothstep(1447.,1457.,restMM.y)*(1.-smoothstep(1478.,1506.,restMM.y));
  float spillNeck=collar*smoothstep(9.,22.,restMM.z)*(1.-smoothstep(42.,52.,ax));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.492,.285,.194),spillNeck*smoothstep(.43,.66,diffuseColor.g));
+${hanJacket}
 `
 const hanDepth=cartilage+`
  exposed=max(exposed,skinMask);
  thin+=face*(.28*lips+.12*cheek+.39*(1.-smoothstep(1.,8.,length(vec2(ax-10.,y-25.)))));
 `
 const hanBounce=`
+${hairGloss}
  float hanShade=1.-smoothstep(.028,.57,totalDiffuse.g);
  float bounce=(.034+.238*uCabin)*(.35+.65*hanShade);
  outgoingLight+=diffuseColor.rgb*vec3(.982,1.009,1.05)*bounce*(.23+.77*max(exposed,eye*face));

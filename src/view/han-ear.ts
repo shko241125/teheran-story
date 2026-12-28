@@ -1,0 +1,191 @@
+import * as T from 'three'
+import {smooth} from '../math'
+import {relief} from './complexion'
+
+// Cross sections of Han's pinna in bind-space mm. Start above the concha,
+// go behind the ear, round the lobe, and return beside the temple. Each
+// row defines a rim point in (depth,height), then lateral positions from
+// the bowl through the antihelix, scapha, outer roll and buried edge.
+const sections=[
+ [22, 25, 69,70,71,72,74,75,74,76,81,81,76],
+ [29, 24, 69,71,73,74,76,77,76,79,84,84,80],
+ [35, 21, 69,71,73,77,79,79,82,84,87,87,81],
+ [38, 15, 69,71,74,78,81,82,83,84,87,87,81],
+ [39,  7, 69,71,75,79,82,82,82,83,86,86,79],
+ [37, -3, 69,71,76,80,82,82,81,82,84,84,79],
+ [34,-11, 69,71,77,80,81,80,80,81,82,81,74],
+ [29.4,-17.6, 69,70,76,79,80,79,79,79,79,78,71],
+ [23.5,-23.4, 68,69,75,78,77,77,77,77,77,76,69],
+ [15.2,-26.4, 68,69,74,76,75,75,76,76,75,74,67],
+ [10,-25, 67,67,71,73,73,73,74,74,72,70,64],
+ [ 7,-20, 66,65,68,70,71,72,71,71,70,68,62],
+ [ 5,-12, 65,64,65,69,71,72,71,70,69,67,62],
+ [ 4, -3, 64,63,66,70,72,72,71,70,69,67,62],
+ [ 6,  7, 65,65,67,68,68,68,69,69,69,67,63],
+ [ 8, 16, 67,69,71,70,69,69,70,71,71,69,64],
+ [13, 22, 69,71,72,71,71,72,72,74,76,75,69],
+ [18, 24, 69,71,72,71,72,74,73,74,79,79,72],
+]
+const radii=[0,.18,.32,.44,.51,.60,.69,.76,.87,.94,1]
+const bell=(x:number,y:number)=>Math.exp(-x*x-y*y)
+const cubic=(a:number,b:number,c:number,d:number,t:number)=>
+ b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+
+let shape:T.BufferGeometry|undefined
+
+function shell(){
+ if(shape)return shape
+ const points:number[]=[],uv:number[]=[],indices:number[]=[],field:number[]=[]
+ const n=sections.length,steps=n*2
+ const section=(i:number)=>sections[(i+n)%n]
+ const add=(side:number,r:number,x:number,z:number,y:number)=>{
+  // The left temple sits 1 mm medial to the right, 3 mm at the crown.
+  const inset=side<0?1.1+1.8*smooth(4,19,y):0
+  // Cover the two projecting islands on the rear wall of the scan.
+  // The medial edge disappears into the cheek under the sideburn.
+  const cap=smooth(5,15,y)*smooth(22,29,z)*smooth(40,30,z)*smooth(1,.86,r)
+  const rim=smooth(15,21,y)*smooth(10,18,z)*smooth(29,22,z)
+  // Gaussian ridges for the tragus, branching antihelix and antitragus.
+  const stalk=bell((z-9.4)/2.8,(y+1)/3.4)
+  const arc=bell((z-24.4+.134*y+.061*y*y)/3.15,(y-1)/8)
+  const fork=bell((z-24.8+.24*y)/3.2,(y-10)/5)
+  const edge=bell((y-4.8+.38*(z-17))/2,(z-14)/6.2)
+  const bowl=bell((z-16.2)/6.1,(y+2.4)/5)
+  const tip=bell((z-17.8)/3.4,(y+10.3)/2.9)
+  const lower=bell((z-26+.18*y+.065*y*y)/2.4,(y-4)/8)
+  const upper=bell((z-20-.74*y+.045*y*y)/2.6,(y-11)/4)
+  const shadow=bell((z-17.4-.44*y)/4.8,(y-11+.3*(z-15))/2.2)
+  const raised=3.6*cap+3.5*rim+2.8*arc+2*fork+4*edge+3.1*stalk+1.7*tip-1.7*bowl+2.6*lower+3.4*upper
+  points.push(.001*side*(x-inset+raised),.001*(1574+y),.001*z)
+  uv.push(z,y)
+  field.push(r,Math.max(lower,upper,edge,tip),bowl+shadow)
+ }
+ for(const side of [1,-1]){
+  const center=points.length/3
+  add(side,0,67.4,17,0)
+  function face(a:number,b:number,c:number){
+   if(side===1)indices.push(a,b,c)
+   else indices.push(a,c,b)
+  }
+  // Round the measured profiles without duplicating polar seam vertices.
+  const rings=2*radii.length-1
+  for(let j=1;j<=rings;j++){
+   const m=Math.floor(j/2),f=(j%2)*.5
+   // The last ring curls back to bury the margin in the existing head.
+   const inside=j===rings
+   const r=inside ? .47 : radii[m]*(1-f)+radii[Math.ceil(j/2)]*f
+   const ring=points.length/3
+   for(let i=0;i<steps;i++){
+    const k=Math.floor(i/2)
+    const sample=(col:number)=>cubic(section(k-1)[col],section(k)[col],section(k+1)[col],section(k+2)[col],(i%2)*.5)
+    const x=(p:number)=>p>0?sample(1+Math.min(radii.length,p)):67.4
+    const outward=inside?55:cubic(x(m-1),x(m),x(m+1),x(m+2),f)
+    const z=17+r*(sample(0)-17),y=r*sample(1)
+    add(side,inside?1:r,outward,z,y)
+    const a=ring+i,b=ring+(i+1)%steps
+    if(j===1)face(center,a,b)
+    else {face(a-steps,a,b);face(a-steps,b,b-steps)}
+   }
+  }
+ }
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geometry.setAttribute('earRadius',new T.Float32BufferAttribute(field,3))
+ geometry.setIndex(indices)
+ geometry.computeVertexNormals()
+ // Skin softens small changes of slope near the concha.
+ const normals=geometry.getAttribute('normal'),near=Array.from({length:normals.count},()=>new Set<number>())
+ for(let i=0;i<indices.length;i+=3)for(let k=0;k<3;k++){
+  const a=indices[i+k],b=indices[i+(k+1)%3]
+  near[a].add(b)
+  near[b].add(a)
+ }
+ const sum=new T.Vector3(),neighbor=new T.Vector3()
+ const copy=normals.clone()
+ near.forEach((adj,i)=>{
+  sum.fromBufferAttribute(copy,i).multiplyScalar(adj.size*.27)
+  for(const j of adj)sum.add(neighbor.fromBufferAttribute(copy,j))
+  sum.normalize()
+  normals.setXYZ(i,sum.x,sum.y,sum.z)
+ })
+ shape=geometry
+ return shape
+}
+
+const detail=`
+ #include <normal_fragment_maps>
+ vec2 mm=earChart.xy;
+ float radius=earChart.z;
+ float dorsal=smoothstep(7.,17.,mm.x);
+ float roll=dorsal*smoothstep(-19.,-3.,mm.y);
+ float groove=(radius-.69)*13.;
+ float scapha=exp(-groove*groove)*roll;
+ vec2 pit=(mm-vec2(18.2,13.7))/vec2(6.3,1.7);
+ pit.y+=.7*pit.x+.85*pit.x*pit.x;
+ float crescent=exp(-dot(pit,pit));
+ vec2 lowerFold=(mm-vec2(21.,-8.))/vec2(4.8,1.7);
+ lowerFold.y-=.92*lowerFold.x+.42*lowerFold.x*lowerFold.x;
+ float notch=exp(-dot(lowerFold,lowerFold));
+ float branch=earForm.x;
+ float fossa=earForm.y;
+
+ vec2 crease=(mm-vec2(16.4,2.9))/vec2(6.1,1.55);
+ crease.y+=1.48*crease.x+.63*crease.x*crease.x;
+ float fold=exp(-dot(crease,crease));
+ float bowl=1.-smoothstep(.18,.46,radius);
+ vec2 duct=(mm-vec2(12.1,-1.7))/vec2(3.5,5.7);
+ float canal=exp(-dot(duct,duct));
+ float root=smoothstep(.87,1.,radius);
+ float crown=smoothstep(15.,24.,mm.y);
+ vec3 skinPatch=texture2D(earPatch,mm/16.).rgb*2.-1.;
+ float grain=skinPatch.b;
+ // Keep slopes in chart space as the character turns.
+ vec3 a=cross(normal,dFdx(-vViewPosition)),b=cross(dFdy(-vViewPosition),normal);
+ vec3 du=b*dFdx(mm.x)+a*dFdy(mm.x),dv=b*dFdx(mm.y)+a*dFdy(mm.y);
+ float strength=.19*inversesqrt(max(1e-20,max(dot(du,du),dot(dv,dv))));
+ normal=normalize(normal+strength*(du*skinPatch.r+dv*skinPatch.g));
+ diffuseColor.rgb*=vec3(1.)-vec3(.06,.15,.14)*bowl-vec3(.53,.65,.64)*canal;
+ diffuseColor.rgb*=max(.24,1.+.22*branch-.32*fossa-.38*notch-.52*fold-.37*crescent);
+ diffuseColor.rgb*=max(.36,1.-.47*scapha-.28*root-.49*crown);
+ diffuseColor.rgb*=1.+.35*grain;
+ roughnessFactor=.64+.08*grain;
+`
+
+// One shared geometry, separate material uniforms for the street and studio.
+export function installEars(root:T.Object3D,cabin:{value:number}){
+ const head=root.getObjectByName('Head')
+ if(!head||!root.getObjectByName('Han_Isol')||head.getObjectByName('Han_Ears'))return
+ const atlas=root.getObjectByName('Han_Isol_1')
+ if(!(atlas instanceof T.SkinnedMesh))return
+ const index=atlas.skeleton.bones.indexOf(head as T.Bone)
+ if(index<0)return
+ const mat=new T.MeshStandardMaterial({color:0xd2a392,roughness:.67})
+ mat.name='Han_Cartilage'
+ mat.customProgramCacheKey=()=> 'Han_Cartilage'
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.earPatch={value:relief()}
+  shader.uniforms.earCabin=cabin
+  const vary='varying vec3 earChart; varying vec2 earForm;\n'
+  shader.vertexShader=vary+'attribute vec3 earRadius;\n'+shader.vertexShader.replace(
+   '#include <begin_vertex>','#include <begin_vertex>\n earChart=vec3(uv,earRadius.x);earForm=earRadius.yz;')
+  shader.fragmentShader=vary+'uniform float earCabin; uniform sampler2D earPatch;\n'+shader.fragmentShader
+   .replace('#include <normal_fragment_maps>',detail)
+   .replace('#include <opaque_fragment>',`
+    float rim=smoothstep(.74,.9,radius)*(1.-root)*roll;
+    outgoingLight-=totalSpecular*.79;
+    // Diffusion softens direct light along the tragus and thin outer rim.
+    float scattering=.18+.35*(1.-smoothstep(11.,17.,mm.x))+.08*rim;
+    outgoingLight=mix(outgoingLight,diffuseColor.rgb*(.31+.1*earCabin),scattering);
+    outgoingLight+=diffuseColor.rgb*(.04+.16*earCabin);
+    outgoingLight+=vec3(.025,.009,.006)*rim;
+    #include <opaque_fragment>
+   `)
+ }
+ const ears=new T.Mesh(shell(),mat)
+ ears.name='Han_Ears'
+ ears.receiveShadow=true
+ ears.applyMatrix4(atlas.skeleton.boneInverses[index])
+ head.add(ears)
+ return ears
+}

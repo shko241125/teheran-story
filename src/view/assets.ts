@@ -5,6 +5,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {CARS,colors,type Drive} from '../drive'
 import {HairMotion} from './hair'
 import {finishHanEyes} from './han-eyes'
+import {installEars} from './han-ear'
 import {BlinkLayer} from './locomotion'
 import {finishPortrait} from './complexion'
 import {autoFinish} from './autofinish'
@@ -206,7 +207,7 @@ export class ActorView {
     if(mat.name==='Han_Eyes'&&m instanceof T.SkinnedMesh){
      const eyes=mat.clone()
      m.material=eyes
-     finishHanEyes(eyes,m)
+     finishHanEyes(eyes,m,this.windowLight)
     }
     if(mat.name==='Isol_Hair'||mat.name==='Han_Locks'){
      const gathered=mat.name==='Han_Locks'
@@ -221,6 +222,7 @@ export class ActorView {
     }
    }
   })
+  if(this.facialMotion&&this.windowLight)installEars(this.skin,this.windowLight)
   this.cups(false,false)
   this.play('Idle')
  }
