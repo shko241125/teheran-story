@@ -30,6 +30,23 @@ test('Han’s cartilage covers the scan on both sides and follows every clip',as
   assert(hit&&scan&&hit.distance<scan.distance,'ear surface covers atlas')
   assert(side*hit.face!.normal.x>0)
  }
+ // A fold in the tragus used to hide the canal behind a triangular
+ // silhouette. Sweep parallel 45-degree rays over both front surfaces.
+ for(const side of [1,-1])for(const y of [1566,1569,1571,1573,1576,1579]){
+  const direction=new T.Vector3(-side,0,1).normalize()
+  for(let offset=74;offset<=88;offset++){
+   ray.set(new T.Vector3(side*.126,y*.001,(offset-126)*.001),direction)
+   assert.equal(ray.intersectObject(cartilage).length,1,'one continuous surface across the tragus')
+  }
+ }
+ // Rear three-quarter samples at the old bright edge of each lobe.
+ for(const side of [1,-1])for(const [x,y,z] of [[73,1557,28.4],[72,1553,24],[72,1556,27]]){
+  const outward=new T.Vector3(.8*side,.04,.6).normalize()
+  const source=new T.Vector3(side*x,y,z).multiplyScalar(.001).addScaledVector(outward,.07)
+  ray.set(source,outward.negate())
+  const hit=ray.intersectObject(cartilage)[0],scan=ray.intersectObject(skin)[0]
+  assert(hit&&scan&&hit.distance<scan.distance,'rear lobe conceals the atlas edge')
+ }
  const bind=atlas.skeleton.boneInverses[atlas.skeleton.bones.indexOf(head as T.Bone)]
  const mixer=new T.AnimationMixer(scene)
  for(const clip of animations){

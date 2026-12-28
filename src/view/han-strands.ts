@@ -17,37 +17,49 @@ export const hanHair=/* glsl */ `
    // Strands fan from the part, sweep across the temple and converge at
    // the tie. Behind the tie the curl follows a separate vertical contour.
    float partX=restMM.x-.66*sin(.096*scalpZ)-.38*sin(.32*scalpZ)-1.46;
-   float bank=sqrt(partX*partX+25.);
-   float along=mix(scalpZ+.36*bank,y,smoothstep(91.,137.,scalpZ));
-   float radius=mix(67.,bank,smoothstep(4.,99.,scalpZ));
-   float arc=atan(hairline-1607.,max(1.,radius))*75.;
-   float wave=1.41*sin(.047*along+.21*arc)+.43*sin(.091*along-.47*arc+.7);
-   float lockU=arc+wave+.71*sin(.37*arc-.024*restMM.x)+.039*restMM.x;
+   // Use a rounded radial coordinate, with a low offset to keep the
+   // contour moving over the brow. The two banks meet behind the part.
+   float bank=sqrt(partX*partX+mix(13.,.32,smoothstep(36.,87.,scalpZ)));
+   float along=mix(scalpZ+.69*bank,y,smoothstep(91.,137.,scalpZ));
+   float radius=length(vec2(.91*bank,max(0.,60.-.68*scalpZ)));
+   float rearZ=max(0.,scalpZ-71.);
+   float arc=atan(hairline-1607.,radius)*78.+.31*rearZ*smoothstep(0.,22.,rearZ);
+   float wave=.84*sin(.064*along+.17*arc)+.31*sin(.103*along-.34*arc+.7);
+   float lockU=arc+wave+.48*sin(.28*arc-.041*restMM.x)+.018*restMM.x;
    // The tail tapers towards the knot. Use independent side and rear
    // coordinates to avoid stretching the image across the jacket seam.
    float tailU=restMM.x+.36*(scalpZ-109.)+12.*sin(.016*y+.34)+1.5*sin(.061*y+.13*restMM.x);
    tailU+=.87*sin(.075*scalpZ+.12*tailU);
    float pony=smoothstep(42.,76.,scalpZ)*(1.-smoothstep(1518.,1549.,scalpY));
    float comb=mix(lockU,tailU,pony);
-   vec2 grad=vec2(dFdx(comb),dFdy(comb));
+   // Reuse the independent random alpha channel of the 256 px relief
+   // tile. Each octave has its own length and mip footprint.
+   // Derivatives live outside the mask so a mixed quad at the hairline
+   // never reads undefined gradients.
+   vec2 sweep=vec2(comb,along);
+   // Short wisps drift across the broad sweep. Keep their derivatives
+   // separate so grazing angles filter them at the correct scale.
+   vec2 wisp=vec2(comb+.87*sin(.141*along+.22*comb)+.27*sin(.19*along-.64*comb),along-.12*comb);
+   vec2 wx=dFdx(wisp),wy=dFdy(wisp);
+   vec2 tx=dFdx(sweep),ty=dFdy(sweep);
+   vec2 grad=vec2(tx.x,ty.x);
    float period=length(grad);
    if(hairMask>.001){
      vec3 across=a*grad.x+b*grad.y;
      float mag=dot(across,across);
      across*=inversesqrt(max(1e-20,mag));
      hairTangent=cross(normal,across);
-     // A varying twist and width break up regularly spaced highlights.
-     // Fade each scale before the projected frequency reaches Nyquist.
-     float primary=sin(.60*comb+.68*sin(.52*comb)+.016*along);
-     float veins=sin(.41*comb-.048*along)+.6*sin(.16*comb+.045*along);
-     float group=sin(2.44*comb+1.12*veins+.08*along);
-     float strand=sin(7.33*comb+.58*group+1.8*primary+.36*veins);
-     float fine=sin(19.72*comb+1.31*group+.031*along+1.48*veins);
-     primary*=1.-smoothstep(1.6,4.7,period);
-     group*=1.-smoothstep(.53,1.43,period);
-     strand*=1.-smoothstep(.16,.48,period);
-     fine*=1.-smoothstep(.046,.17,period);
-     hairColour=(.087*primary+.112*group+.212*strand+.23*fine)*(1.-.21*crown);
+     vec2 bundleRate=vec2(.29,.027)/256.;
+     vec2 tuftRate=vec2(1.25,.082)/256.;
+     vec2 strandRate=vec2(3.32,.142)/256.;
+     vec2 fineRate=vec2(7.31,.27)/256.;
+     float primary=textureGrad(uRelief,sweep*bundleRate,tx*bundleRate,ty*bundleRate).a*2.-1.;
+     vec2 tufts=sweep+vec2(2.,177.);
+     float group=textureGrad(uRelief,tufts*tuftRate,tx*tuftRate,ty*tuftRate).a*2.-1.;
+     vec2 fibres=wisp+vec2(11.,-93.);
+     float strand=textureGrad(uRelief,fibres*strandRate,wx*strandRate,wy*strandRate).a*2.-1.;
+     float fine=textureGrad(uRelief,sweep*fineRate,tx*fineRate,ty*fineRate).a*2.-1.;
+     hairColour=.109*primary+.152*group+.32*strand+.37*fine;
      hairDetail=(1.-smoothstep(1.2,3.9,period))*min(1.,mag*1e20);
      float reflectance=mix(clamp(.6+2.9*diffuseColor.g,.58,1.25),.81,crown*.89);
      float fringeTone=smoothstep(47.,71.,ax)*(1.-smoothstep(1.,54.,scalpZ));
@@ -55,11 +67,11 @@ export const hanHair=/* glsl */ `
      float replacement=max(.31+.21*fringeTone,max(tail*.66,crown));
      vec3 albedo=mix(diffuseColor.rgb,pigment,replacement)*(1.+hairColour);
      float part=smoothstep(-68.,-54.,scalpZ)*(1.-smoothstep(-16.,12.,scalpZ))*crown;
-     float root=abs(partX)+.42*strand+.25*group;
+     float root=abs(partX+.21*sin(.67*scalpZ))+.71*strand+.42*group+.34*primary+.32*fine;
      albedo*=1.-.32*part*(1.-smoothstep(.8,8.,root));
-     albedo=mix(albedo,vec3(.34,.193,.11),.55*part*(1.-smoothstep(.05,1.38,root))*hairDetail);
+     albedo=mix(albedo,vec3(.34,.193,.11),.47*part*(1.-smoothstep(.03,1.51,root))*hairDetail);
      diffuseColor.rgb=mix(diffuseColor.rgb,albedo,hairMask);
-     normal=normalize(normal+across*hairMask*(.039*primary+.053*group+.076*strand+.054*fine));
+     normal=normalize(normal+across*hairMask*(.043*primary+.069*group+.113*strand+.08*fine));
      roughnessFactor=mix(roughnessFactor,.596-.058*hairColour,hairMask);
      skinMask*=1.-hairMask;
    }
@@ -79,7 +91,7 @@ export const hairGloss=/* glsl */ `
    vec3 glint=vec3(.049,.046,.046)*exp(-ridge*ridge*84.)
              +vec3(.029,.024,.022)*exp(-second*second*41.);
    vec3 light=min(directionalLights[0].color*.55,vec3(1.2))*smoothstep(.12,.63,n);
-   vec3 sheen=glint*light*(.86+1.24*hairColour)*smoothstep(.001,.05,totalDiffuse.g);
+   vec3 sheen=glint*light*max(.12,.81+1.06*hairColour)*smoothstep(.001,.05,totalDiffuse.g);
    outgoingLight+=hairMask*(sheen*hairDetail-.36*totalSpecular);
  }
  #endif

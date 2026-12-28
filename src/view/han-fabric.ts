@@ -15,7 +15,8 @@ export const hanJacket=/* glsl */ `
  float rear=smoothstep(-79.,5.,z-111.*smoothstep(1260.,1490.,h));
  // Clamp the width at disjoint surfaces so a single quad at a
  // silhouette cannot spread a zipper across the garment.
- float fw=clamp(length(fwidth(restMM))*.45,.08,6.5);
+ vec3 fabricDx=dFdx(restMM),fabricDy=dFdy(restMM);
+ float fw=clamp(length(abs(fabricDx)+abs(fabricDy))*.45,.08,6.5);
  float seamFade=1.-smoothstep(1.7,5.8,fw);
  float fineFade=1.-smoothstep(.59,1.85,fw);
  float tube=smoothstep(158.,177.,u)*smoothstep(1218.,1270.,h)*(1.-smoothstep(1344.,1383.,h));
@@ -96,9 +97,106 @@ export const hanJacket=/* glsl */ `
              +.19*(1.-smoothstep(.6,1.2,abs(keyline-2.45)))
              +slit*(.51*(1.-smoothstep(4.1,6.2,abs(zipX)))+.53*(1.-smoothstep(1.15,2.28,abs(zipX)))
                     +1.1*(1.-smoothstep(1.6,2.45,length(loopD))));
+ // Correct the small baked-in pinch at the join with the sleeve.
+ // Reconstruct a local rotation from the bind and view surface frames
+ // so this normal follows both the driving and running poses.
+ vec3 foldPoint=(vec3(u,h,z)-vec3(133.,1325.,-74.))/vec3(36.,34.,66.);
+ float armCove=1.-smoothstep(.32,1.59,dot(foldPoint,foldPoint));
+ if(armCove>0.) {
+    vec3 srcN=cross(fabricDx,fabricDy), dstN=cross(dx,dy);
+    vec3 srcU=fabricDx*inversesqrt(max(1e-12,dot(fabricDx,fabricDx)));
+    vec3 dstU=dx*inversesqrt(max(1e-18,dot(dx,dx)));
+    srcN*=inversesqrt(max(1e-16,dot(srcN,srcN)));
+    dstN*=inversesqrt(max(1e-26,dot(dstN,dstN)));
+    vec3 target=normalize(vec3(sign(restMM.x)*(.57+.18*foldPoint.x),.57+.12*foldPoint.y,-1.));
+    vec3 smoothed=dot(target,srcU)*dstU+dot(target,srcN)*dstN+dot(target,cross(srcN,srcU))*cross(dstN,dstU);
+    normal=normalize(mix(normal,smoothed,armCove*.91));
+ }
+ // Below the jacket, the dark knit, ankle cuff and shoe share the same
+ // atlas. Exclude wrists, fingers and the exposed undershirt at the waist.
+ float reliefMask=cloth;
+ if (h<980. && u<190.) {
+   float dark=1.-smoothstep(.129,.256,diffuseColor.r);
+   float leg=dark*smoothstep(179.,195.,h)*(1.-smoothstep(957.,976.,h));
+   float lowerLift=0.;
+   if(h>172.) {
+     // The outer seam follows thigh, knee, calf and ankle in bind pose.
+     float legFront=1.-smoothstep(11.,55.,z);
+     float knee=smoothstep(372.,500.,h)*(1.-smoothstep(515.,712.,h));
+     float taper=smoothstep(184.,353.,h);
+     float panelX=115.+23.*taper-15.*knee+3.*smoothstep(642.,785.,h)
+                  -14.*smoothstep(784.,937.,h)-8.*legFront;
+     float contour=u-panelX;
+     float band=h-910.-.00125*u*u;
+     float outside=smoothstep(-2.-fw,1.+fw,contour)*(1.-smoothstep(-2.,3.,band));
+     float pocket=h-726.-.46*z;
+     float join=min(abs(band),min(abs(contour)+max(0.,band),abs(pocket)+max(0.,-contour)));
+     float channel=1.-smoothstep(.67-fw,1.54+fw,join);
+     float twin=1.-smoothstep(.34-fw,.94+fw,abs(join-2.7));
+     // A compression crease with two softer neighbours across the back
+     // of the knee. The front stays smooth over the kneecap.
+     float bend=h-508.+.008*(u-99.)*(u-99.);
+     float backKnee=smoothstep(25.,60.,z)*(1.-smoothstep(17.,43.,abs(bend)));
+     float creaseK=sin(bend*.34+.66*sin(.13*bend)+.017*restMM.x)*backKnee;
+     float vents=max(0.,cos(.89*z)*cos(.93*h))*outside*(1.-smoothstep(.52,1.58,fw));
+     float shin=h-280.+.54*(z-93.);
+     float calfTag=(1.-smoothstep(.9-fw,2.1+fw,abs(shin)))*(1.-smoothstep(16.,20.,abs(z-79.)))
+                  *smoothstep(118.,126.,u);
+     float marker=(1.-smoothstep(1.-fw,2.3+fw,abs(pocket+6.)))
+                  *smoothstep(6.,10.,contour)*(1.-smoothstep(19.,25.,abs(z+7.)));
+     vec3 compression=diffuseColor.rgb;
+     compression*=1.+outside*vec3(.32,.27,.36)-.175*smoothstep(-2.,1.,band)-.26*vents;
+     compression*=1.+.115*creaseK+seamFade*(.27*twin-.41*channel);
+     compression+=vec3(.23,.167,.176)*max(marker,calfTag)*seamFade;
+     diffuseColor.rgb=mix(diffuseColor.rgb,compression,leg);
+     roughnessFactor=mix(roughnessFactor,.728-.093*outside+.056*vents-.19*marker*seamFade,leg);
+     lowerLift+=.71*creaseK+.45*(1.-smoothstep(1.18,4.,join))-.27*(1.-smoothstep(.4,1.1,join));
+   }
+   float sock=0.,shoe=0.;
+   if(h<199.) {
+     // The heel and the toe are slightly offset along the foot axis.
+     float localX=u-(101.-.047*z);
+     float top=h-111.-.33*max(0.,24.-z)-26.*(1.-smoothstep(-14.,11.,z));
+     sock=smoothstep(-2.,6.,top)*(1.-smoothstep(176.,193.,h))*(1.-dark);
+     shoe=(1.-smoothstep(-2.,6.,top))*(1.-smoothstep(151.,170.,h));
+     vec2 cuffAxis=vec2(localX,z-36.-.34*(h-118.));
+     float ribsAngle=atan(cuffAxis.y,cuffAxis.x+.001);
+     float rib=cos(36.*ribsAngle);
+     float roll=1.-smoothstep(1.1-fw,2.2+fw,abs(h-167.));
+     diffuseColor.rgb*=1.+sock*(.089*rib*fineFade-.14*roll*seamFade);
+     float sole=h-22.-.055*max(0.,-z-116.);
+     float mudguard=h-44.-.24*abs(z+122.);
+     float heel=z-22.+.6*(63.-h)-.004*localX*localX;
+     float heelCap=min(heel,85.-h-.008*localX*localX);
+     float guard=min(-mudguard,-130.-z+.012*localX*localX);
+     float trainer=max(heelCap,guard);
+     float shell=smoothstep(-1.-fw,1.+fw,trainer);
+     float rubber=1.-smoothstep(2.-fw,4.+fw,sole);
+     float weltD=min(abs(sole-5.),abs(trainer)+max(0.,4.-sole));
+     float cord=1.-smoothstep(.6-fw,1.42+fw,weltD);
+     float lug=sin(z*.52+abs(localX)*.27)*(1.-smoothstep(1.,3.2,fw));
+     // Wrap a light suede counter around the heel and toe. A second
+     // overlay slopes up toward the laces, with matte mesh between.
+     float ramp=z+46.-.56*(h-52.);
+     float laceWall=smoothstep(14.,27.,abs(localX))*(1.-smoothstep(95.,115.,h));
+     float trace=laceWall*(1.-smoothstep(8.-fw,10.+fw,abs(ramp)));
+     float tab=smoothstep(68.,75.,z)*(1.-smoothstep(5.-fw,7.+fw,abs(localX)))
+              *smoothstep(44.,51.,h)*(1.-smoothstep(78.,84.,h));
+     vec3 leather=mix(diffuseColor.rgb,vec3(.405,.423,.462),max(shell,trace)*.68);
+     leather=mix(leather,vec3(.773,.495,.54),tab*.88);
+     leather=mix(leather,vec3(.216,.208,.206)*(.88+.15*lug),rubber*.79);
+     leather*=1.-.235*cord*seamFade;
+     diffuseColor.rgb=mix(diffuseColor.rgb,leather,shoe);
+     roughnessFactor=mix(roughnessFactor,.69+.13*sock-.13*shell+.08*rubber,max(shoe,sock));
+     lowerLift+=.14*rib*smoothstep(-2.,6.,top)*(1.-smoothstep(168.,177.,h))
+               -.51*(1.-smoothstep(.5,2.,weltD));
+   }
+   reliefMask=max(leg,max(shoe,sock));
+   liftMM=lowerLift;
+ }
  vec3 slopeMM=(a*dFdx(liftMM)+b*dFdy(liftMM))*.001;
  float denom=dot(dx,a);
  float reliefMM=max(abs(denom),3.6*length(slopeMM));
- normal=normalize(normal-cloth*seamFade*sign(denom)*slopeMM/max(1e-12,reliefMM));
+ normal=normalize(normal-reliefMask*seamFade*sign(denom)*slopeMM/max(1e-12,reliefMM));
 }
 `

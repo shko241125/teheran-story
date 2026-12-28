@@ -13,15 +13,15 @@ const sections=[
  [38, 15, 69,71,74,78,81,82,83,84,87,87,81],
  [39,  7, 69,71,75,79,82,82,82,83,86,86,79],
  [37, -3, 69,71,76,80,82,82,81,82,84,84,79],
- [34,-11, 69,71,77,80,81,80,80,81,82,81,74],
- [29.4,-17.6, 69,70,76,79,80,79,79,79,79,78,71],
- [23.5,-23.4, 68,69,75,78,77,77,77,77,77,76,69],
+ [35.2,-11.3, 69,71,77,80,81,80,80,81,82,81,74],
+ [31.4,-18.3, 69,70,76,79,80,79,79,79,79,78,70],
+ [24.2,-23.9, 68,69,75,78,77,77,77,77,77,76,68],
  [15.2,-26.4, 68,69,74,76,75,75,76,76,75,74,67],
  [10,-25, 67,67,71,73,73,73,74,74,72,70,64],
- [ 7,-20, 66,65,68,70,71,72,71,71,70,68,62],
- [ 5,-12, 65,64,65,69,71,72,71,70,69,67,62],
- [ 4, -3, 64,63,66,70,72,72,71,70,69,67,62],
- [ 6,  7, 65,65,67,68,68,68,69,69,69,67,63],
+ [ 7,-20, 68.8,69.4,70,70.5,71,72,71,71,70,68,62],
+ [ 5,-12, 68.8,69.4,69.8,70,70.4,71,71,70,69,67,62],
+ [ 4, -3, 68.8,69.3,69.7,70,70,70,70,70,69,67,62],
+ [ 6,  7, 68.8,69.1,69.3,69.6,69.6,69.6,69,69,69,67,63],
  [ 8, 16, 67,69,71,70,69,69,70,71,71,69,64],
  [13, 22, 69,71,72,71,71,72,72,74,76,75,69],
  [18, 24, 69,71,72,71,72,74,73,74,79,79,72],
@@ -45,8 +45,7 @@ function shell(){
   // The medial edge disappears into the cheek under the sideburn.
   const cap=smooth(5,15,y)*smooth(22,29,z)*smooth(40,30,z)*smooth(1,.86,r)
   const rim=smooth(15,21,y)*smooth(10,18,z)*smooth(29,22,z)
-  // Gaussian ridges for the tragus, branching antihelix and antitragus.
-  const stalk=bell((z-9.4)/2.8,(y+1)/3.4)
+  // Gaussian ridges for the branching antihelix and antitragus.
   const arc=bell((z-24.4+.134*y+.061*y*y)/3.15,(y-1)/8)
   const fork=bell((z-24.8+.24*y)/3.2,(y-10)/5)
   const edge=bell((y-4.8+.38*(z-17))/2,(z-14)/6.2)
@@ -55,14 +54,19 @@ function shell(){
   const lower=bell((z-26+.18*y+.065*y*y)/2.4,(y-4)/8)
   const upper=bell((z-20-.74*y+.045*y*y)/2.6,(y-11)/4)
   const shadow=bell((z-17.4-.44*y)/4.8,(y-11+.3*(z-15))/2.2)
-  const raised=3.6*cap+3.5*rim+2.8*arc+2*fork+4*edge+3.1*stalk+1.7*tip-1.7*bowl+2.6*lower+3.4*upper
-  points.push(.001*side*(x-inset+raised),.001*(1574+y),.001*z)
+  const raised=3.6*cap+3.5*rim+2.8*arc+2*fork+3*edge+1.7*tip-.67*bowl+2.6*lower+3.4*upper
+  // A single continuous tragus curve bridges radial sections. Limiting
+  // its slope prevents the rim folding over itself in a three-quarter view.
+  const tragus=68.6+2.85*bell((z-8.4)/4.7,(y+2)/8)-(z-14)/7
+  const front=smooth(4,7,z)*smooth(21,17,z)*smooth(11,5,Math.abs(y+2))*smooth(1,.82,r)
+  const lateral=(x+raised)*(1-front)+tragus*front
+  points.push(.001*side*(lateral-inset),.001*(1574+y),.001*z)
   uv.push(z,y)
   field.push(r,Math.max(lower,upper,edge,tip),bowl+shadow)
  }
  for(const side of [1,-1]){
   const center=points.length/3
-  add(side,0,67.4,17,0)
+  add(side,0,68.3,17,0)
   function face(a:number,b:number,c:number){
    if(side===1)indices.push(a,b,c)
    else indices.push(a,c,b)
@@ -73,15 +77,15 @@ function shell(){
    const m=Math.floor(j/2),f=(j%2)*.5
    // The last ring curls back to bury the margin in the existing head.
    const inside=j===rings
-   const r=inside ? .47 : radii[m]*(1-f)+radii[Math.ceil(j/2)]*f
+   const r=inside ? .41 : radii[m]*(1-f)+radii[Math.ceil(j/2)]*f
    const ring=points.length/3
    for(let i=0;i<steps;i++){
     const k=Math.floor(i/2)
     const sample=(col:number)=>cubic(section(k-1)[col],section(k)[col],section(k+1)[col],section(k+2)[col],(i%2)*.5)
-    const x=(p:number)=>p>0?sample(1+Math.min(radii.length,p)):67.4
-    const outward=inside?55:cubic(x(m-1),x(m),x(m+1),x(m+2),f)
+    const x=(p:number)=>p>0?sample(1+Math.min(radii.length,p)):68.3
+    const outward=inside?54:cubic(x(m-1),x(m),x(m+1),x(m+2),f)
     const z=17+r*(sample(0)-17),y=r*sample(1)
-    add(side,inside?1:r,outward,z,y)
+    add(side,inside?1.3:r,outward,z,y)
     const a=ring+i,b=ring+(i+1)%steps
     if(j===1)face(center,a,b)
     else {face(a-steps,a,b);face(a-steps,b,b-steps)}
@@ -134,9 +138,11 @@ const detail=`
  crease.y+=1.48*crease.x+.63*crease.x*crease.x;
  float fold=exp(-dot(crease,crease));
  float bowl=1.-smoothstep(.18,.46,radius);
- vec2 duct=(mm-vec2(12.1,-1.7))/vec2(3.5,5.7);
+ vec2 duct=(mm-vec2(12.4,-1.1))/vec2(2.65,5.3);
+ duct.x+=.35*duct.y-.41*duct.y*duct.y;
  float canal=exp(-dot(duct,duct));
  float root=smoothstep(.87,1.,radius);
+ float attachment=smoothstep(1.,1.08,radius);
  float crown=smoothstep(15.,24.,mm.y);
  vec3 skinPatch=texture2D(earPatch,mm/16.).rgb*2.-1.;
  float grain=skinPatch.b;
@@ -145,7 +151,7 @@ const detail=`
  vec3 du=b*dFdx(mm.x)+a*dFdy(mm.x),dv=b*dFdx(mm.y)+a*dFdy(mm.y);
  float strength=.19*inversesqrt(max(1e-20,max(dot(du,du),dot(dv,dv))));
  normal=normalize(normal+strength*(du*skinPatch.r+dv*skinPatch.g));
- diffuseColor.rgb*=vec3(1.)-vec3(.06,.15,.14)*bowl-vec3(.53,.65,.64)*canal;
+ diffuseColor.rgb*=vec3(1.)-vec3(.06,.15,.14)*bowl-vec3(.49,.58,.57)*canal;
  diffuseColor.rgb*=max(.24,1.+.22*branch-.32*fossa-.38*notch-.52*fold-.37*crescent);
  diffuseColor.rgb*=max(.36,1.-.47*scapha-.28*root-.49*crown);
  diffuseColor.rgb*=1.+.35*grain;
@@ -179,6 +185,7 @@ export function installEars(root:T.Object3D,cabin:{value:number}){
     outgoingLight=mix(outgoingLight,diffuseColor.rgb*(.31+.1*earCabin),scattering);
     outgoingLight+=diffuseColor.rgb*(.04+.16*earCabin);
     outgoingLight+=vec3(.025,.009,.006)*rim;
+    outgoingLight*=1.-.56*attachment;
     #include <opaque_fragment>
    `)
  }

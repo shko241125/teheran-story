@@ -394,6 +394,7 @@ input[type=range]{width:clamp(100px,17vw,187px);height:37px;margin:0;accent-colo
  .face-controls [data-act="mood-0"]:before{content:"1"}
  .face-controls [data-act="mood-1"]:before{content:"2"}
  .face-controls [data-act="mood-2"]:before{content:"3"}
+ .face-controls [data-act="shade"]:before{content:"I"}
 }
 @media(max-width:640px),(max-height:620px){
  .transmission:not([hidden]){bottom:calc(var(--base) + 70px);padding:9px 11px;gap:9px;font-size:13px}

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {illumination} from './photometry'
 import {clamp,ease,lerp,PI,TAU} from '../math'
 import {Attention} from './attention'
 import {rig} from './dialogue'
@@ -65,6 +66,9 @@ export class Studio {
  scene=new T.Scene()
  camera=new T.PerspectiveCamera(38,1,.025,88)
  private clock=0
+ shade=false
+ private eyeDirection=new T.Vector3()
+ private incident=new T.Vector3()
  cars=CARS.map((_,i)=>i===2?new Recovery(true):new CarView(i))
  actor=new ActorView('isol')
  private gesture=new RadioGesture(this.actor)
@@ -164,6 +168,7 @@ export class Studio {
   }
   this.scene.add(this.actor.root)
   this.actor.root.position.set(0,.012,0);this.actor.root.rotation.set(0,0,0)
+  this.shade=false
   this.handView=this.portrait=this.rim=false;this.mood=0
   this.wing=false;this.extension=0
   rig(this.actor).reset()
@@ -380,6 +385,20 @@ export class Studio {
   this.edgeLight.intensity=this.portrait?1.89:2.9
   this.fillLight.intensity=windowSeat?1.47:this.portrait?.97:1.16
   scene.environmentIntensity=windowSeat?.42:this.portrait?.30:.69
+  if(this.portrait&&this.shade){
+   this.keyLight.intensity*=.14
+   this.fillLight.intensity*=.36
+   this.edgeLight.intensity*=.51
+   scene.environmentIntensity*=.49
+  }
+  const {pupils,eyeHead}=this.actor
+  if((driver||this.seated)&&pupils&&eyeHead){
+   eyeHead.updateWorldMatrix(true,false)
+   this.eyeDirection.set(0,0,-1).transformDirection(eyeHead.matrixWorld)
+   this.incident.copy(this.keyLight.position).normalize()
+   pupils.update(dt,illumination(1,1,this.fillLight.intensity,this.keyLight.intensity,
+    this.actor.glass,this.eyeDirection.dot(this.incident)))
+  }
   if(scene.fog instanceof T.FogExp2)scene.fog.density=this.portrait?.159:.044
   // The supplied atlas already contains broad daylight. Keep highlight
   // detail under the showroom window and restore the road exposure even

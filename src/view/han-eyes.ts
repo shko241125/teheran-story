@@ -49,7 +49,7 @@ const rotateEye=`
 const surface=`
  float eyePixel=length(fwidth(orbitMM.xy))*.7071;
  HanOptics optic=hanOptics(irisMM,normalize(eyeViewer),orbitMM.xy,marginMM,
-   eyeSide,mix(2.39,2.83,uCarLight),-1.48,eyePixel);
+   eyeSide,uIrisRadius,-1.48,eyePixel);
  diffuseColor.rgb=optic.pigment;
 `
 const catchLight=`
@@ -59,11 +59,11 @@ const catchLight=`
  outgoingLight-=.83*totalSpecular;
  outgoingLight+=(optic.pigment*vec3(.137,.155,.185)+vec3(.009,.006,.004)*(1.-optic.white))*nearEye;
  outgoingLight*=optic.rim;
- outgoingLight+=optic.reflection*nearEye;
+ outgoingLight+=optic.reflection*nearEye*(1.-.21*uCarLight);
 `
 
 const finished=new WeakSet<T.MeshStandardMaterial>()
-export function finishHanEyes(mat:T.MeshStandardMaterial,mesh:T.SkinnedMesh,cabin={value:0}){
+export function finishHanEyes(mat:T.MeshStandardMaterial,mesh:T.SkinnedMesh,cabin={value:0},radius={value:2.39}){
  if(finished.has(mat))return
  const index=mesh.skeleton.bones.findIndex(b=>b.name==='Head')
  const gaze=mesh.skeleton.bones.findIndex(b=>b.name==='FaceGaze')
@@ -79,6 +79,7 @@ export function finishHanEyes(mat:T.MeshStandardMaterial,mesh:T.SkinnedMesh,cabi
  mat.onBeforeCompile=(shader,renderer)=>{
   hook(shader,renderer)
   shader.uniforms.uCarLight=cabin
+  shader.uniforms.uIrisRadius=radius
   shader.uniforms.headIndex={value:index}
   shader.uniforms.gazeIndex={value:gaze}
   shader.uniforms.blinkIndex={value:blink}
@@ -86,7 +87,7 @@ export function finishHanEyes(mat:T.MeshStandardMaterial,mesh:T.SkinnedMesh,cabi
   shader.vertexShader='uniform float headIndex,gazeIndex,blinkIndex,lidIndex;\n'+varyingEye+shader.vertexShader
    .replace('#include <skinnormal_vertex>',rotateEye)
    .replace('#include <skinning_vertex>','transformed=(skinMatrix*vec4(eyePoint,1.)).xyz;')
-  shader.fragmentShader='uniform float uCarLight;\n'+varyingEye+eyeField+shader.fragmentShader
+  shader.fragmentShader='uniform float uCarLight,uIrisRadius;\n'+varyingEye+eyeField+shader.fragmentShader
    .replace('#include <color_fragment>',surface)
    .replace('#include <opaque_fragment>',catchLight+'\n#include <opaque_fragment>')
  }

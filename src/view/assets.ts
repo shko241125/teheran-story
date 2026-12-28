@@ -6,6 +6,8 @@ import {CARS,colors,type Drive} from '../drive'
 import {HairMotion} from './hair'
 import {finishHanEyes} from './han-eyes'
 import {installEars} from './han-ear'
+import {shapeHan} from './han-form'
+import {Pupil} from './photometry'
 import {BlinkLayer} from './locomotion'
 import {finishPortrait} from './complexion'
 import {autoFinish} from './autofinish'
@@ -185,6 +187,9 @@ export class ActorView {
  hair?:HairMotion
  readonly drivingLids?:BlinkLayer
  private windowLight?:{value:number}
+ readonly pupils?:Pupil
+ readonly eyeHead?:T.Object3D
+ get glass(){return this.windowLight?.value??0}
  readonly facialMotion?:T.Vector4
  current=''
  shadow:T.Mesh
@@ -198,16 +203,21 @@ export class ActorView {
   for(const clip of gltf.animations)this.actions.set(clip.name,this.mixer.clipAction(clip))
   if(id==='isol'||id==='isol-day')this.windowLight={value:0}
   if(this.skin.getObjectByName('Han_Isol')){
+   this.pupils=new Pupil()
+   this.eyeHead=this.skin.getObjectByName('Head')
    this.drivingLids=new BlinkLayer(this)
    this.facialMotion=new T.Vector4(0,0,0,0)
   }
   mats(this.skin,(m,mat)=>{
    m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false
    if(this.windowLight){
+    // Production GLBs already carry this fit. In dev keep edits to the
+    // procedural surface visible without repacking on every reload.
+    if(import.meta.env.DEV&&mat.name==='Han_Atlas'&&!m.geometry.userData.fittedSurface)m.geometry=shapeHan(m.geometry)
     if(mat.name==='Han_Eyes'&&m instanceof T.SkinnedMesh){
      const eyes=mat.clone()
      m.material=eyes
-     finishHanEyes(eyes,m,this.windowLight)
+     finishHanEyes(eyes,m,this.windowLight,this.pupils?.radius)
     }
     if(mat.name==='Isol_Hair'||mat.name==='Han_Locks'){
      const gathered=mat.name==='Han_Locks'

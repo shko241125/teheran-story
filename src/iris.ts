@@ -1,3 +1,4 @@
+import {Pupil} from './view/photometry'
 import {macroFragment,macroVertex} from './view/macro'
 
 const canvas=document.querySelector('canvas')!
@@ -18,13 +19,20 @@ function start(ctx:WebGL2RenderingContext){
  ctx.linkProgram(program)
  if(!ctx.getProgramParameter(program,ctx.LINK_STATUS))throw Error(ctx.getProgramInfoLog(program)??'program')
  ctx.useProgram(program)
- const [viewport,angles,pupil,key,section]=['viewport','angles','pupil','key','section'].map(n=>ctx.getUniformLocation(program,n))
+ const [viewport,angles,pupil,key,section,brightness]=['viewport','angles','pupil','key','section','brightness'].map(n=>ctx.getUniformLocation(program,n))
  const trace=document.querySelector<HTMLButtonElement>('#rays')!
  const guide=document.querySelector<HTMLElement>('#guide')!
  const toggle=(show:boolean)=>{
   trace.setAttribute('aria-pressed',String(show))
   trace.textContent=show?'확대 보기':'광선 보기'
   guide.hidden=!show
+ }
+ const lightButtons=document.querySelectorAll<HTMLButtonElement>('[data-light]')
+ const reflex=new Pupil()
+ let target=0,previous=0,remaining=0
+ const manual=()=>{
+  target=remaining=0
+  lightButtons.forEach(btn=>btn.setAttribute('aria-pressed','false'))
  }
  const draw=()=>{
   const [x,y,d,k]=sliders.map(i=>i.valueAsNumber)
@@ -39,10 +47,40 @@ function start(ctx:WebGL2RenderingContext){
   ctx.uniform1f(pupil,d/2)
   ctx.uniform1f(key,k)
   ctx.uniform1i(section,guide.hidden?0:1)
+  ctx.uniform1f(brightness,target>0&&target<1?.73:1)
   ctx.drawArrays(ctx.TRIANGLES,0,3)
  }
  let frame=0
- const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
+ const schedule=()=>{
+  if(frame)return
+  frame=requestAnimationFrame(()=>{
+   frame=0
+   if(remaining>0){
+    const now=performance.now(),dt=Math.min(.25,(now-previous)/1000)
+    previous=now
+    const diameter=sliders[2].value
+    reflex.update(dt,target)
+    sliders[2].valueAsNumber=Math.round(reflex.radius.value*100)/50
+    remaining-=dt
+    if(remaining>0)schedule()
+    if(remaining>0&&diameter===sliders[2].value&&!dirty)return
+   }
+   dirty=false
+   draw()
+  })
+ }
+ let dirty=false
+ const refresh=()=>{dirty=true;schedule()}
+ lightButtons.forEach(button=>{
+  button.onclick=()=>{
+   if(!target)reflex.radius.value=sliders[2].valueAsNumber*.5
+   target=Number(button.dataset.light)
+   previous=performance.now()
+   remaining=target<1?4.8:2.2
+   lightButtons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+   refresh()
+  }
+ })
  let drag:{id:number,x:number,y:number,h:number,v:number}|undefined
  canvas.onpointerdown=e=>{
   if(drag)return
@@ -57,21 +95,22 @@ function start(ctx:WebGL2RenderingContext){
   }
   setAngle(sliders[0],drag.h+(e.clientX-drag.x)*ratio)
   setAngle(sliders[1],drag.v-(e.clientY-drag.y)*ratio)
-  schedule()
+  refresh()
  }
  canvas.onlostpointercapture=()=>{drag=undefined}
- trace.onclick=()=>{toggle(guide.hidden);schedule()}
+ trace.onclick=()=>{toggle(guide.hidden);refresh()}
  document.querySelectorAll<HTMLButtonElement>('.row button').forEach(btn=>{
   btn.onclick=()=>{
    const params=btn.dataset.preset?.split(',')
+   manual()
    if(!params)toggle(false)
    sliders.forEach((el,i)=>{el.value=params?.[i]??el.defaultValue})
-   schedule()
+   refresh()
   }
  })
- sliders.forEach(el=>{el.oninput=schedule})
- new ResizeObserver(schedule).observe(canvas)
- window.addEventListener('resize',schedule)
+ sliders.forEach((el,i)=>{el.oninput=()=>{if(i===2)manual();refresh()}})
+ new ResizeObserver(refresh).observe(canvas)
+ window.addEventListener('resize',refresh)
  draw()
 }
 try{

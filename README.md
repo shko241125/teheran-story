@@ -4,6 +4,14 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.22.0　빛을 따라 변하는 눈
+
+[한이솔 만나기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [전후 비교와 영상](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#adapt) · [홍채 연구실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/iris.html) · [구현과 검증](docs/ADAPT.md)
+
+표정 화면에서 **그늘**을 누르거나 키보드의 **I**로 햇빛과 그늘을 바꿔 보세요. 조명이 바뀌면 동공이 서서히 적응합니다. 턱과 볼의 곡선을 다시 잡고 귓불과 정수리, 소매와 운동복의 주름을 다듬었습니다.
+
+`npm run build`는 한이솔의 원본 GLB에서 새 곡면을 계산해 배포용 모델에 저장합니다. 개발 서버에서는 같은 계산을 처음 한 번 수행합니다.
+
 ## 1.21.0　눈에 맺힌 오후
 
 [홍채 연구실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/iris.html) · [영상과 전후 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#optics) · [한이솔 만나기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-face) · [구현 기록](docs/OPTICS.md)

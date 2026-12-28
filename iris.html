@@ -31,6 +31,9 @@ figure code{position:absolute;top:16px;left:18px;font-size:12px}
 h1{font-size:clamp(32px,3.7vw,53px);margin:6px 0 12px;letter-spacing:-.055em;line-height:1.2}
 p{margin:0 0 24px;color:#a9c0ca}
 .row{gap:8px}
+.response{display:flex;gap:8px;margin:8px 0}
+.response button{width:50%;color:#9fe3d7;border-color:#42665f}
+.response [aria-pressed=true]{color:#081119;background:#9fe3d7}
 button{flex:auto;font:inherit;font-size:14px;border-radius:6px;border:1px solid #324650;color:inherit;background:#13212c;padding:10px;cursor:pointer}
 button:hover{background:#223842}
 button:last-child{background:transparent;color:#b3c5cf}
@@ -60,22 +63,23 @@ input{height:32px}
 <body>
 <header>
 <a href="/"><strong>테헤란로 블랙아웃</strong></a>
-<nav><a href="/updates.html#optics">변경 전후</a><a href="/?episode=han-walk">게임 시작 ↗</a></nav>
+<nav><a href="/updates.html#adapt">변경 전후</a><a href="/?episode=han-walk">게임 시작 ↗</a></nav>
 </header>
 <main>
 <figure>
 <canvas width="640" height="640" aria-label="한이솔의 홍채 실시간 확대 렌더링"></canvas>
 <code>01 / IRIS</code>
 <button type="button" id="rays" aria-pressed="false" aria-controls="guide">광선 보기</button>
-<aside hidden>WebGL 2를 사용할 수 없습니다. <a href="/updates.html#optics">게임에서 촬영한 화면 보기 ↗</a></aside>
+<aside hidden>WebGL 2를 사용할 수 없습니다. <a href="/updates.html#adapt">게임에서 촬영한 화면 보기 ↗</a></aside>
 <figcaption><span>드래그해 시선을 돌려 보세요.</span><span>GLSL · WebGL 2</span></figcaption>
 <p hidden id="guide"><b>주황색</b>은 각막에 닿기 전의 빛, <b>민트색</b>은 굴절된 빛입니다. 아래 단면은 수평 방향으로 투영한 모형입니다. 가운데 틈이 동공입니다.</p>
 </figure>
 <section>
-<small>HAN ISOL &nbsp;/&nbsp; 1.21</small>
+<small>HAN ISOL &nbsp;/&nbsp; 1.22</small>
 <h1>홍채 연구실</h1>
-<p>한이솔의 눈에 쓰인 셰이더를 확대했습니다. 각도를 바꾸면 각막에 맺힌 빛과 안쪽 홍채가 서로 다르게 움직입니다.</p>
+<p>그늘에 들어가 동공이 커지는 과정을 살펴보세요. 다시 햇빛을 받으면 동공이 더 빠르게 줄어듭니다.</p>
 <div class="row"><button data-preset="0,0,4.78,-1.48">정면</button><button data-preset="-22,7,5.66,-1.48">운전석 각도</button><button>초기화</button></div>
+<div class="response"><button data-light="0.56" aria-pressed="false">그늘로 이동</button><button data-light="3.6" aria-pressed="false">햇빛으로 이동</button></div>
 <label for="yaw">좌우 회전 <output for="yaw"></output></label>
 <input id="yaw" type="range" min="-32" max="32" value="12">
 <label for="pitch">상하 회전 <output for="pitch"></output></label>

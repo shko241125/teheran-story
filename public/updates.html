@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>눈에 맺힌 오후 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="테헤란로 블랙아웃 1.21. 한이솔의 눈에 맺힌 빛과 머릿결, 옷의 바느질을 바꾸기 전후로 비교하고 홍채 연구실에서 직접 시선을 돌려 보세요.">
-<meta property="og:image" content="/log/optics-live-hero.webp">
+<title>빛을 따라 변하는 눈 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="테헤란로 블랙아웃 1.22. 햇빛과 그늘에 따라 달라지는 한이솔의 눈을 보고 턱선, 귓불, 머릿결과 운동복을 같은 각도에서 비교해 보세요.">
+<meta property="og:image" content="/log/adapt-live-hero.webp">
 <link rel="icon" href="/relay.svg">
 <style>
 @font-face{font-family:TH;src:url('/fonts/THRKR.woff2') format('woff2');font-weight:100 950;font-display:swap}
@@ -109,35 +109,147 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 #record:has([value=before]:checked) .wipe span:last-of-type,
 #record:has([value=after]:checked) .wipe span:first-of-type,
 #record:has([value=split]:not(:checked)) .wipe :is(input,i){display:none}
-:is(#turn,#pulse,#optics) video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
-:is(#turn,#pulse,#optics) .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
-:is(#turn,#pulse,#optics) .film p{margin:10px 0 19px}
-:is(#turn,#pulse,#optics) .film h2{margin-top:0}
-:is(#turn,#pulse,#optics) summary{cursor:pointer;color:var(--sky);font-weight:680}
-:is(#turn,#pulse,#optics) .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
-:is(#turn,#pulse,#optics) .hero-room{margin:2rem 0}
-:is(#turn,#pulse,#optics) .wipe span{font-size:1.16rem}
-:is(#turn,#pulse,#optics) details{margin:26px 0 38px}
-@media(max-width:740px){:is(#turn,#pulse,#optics) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
-:is(#pulse,#optics) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-:is(#pulse,#optics) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
-:is(#pulse,#optics) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
-:is(#pulse,#optics) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
-:is(#pulse,#optics) h3{margin-top:1.5em}
-:is(#pulse,#optics) .mobile img{border-radius:13px}
-:is(#pulse,#optics) .wipe input{touch-action:pan-y}
+:is(#turn,#pulse,#optics,#adapt) video{display:block;background:#071318;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
+:is(#turn,#pulse,#optics,#adapt) .film{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:clamp(18px,3.2vw,48px);margin:21px 0 48px}
+:is(#turn,#pulse,#optics,#adapt) .film p{margin:10px 0 19px}
+:is(#turn,#pulse,#optics,#adapt) .film h2{margin-top:0}
+:is(#turn,#pulse,#optics,#adapt) summary{cursor:pointer;color:var(--sky);font-weight:680}
+:is(#turn,#pulse,#optics,#adapt) .mobile{display:grid;grid-template-columns:1fr 1fr;max-width:600px;margin:22px auto;gap:16px}
+:is(#turn,#pulse,#optics,#adapt) .hero-room{margin:2rem 0}
+:is(#turn,#pulse,#optics,#adapt) .wipe span{font-size:1.16rem}
+:is(#turn,#pulse,#optics,#adapt) details{margin:26px 0 38px}
+@media(max-width:740px){:is(#turn,#pulse,#optics,#adapt) .film{grid-template-columns:1fr}.curves .cta{flex-wrap:wrap}}
+:is(#pulse,#optics,#adapt) .chapters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+:is(#pulse,#optics,#adapt) .chapters button{width:auto;flex:1 1 auto;border-radius:8px;line-height:1.45;padding:12px 10px;font:inherit;font-size:14px;font-weight:670}
+:is(#pulse,#optics,#adapt) .chapters button:hover,#pulse .chapters button:focus-visible{color:var(--sun);border-color:currentColor}
+:is(#pulse,#optics,#adapt) .chapters time{margin-right:6px;color:var(--sky);font-variant-numeric:tabular-nums}
+:is(#pulse,#optics,#adapt) h3{margin-top:1.5em}
+:is(#pulse,#optics,#adapt) .mobile img{border-radius:13px}
+:is(#pulse,#optics,#adapt) .wipe input{touch-action:pan-y}
+#adapt .sequence{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);margin:1.4rem 0 3rem}
+#adapt .sequence img{display:block;width:100%;height:auto;border-radius:10px}
+#adapt .sequence b{color:var(--sky);font-variant-numeric:tabular-nums}
+#adapt .sequence figcaption{font-size:.9rem;margin-top:10px}
+#adapt kbd{border:1px solid #668490;border-radius:6px;padding:0 6px;font-family:monospace}
+@media(max-width:640px){#adapt .sequence{grid-template-columns:1fr;gap:20px}#adapt .sequence img{aspect-ratio:3.1;object-fit:cover;object-position:50% 64%}}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#optics">제작 기록</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#adapt">제작 기록</a></nav>
 <main>
 <header class="curves story14">
-<img src="/log/optics-live-hero.webp" alt="고개를 살짝 돌린 한이솔" fetchpriority="high" width="1120" height="630">
-<small>테헤란로　 /　1.21.0</small>
-<h1>눈에 맺힌 오후</h1>
-<p>차창으로 들어온 빛이 이솔의 눈에 맺힙니다.<br> 고개를 돌릴 때 반사광이 어디로 움직이는지 따라가 보세요.</p>
-<div class="cta"><a href="/iris.html">홍채 연구실</a><a href="/?episode=han-face">한이솔 만나기</a><a href="/?episode=han-walk">도보로 시작</a></div>
+<img src="/log/adapt-live-hero.webp" alt="빛을 받으며 무전을 듣는 한이솔" fetchpriority="high" width="1120" height="630">
+<small>테헤란로　 /　1.22.0</small>
+<h1>빛을 따라<br>변하는 눈</h1>
+<p>빌딩 그늘에 들어서면 이솔의 동공이 천천히 커집니다.<br> 햇빛 아래로 돌아오면 조금 더 빠르게 줄어듭니다.</p>
+<div class="cta"><a href="/?episode=han-face">이솔의 표정 보기</a><a href="/iris.html">홍채 연구실</a><a href="/?episode=han-walk">삼성역에서 걷기</a></div>
 </header>
+<section id="adapt">
+<small>한이솔　 /　빛과 움직임</small>
+<div class="film">
+<figure>
+<video controls preload="none" playsinline muted loop width="800" height="450" poster="/log/adapt-live-sun.webp" aria-label="동공 변화와 얼굴 옆모습, 운전과 달리기">
+<source src="/log/adapt-motion.mp4" type="video/mp4">
+<a href="/log/adapt-motion.mp4">9초 영상 열기</a>
+</video>
+<div class="chapters" role="group" aria-label="영상 장면 선택">
+<button type="button" data-at="0"><time>0:00</time>빛과 동공</button>
+<button type="button" data-at="3.2"><time>0:03.2</time>턱과 귀</button>
+<button type="button" data-at="5"><time>0:05</time>운전석</button>
+<button type="button" data-at="6.3"><time>0:06.3</time>걷기와 달리기</button>
+</div>
+<figcaption>게임 차고에서 조명과 시점을 바꾸며 녹화한 9초 무음 영상입니다.</figcaption>
+</figure>
+<div><h2>그늘로 옮겨 보세요</h2>
+<p>표정 화면에서 <b>그늘</b>을 누르거나 키보드의 <kbd>I</kbd>를 눌러 보세요. 몇 초간 눈을 지켜본 뒤 <b>햇빛</b>으로 전환하세요. 운전 중에는 차창으로 들어오는 빛과 도로의 그림자에 반응합니다.</p>
+<div class="cta"><a href="/?episode=han-face">직접 조명 바꾸기</a><a href="/?episode=han-driver">차 안에서 보기</a></div></div>
+</div>
+<h2>빛이 바뀐 뒤 3.55초</h2>
+<p>같은 시선과 카메라 위치에서 게임이 계산한 동공 지름입니다.</p>
+<div class="sequence">
+<figure><img src="/log/adapt-live-sun.webp" alt="조명이 밝을 때의 홍채" width="1120" height="630" loading="lazy"><figcaption><b>3.79 mm</b>　햇빛</figcaption></figure>
+<figure><img src="/log/adapt-live-mid.webp" alt="그늘에서 커지는 동공" width="1120" height="630" loading="lazy"><figcaption><b>5.00 mm</b>　그늘에서 0.77초</figcaption></figure>
+<figure><img src="/log/adapt-live-dusk.webp" alt="그늘에 적응한 동공" width="1120" height="630" loading="lazy"><figcaption><b>6.05 mm</b>　그늘에서 3.55초</figcaption></figure>
+</div>
+<h2>볼에서 턱까지 이어지는 곡선</h2>
+<p>경계선을 움직여 같은 각도에서 바뀐 부분을 비교하세요. 왼쪽은 1.21, 오른쪽은 1.22입니다.</p>
+<figure>
+<div class="wipe">
+<img src="/log/adapt-live-jaw.webp" alt="한이솔의 턱선과 피부" width="1120" height="630" loading="lazy">
+<img src="/log/adapt-prior-jaw.webp" alt="기존 한이솔의 턱선과 피부" width="1120" height="630" loading="lazy">
+<span>1.21</span><span>1.22</span><i></i><input type="range" min="0" max="100" value="43" aria-label="턱선과 피부 전후 비교">
+</div>
+<figcaption>각진 턱 모서리를 안으로 다듬고 볼 아래와 턱끝을 둥글게 이어 주었습니다.</figcaption>
+</figure>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/adapt-live-level.webp" alt="한이솔의 얼굴 정면" width="1120" height="630" loading="lazy">
+<img src="/log/adapt-prior-level.webp" alt="기존 한이솔의 얼굴 정면" width="1120" height="630" loading="lazy">
+<span>1.21</span><span>1.22</span><i></i><input type="range" min="0" max="100" value="43" aria-label="얼굴 정면 전후 비교">
+</div>
+<figcaption>정면에서 본 볼과 턱의 윤곽, 입술과 볼의 색 변화</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/adapt-live-ear.webp" alt="한이솔의 귓불 뒤쪽" width="1120" height="630" loading="lazy">
+<img src="/log/adapt-prior-ear.webp" alt="기존 한이솔의 귓불 뒤쪽" width="1120" height="630" loading="lazy">
+<span>1.21</span><span>1.22</span><i></i><input type="range" min="0" max="100" value="43" aria-label="귓불 뒤쪽 전후 비교">
+</div>
+<figcaption>귓불이 목과 만나는 부분의 밝은 삼각형과 그늘</figcaption>
+</figure>
+</div>
+<h3>가르마에서 머리끈까지</h3>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/adapt-live-top.webp" alt="한이솔의 가르마와 정수리" width="1120" height="630" loading="lazy">
+<img src="/log/adapt-prior-top.webp" alt="기존 한이솔의 가르마와 정수리" width="1120" height="630" loading="lazy">
+<span>1.21</span><span>1.22</span><i></i><input type="range" min="0" max="100" value="43" aria-label="가르마와 정수리 전후 비교">
+</div>
+<figcaption>가르마 양쪽을 따라가는 굵기가 다른 머릿결</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/adapt-live-crown.webp" alt="한이솔의 뒤통수와 묶은 머리" width="1120" height="630" loading="lazy">
+<img src="/log/adapt-prior-crown.webp" alt="기존 한이솔의 뒤통수와 묶은 머리" width="1120" height="630" loading="lazy">
+<span>1.21</span><span>1.22</span><i></i><input type="range" min="0" max="100" value="43" aria-label="뒤통수와 묶은 머리 전후 비교">
+</div>
+<figcaption>머리끈을 향해 모이는 잔머리와 빛의 방향</figcaption>
+</figure>
+</div>
+<h3>도보와 운전 자세</h3>
+<div class="flowpair">
+<figure>
+<div class="wipe">
+<img src="/log/adapt-live-legs.webp" alt="한이솔의 하체와 신발" width="1120" height="630" loading="lazy">
+<img src="/log/adapt-prior-legs.webp" alt="기존 한이솔의 하체와 신발" width="1120" height="630" loading="lazy">
+<span>1.21</span><span>1.22</span><i></i><input type="range" min="0" max="100" value="43" aria-label="하체와 신발 전후 비교">
+</div>
+<figcaption>허벅지 옆의 포켓과 절개선, 무릎의 주름</figcaption>
+</figure>
+<figure>
+<div class="wipe">
+<img src="/log/adapt-live-seat.webp" alt="한이솔의 운전 자세" width="1120" height="630" loading="lazy">
+<img src="/log/adapt-prior-seat.webp" alt="기존 한이솔의 운전 자세" width="1120" height="630" loading="lazy">
+<span>1.21</span><span>1.22</span><i></i><input type="range" min="0" max="100" value="43" aria-label="운전 자세 전후 비교">
+</div>
+<figcaption>차창 아래의 옆모습과 운전대를 잡을 때 소매에 닿는 빛</figcaption>
+</figure>
+</div>
+<details><summary>삼성역에서 키보드와 터치로 조작한 화면</summary>
+<div class="flowpair">
+<figure><img src="/log/adapt-foot.webp" alt="삼성역에서 걷는 한이솔" width="1120" height="630" loading="lazy"><figcaption>키보드로 걸어서 승차</figcaption></figure>
+<figure><img src="/log/adapt-corner.webp" alt="운전대를 돌리며 본 테헤란로" width="1120" height="630" loading="lazy"><figcaption>운전석에서 조향</figcaption></figure>
+</div>
+<div class="mobile">
+<figure><img src="/log/adapt-mobile-foot.webp" alt="세로 화면에서 원형 패드로 이동" width="390" height="844" loading="lazy"><figcaption>원형 패드로 걷기</figcaption></figure>
+<figure><img src="/log/adapt-mobile-cockpit.webp" alt="세로 화면 운전석" width="390" height="844" loading="lazy"><figcaption>운전석으로 시점 전환</figcaption></figure>
+</div>
+<p>WebGL 2 환경에서 키보드와 세로 터치 입력을 모의했습니다. 실제 기기별 속도는 다를 수 있습니다.</p>
+</details>
+<div class="cta"><a href="/?episode=han-drive">운전석에서 출발</a><a href="/credits.html#adapt">제작 정보</a><a href="#optics">이전 기록</a></div>
+</section>
 <section id="optics">
 <small>한이솔　 /　눈과 옆모습</small>
 <div class="film">

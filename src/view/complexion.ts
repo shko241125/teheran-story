@@ -1,5 +1,6 @@
 import {hanJacket} from './han-fabric'
 import {hanHair,hairGloss} from './han-strands'
+import {hanLobe} from './han-lobe'
 import * as T from 'three'
 
 /** One 16 mm patch. RG holds signed slopes, B holds the height and A
@@ -305,7 +306,19 @@ const hanSurface=`
  // Reuse the tile with a second frequency and a rotated grain direction.
  vec2 mottlingUV=vec2(.8*chart.x+.6*y,.8*y-.6*chart.x);
  vec4 scatterPatch=texture2D(uRelief,mottlingUV/54.)*2.-1.;
- float blush=(.12*pull+.035*uAct.w)*cheek;
+ // Vary the amount of red at different skin depths. Use a broad chart
+ // on the cheeks and finer variation on the nose and sides of the jaw.
+ vec2 flushed=(vec2(ax,y)-vec2(37.,39.))/vec2(21.,13.);
+ flushed.y-=.32*flushed.x;
+ vec2 wing=(vec2(ax,y)-vec2(9.,22.))/vec2(7.,6.);
+ float warmth=exp(-dot(flushed,flushed))+.46*exp(-dot(wing,wing));
+ float blush=(.12*pull+.035*uAct.w)*cheek+.204*warmth;
+ float tissueNoise=texture2D(uRelief,(mottlingUV+.32*chart)/173.).z*2.-1.;
+ float vermilion=lips*smoothstep(.013,.148,diffuseColor.r-diffuseColor.g);
+ float furrow=texture2D(uRelief,vec2(chart.x+.033*chart.x*y+scatterPatch.y*.45,y*.245)/18.).z*2.-1.;
+ diffuseColor.rgb*=1.+skinMask*(vec3(.04,.138,.184)*tissueNoise*(.33+.67*cheek)
+                      +vermilion*vec3(.23,.27,.19)*furrow*closeDetail);
+ diffuseColor.rgb*=1.+vec3(.026,-.027,.002)*skinMask*vermilion;
  float tint=cheek*(.044*scatterPatch.w+.074*scatterPatch.z)*closeDetail;
  diffuseColor.rgb*=1.+skinMask*(vec3(.23,-.37,-.32)*blush+vec3(.38,.88,1.)*tint);
  diffuseColor.rgb*=1.-vec3(.115,.186,.201)*crease;
@@ -319,8 +332,10 @@ const hanSurface=`
  float noseSheen=1.-smoothstep(.36,1.,length(vec2(ax,y-30.)/vec2(12.,22.)));
  roughnessFactor=mix(roughnessFactor,.617-.15*lips-.116*noseSheen+.081*pore.w+.036*crease,skinMask);
  roughnessFactor=mix(roughnessFactor,.552,face*eye);
+ roughnessFactor+=skinMask*(.062*vermilion*furrow*closeDetail-.054*warmth+.046*tissueNoise);
  diffuseColor.rgb*=1.+skinMask*(.191*min(0.,pore.z)+.014*cheek);
 ${hanHair}
+${hanLobe}
  // Keep a projected sliver of the jacket off the side of the neck.
  float collar=smoothstep(1447.,1457.,restMM.y)*(1.-smoothstep(1478.,1506.,restMM.y));
  float spillNeck=collar*smoothstep(9.,22.,restMM.z)*(1.-smoothstep(42.,52.,ax));
@@ -333,6 +348,12 @@ const hanDepth=cartilage+`
 `
 const hanBounce=`
 ${hairGloss}
+ // A very soft, light-dependent grazing return on fine facial hair.
+ float angleFade=1.-saturate(dot(normal,normalize(vViewPosition)));
+ float velvet=angleFade*angleFade*skinMask*(1.-lips)*(1.-.83*noseSheen);
+ vec3 scatterLight=min(vec3(.84),totalDiffuse*.72+vec3(.03));
+ outgoingLight+=vec3(.202,.132,.091)*velvet*scatterLight*(1.+pore.w*.39*closeDetail);
+ outgoingLight+=skinMask*warmth*vec3(.019,.004,.003)*scatterLight;
  float hanShade=1.-smoothstep(.028,.57,totalDiffuse.g);
  float bounce=(.034+.238*uCabin)*(.35+.65*hanShade);
  outgoingLight+=diffuseColor.rgb*vec3(.982,1.009,1.05)*bounce*(.23+.77*max(exposed,eye*face));

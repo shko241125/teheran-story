@@ -97,7 +97,11 @@ for(const name of files){
    assert.ok('TEXCOORD_0' in hand.attributes,'nail and fold masks')
    assert.equal(hand.targets.length,4)
    assert.ok(hand.targets.every(t=>'NORMAL' in t&&'POSITION' in t))
-   assert.ok(parts.reduce((sum,p)=>sum+header.accessors[p.indices].count,0)<58000*3)
+   const fitted=!!bySlot('Han_Atlas').extras?.fittedSurface
+   if(base.endsWith('dist'))assert(fitted,'missing procedural Han surface')
+   const triangles=parts.reduce((sum,p)=>sum+header.accessors[p.indices].count,0)/3
+   assert(triangles<(fitted?74000:58000))
+   if(fitted)assert(triangles>70000&&data.length<3800000,'surface budget')
    assert.equal(header.skins[0].joints.length,38)
    assert.equal(header.images.length,1)
   }

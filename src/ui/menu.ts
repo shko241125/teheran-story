@@ -57,6 +57,11 @@ export class Menu {
     this.act('hold');return
    }
    if(this.open&&this.page==='inspect'&&!this.galleryOpen&&this.studio&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(this.stage===3&&this.studio.portrait&&e.code==='KeyI'){
+     e.preventDefault()
+     if(!e.repeat)this.act('shade')
+     return
+    }
     if(this.stage===3&&e.code==='KeyT'){
      e.preventDefault()
      if(!e.repeat)this.act('outfit')
@@ -341,6 +346,7 @@ export class Menu {
    const active=Number(pose?.dataset.act?.slice(5)??0)
    const day=!view.offDuty
    view.select(3,day)
+   toggle('shade',false,'그늘')
    if(portrait){
     view.mood=mood
     this.inspectAction('face',0)
@@ -360,6 +366,10 @@ export class Menu {
    if(tools)tools.hidden=!view.portrait
    for(let j=0;j<4;j++)toggle('pose-'+j,j===0)
    toggle('spin',view.spin)
+  }
+  if(op==='shade'&&view.portrait){
+   view.shade=!view.shade
+   toggle('shade',view.shade,view.shade?'햇빛':'그늘')
   }
   if(op==='mood'){
    view.speak(index)

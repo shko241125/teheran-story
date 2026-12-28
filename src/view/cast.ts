@@ -159,6 +159,9 @@ export class Cast {
   this.castsDriver=g.walking
   mats(this.person.skin,o=>o.castShadow=this.castsDriver)
  }
+ private eyePosition=new T.Vector3()
+ private eyeDirection=new T.Vector3()
+ private incident=new T.Vector3()
  private setPlayer(dt:number){
   this.attention.restore()
   const g=this.game,k=g.state.kind,hero=this.cars[k],p=this.person
@@ -242,6 +245,15 @@ export class Cast {
    this.grip.pose(hero,dt,g.state.settings.reduced)
    if(!g.state.settings.reduced)p.drivingLids?.apply(g.time,2.13)
   }else this.grip.release()
+  if(p.pupils&&p.eyeHead){
+   const {sun,hemi,lighting}=this.district
+   p.eyeHead.updateWorldMatrix(true,false)
+   this.eyePosition.setFromMatrixPosition(p.eyeHead.matrixWorld)
+   this.eyeDirection.set(0,0,-1).transformDirection(p.eyeHead.matrixWorld)
+   this.incident.subVectors(sun.position,sun.target.position).normalize()
+   p.pupils.update(dt,lighting.atEye(this.eyePosition,hemi.intensity,sun.intensity,
+       p.glass,this.eyeDirection.dot(this.incident)))
+  }
   if(p.root.visible)p.hair?.update(dt,!g.walking&&!g.move||g.ride.riding,g.state.settings.reduced)
  }
  private passenger(dt:number){

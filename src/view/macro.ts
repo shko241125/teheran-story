@@ -11,7 +11,7 @@ precision highp float;
 uniform vec2 viewport;
 uniform vec2 angles;
 uniform bool section;
-uniform float pupil,key;
+uniform float pupil,key,brightness;
 out vec4 result;
 ${eyeField}
 float line(float d,float width,float aa){
@@ -73,7 +73,7 @@ void main(){
   vec3 layer=dye*vec3(2.88,2.72,2.51)+f.reflection;
   vec3 glass=pow(layer,vec3(.4545));
   glass+=vec3(.05,.08,.1)*pow(min(1.,r/5.65),4.);
-  col=mix(col,glass,mask);
+  col=mix(col,glass*brightness,mask);
  }
  float turn=atan(p.y,p.x+.00001)*.159154943+.5;
  float major=abs(fract(turn*12.+.5)-.5);

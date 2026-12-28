@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
+import {shapeHan} from '../src/view/han-form.ts'
 import {readRig} from './read-rig.ts'
 import {HairMotion} from '../src/view/hair.ts'
 import {Attention} from '../src/view/attention.ts'
@@ -14,6 +15,7 @@ const scene=clone(source),meshes=[]
 scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o)})
 scene.updateMatrixWorld()
 const body=meshes.find(o=>o.geometry.boundingBox.min.y<.2)
+body.geometry=shapeHan(body.geometry)
 const hair=meshes.find(o=>o.geometry.boundingBox.min.y>1.2&&o.geometry.boundingBox.max.y>1.65)
 const chest=scene.getObjectByName('Chest'),head=scene.getObjectByName('Head')
 const bind=chest.matrixWorld.clone(),t=new T.Matrix4(),v=new T.Vector3()

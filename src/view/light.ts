@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {meterImage,streetLight} from './photometry'
 import {mats} from './assets'
 
 const vertex=`
@@ -37,6 +38,12 @@ const apply=`
  reflectedLight.indirectSpecular*=mix(.62,1.,shade)*mix(.51,1.,ao);
 `
 export class UrbanLight{
+ private noonMeter?:ReturnType<typeof meterImage>
+ private dawnMeter?:ReturnType<typeof meterImage>
+ atEye(p:T.Vector3,ambient:number,direct:number,cabin:number,forward:number){
+  return streetLight(this.dawn.value&&this.dawnMeter?this.dawnMeter:this.noonMeter,
+    p.x,p.y,p.z,ambient,direct,cabin,forward)
+ }
  private normal?:T.Texture
  private morning?:T.Texture
  private preparing?:Promise<void>
@@ -47,6 +54,7 @@ export class UrbanLight{
   if(!this.preparing){
    this.preparing=new T.TextureLoader().loadAsync('/city/dawn.webp').then(map=>{
     map.flipY=false;map.generateMipmaps=false;map.minFilter=T.LinearFilter
+    this.dawnMeter=meterImage(map.image as HTMLImageElement)
     this.morning=map
     if(this.dawn.value)this.field.value=map
    }).finally(()=>this.preparing=undefined)
@@ -62,6 +70,7 @@ export class UrbanLight{
  async prepare(){
   const loader=new T.TextureLoader()
   const [data,...probes]=await Promise.all(['city/light','textures/probe-avenue','textures/probe-station','textures/probe-alley','textures/probe-west'].map(k=>loader.loadAsync('/'+k+'.webp')))
+  this.noonMeter=meterImage(data.image as HTMLImageElement)
   this.normal=data;this.panoramas=probes;this.timeOfDay(!!this.dawn.value)
   for(const tex of probes){tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.RepeatWrapping}
   data.flipY=false;data.generateMipmaps=false;data.minFilter=T.LinearFilter
