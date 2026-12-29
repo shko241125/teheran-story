@@ -74,7 +74,7 @@ export class RadioGesture {
  private delta=new Quaternion()
  private applied=false
  constructor(actor:ActorView){
-  this.joints=['Chest','Neck','Head','Tail'].map(n=>actor.skin.getObjectByName(n)!)
+  this.joints=['Chest','Neck','Head','Tail'].map(n=>actor.skin.getObjectByName(n)!).filter(Boolean)
   this.saved=this.joints.map(()=>new Quaternion())
   this.blink=new BlinkLayer(actor)
  }
@@ -101,7 +101,7 @@ export class RadioGesture {
   this.turn(0,-.012*check+.005*settle,yaw*.16,roll*.1)
   this.turn(1,pitch*.41,yaw*.38,roll*.38)
   this.turn(2,pitch*.59,yaw*.46,roll*.52)
-  this.turn(3,-.45*pitch,-.32*yaw,-.54*roll)
+  if(this.joints[3])this.turn(3,-.45*pitch,-.32*yaw,-.54*roll)
   this.blink.apply(t,pause)
   this.applied=true
  }

@@ -16,17 +16,17 @@ const steer=['좌회전','정면','우회전']
 // through the face or the headrest. In the hand view follow the wrist after IK.
 const shots=[
  {target:[0,1.557,-.01],h:-2.88,v:.063,d:.75,span:.353,width:.68,pan:.15,choices:['기본','미소','집중','대화'],tip:'화면을 누르면 시선이 따라옵니다.'},
- {target:[0,.86,0],h:-2.79,v:.025,d:2.73,span:2.12,width:.44,pan:.81,choices:walk,tip:'달리기를 일시 정지한 뒤 근육 반응을 껐다 켜서 비교해 보세요.'},
- {target:[0,1.43,.084],h:-.32,v:.16,d:.72,span:.59,width:.56,pan:.23,choices:walk,tip:'달리다 멈출 때 머리카락이 가라앉는 모습을 보세요.'},
+ {target:[0,.86,0],h:-2.79,v:.025,d:2.73,span:2.12,width:.44,pan:.81,choices:walk,tip:'걷기와 달리기를 선택하고 화면을 돌려 자세를 살펴보세요.'},
+ {target:[0,1.43,.084],h:-.32,v:.16,d:.72,span:.59,width:.56,pan:.23,choices:walk,tip:'화면을 돌려 묶은 머리를 살펴보세요.'},
  {target:[-.018,1.51,.049],h:-.85,v:.16,d:.49,span:.208,width:.84,pan:.13,choices:walk,tip:'귓불 아래부터 옷깃까지 돌려 보세요.'},
- {target:[-.413,1.039,.12],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'가속과 제동을 바꿔 머리받침에 닿는 머리카락을 확인하세요.'},
+ {target:[-.36,.943,.315],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:steer,tip:'좌우로 조향하면서 운전 자세를 확인하세요.'},
  {target:[-.007,.005,-.047],h:.85,v:.46,d:.397,span:.242,width:1.17,pan:.078,choices:[...steer,'연속'],tip:'연속을 누른 뒤 조향 중에 멈춰 양팔과 손목을 비교하세요.'}
 ]
 const flexAngles=[45,75,90,105,120,135]
 const flexShot={target:[0,1.153,-.096],h:-1.77,v:.058,d:1.48,span:.84,width:.89,pan:.45}
 const sprintShot={target:[0,1.199,-.063],h:-1.87,v:.042,d:1.82,span:1.02,width:1.18,pan:.46}
 const backShot={target:[0,1.211,.036],h:-.12,v:.061,d:1.42,span:.84,width:.84,pan:.45}
-const armShot={target:[-.346,.814,-.248],h:1.68,v:.10,d:.70,span:.665,width:1.5,pan:.23}
+const armShot={target:[-.36,.70,-.14],h:1.68,v:.10,d:.70,span:.665,width:1.5,pan:.23}
 const mark=(b:HTMLElement,active:boolean)=>b.setAttribute('aria-pressed',String(active))
 function error(reason:unknown){
  console.error(reason)
@@ -78,7 +78,7 @@ async function start(){
   focus.hidden=view!==1
   focus.textContent=flex?'달리기':back?'전신 보기':'등·어깨'
   focus.title=flex?'달리기 관찰로 돌아가기':back?'전신으로 돌아가기':'등과 어깨 가까이 보기'
-  get('#layers').hidden=!back&&!both&&!sprint&&!flex
+  get('#layers').hidden=!!s.actor.skin.userData.roadModel||!back&&!both&&!sprint&&!flex
   stage(3)
   mark(arms,active)
   swap.hidden=view!==5||both
@@ -187,10 +187,10 @@ async function start(){
    flex=n===1&&(location.hash==='#flex'||location.hash==='#flex-135')
    back=n===1&&location.hash==='#back'
    sprint=n===1&&location.hash==='#sprint'
-   effort.hidden=n!==1&&n<4
+   effort.hidden=!!s.actor.skin.userData.roadModel||n!==1&&n<4
    showBoth(false)
    reset();light(lighting)
-   get('#tip').textContent=flex?'양쪽 팔꿈치를 같은 각도로 굽힙니다. 각도를 바꾸고 화면을 돌려 윤곽을 확인하세요.':sprint?'일시 정지 후 한 프레임씩 넘겨 팔꿈치와 어깨의 윤곽을 살펴보세요.':back?'일시 정지 후 위쪽에서 견갑골, 피부, 옷감 순으로 움직임을 더해 보세요.':shot.tip
+   get('#tip').textContent=flex?'양쪽 팔꿈치를 같은 각도로 굽힙니다. 각도를 바꾸고 화면을 돌려 윤곽을 확인하세요.':sprint?'일시 정지 후 한 프레임씩 넘겨 팔꿈치와 어깨의 윤곽을 살펴보세요.':back?'화면을 돌려 등과 어깨를 살펴보세요.':shot.tip
    const choices=flex?flexAngles.map(a=>a+'°'):shot.choices
    get('#poses').setAttribute('aria-label',flex?'팔꿈치 굽힘 각도':'표정과 동작')
    get('#poses').replaceChildren(...choices.map((text,i)=>{

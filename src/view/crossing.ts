@@ -4,7 +4,7 @@ import {BusView} from './bus'
 import type {Director} from './director'
 import type {TrafficCar} from '../traffic'
 import {VEHICLES} from '../transit'
-import {CityCars} from './citycars'
+import {RoadFleet} from './road-fleet'
 import {yeoksam} from '../content'
 import {smooth,lerp} from '../math'
 import {boarding,rendezvous,departure,pace,shot,walkRate,walkScale} from '../coda'
@@ -34,7 +34,7 @@ export class Crossing {
  private bus=makeBus()
  private extras:ActorView[]=[]
  private cars:TrafficCar[]=[]
- private ambient:CityCars
+ private ambient:RoadFleet
  private test=new T.Sphere(new T.Vector3(),3.84)
  private frustum=new T.Frustum()
  private matrix=new T.Matrix4()
@@ -67,7 +67,7 @@ export class Crossing {
    const spot=contact(shape.w*1.72,shape.l*1.36,.78,true)
    this.group.add(spot);this.spots.push(spot)
   }
-  this.ambient=new CityCars(this.group,this.cars)
+  this.ambient=new RoadFleet(this.group,this.cars)
   district.lighting.bind(this.group)
  }
  stop(){
@@ -106,7 +106,7 @@ export class Crossing {
    m.rotation.set(pitch,v.yaw,roll,'YXZ')
    m.updateMatrix()
    v.coord=at
-   this.ambient.insert(m.matrix,v,0,85,t)
+   this.ambient.insert(m.matrix,v,0,85)
    v.coord=x
    shade.position.copy(m.position);shade.position.y+=.023
    shade.rotation.copy(m.rotation)

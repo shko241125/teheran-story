@@ -47,7 +47,7 @@ async function start(){
  const episode=direct==='gt'?'gt':direct==='delivery'?'delivery':direct==='signal'?'signal':direct==='morning'
  const save=new Save(fit?'fitting':episode)
  const fonts=Promise.all([document.fonts?.load('800 18px THRKR'),document.fonts?.load('italic 800 55px Barlow')])
- const vehicles=Promise.all([loadFleet(!!fit&&param?.startsWith('fit-')),direct==='rose'?model('isol-day'):undefined])
+ const vehicles=Promise.all([loadFleet(),direct==='rose'?model('isol-day'):undefined])
  const [data,traffic,ground,instance,saved,walk,horizon,canopies,venues,decks]=await Promise.all([
   get('/city/world.json').then(r=>r.json()),get('/city/cits.json').then(r=>r.json()),
   get('/city/ground.bin').then(r=>r.arrayBuffer()),compileDrive(),save.read(),get('/city/walk.bin').then(r=>r.arrayBuffer()),

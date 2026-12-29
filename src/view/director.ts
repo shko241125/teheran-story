@@ -180,7 +180,8 @@ export class Director {
   this.previousCamera=current
   if(current===7){this.frameRecorder(reset);return}
   if(cockpitActive(g)){
-   inCabin(g,cam)
+   const car=this.cast.cars[g.state.kind]
+   inCabin(g,cam,car.visual.userData.roadModel?car.driverOrigin:undefined)
    this.cast.cars[g.state.kind].root.visible=true
    this.cast.person.root.visible=true
    this.last={x:p.x,z:p.z};return

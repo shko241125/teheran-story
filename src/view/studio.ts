@@ -339,6 +339,7 @@ export class Studio {
   this.seated=!this.seated;this.steering=0;this.spin=false
   this.actor.root.visible=this.seated
   this.belt.buckle(car.root,this.subject,this.seated)
+  if(this.actor.skin.userData.roadModel&&this.seated)this.belt.position.copy(car.driverOrigin).y+=.5
   if(this.seated)this.actor.setDriver(car)
   else{
    this.actor.play('Idle',1,0);this.turn(car,0)
@@ -385,7 +386,15 @@ export class Studio {
    camera.aspect=aspect;camera.fov=47
    camera.position.set(wheel.x-length*Math.cos(a),wheel.y+length*Math.sin(b),wheel.z-length*Math.sin(a))
    camera.lookAt(wheel.x-.104,wheel.y,wheel.z);camera.updateProjectionMatrix()
-  }else studioProjection(camera,aspect,this)
+  }else{
+   studioProjection(camera,aspect,this)
+   if(!driver&&this.cabin&&car.visual.userData.roadModel){
+    const [x,y,z]=CARS[this.subject].seat
+    camera.position.x+=(this.seated?-1:1)*(car.driverOrigin.x-x)
+    camera.position.y+=car.driverOrigin.y+.5-y
+    camera.position.z+=car.driverOrigin.z-z
+   }
+  }
   if(driver){
    this.attention.restore()
    this.gesture.restore()

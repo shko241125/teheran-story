@@ -178,6 +178,9 @@ export class Menu {
    if(!this.studio)this.studio=new Studio(this.hud.director.district,this.g)
    this.root.innerHTML=inspect(g,this.stage)
    this.studio.select(this.stage)
+   const vehicle=this.studio.cars[this.stage]
+   if(vehicle&&!vehicle.door)this.root.querySelector('[data-act="doors"]')?.remove()
+   if(vehicle&&!vehicle.visual.getObjectByName('Aerofoil'))this.root.querySelector('[data-act="aero"]')?.remove()
    const area=this.root.querySelector<HTMLElement>('#turntable')!
    this.studio.control(area)
    const spin=this.root.querySelector('[data-act="spin"]')!
@@ -320,7 +323,7 @@ export class Menu {
    g.message('바람의 기록','출발선부터 80 km/h 이상으로 3초 · 선릉을 지나 감속',true,6.3)
    this.close();return
   }
-  if(this.stage===1&&op==='aero'){
+  if(this.stage===1&&op==='aero'&&this.root.querySelector('[data-act="aero"]')){
    view.spoiler();pilot()
    toggle('aero',view.wing,view.wing?'접기':'스포일러')
   }
@@ -389,7 +392,7 @@ export class Menu {
   }
   if(op==='seat'&&tools){view.passenger();pilot()}
   if(op==='turn'&&tools){view.aim(index-1);pilot()}
-  if(op==='doors'){view.doors=!view.doors;toggle(op,view.doors,view.doors?'문 닫기':'문 열기')}
+  if(op==='doors'&&view.cars[this.stage]?.door){view.doors=!view.doors;toggle(op,view.doors,view.doors?'문 닫기':'문 열기')}
   if(op==='cabin'){view.interior();if(tools)pilot()}
   if(op==='in'||op==='out')view.adjustZoom(op==='in'?1.24:.81)
   if(op==='spin'){view.spin=!view.spin;toggle(op,view.spin)}

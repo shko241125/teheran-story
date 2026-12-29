@@ -7,7 +7,6 @@ import {clamp,smooth,lerp,dist,PI,TAU} from '../math'
 import type {Game} from '../game'
 import {cache,model,ActorView,mats,contact} from './assets'
 import type {District} from './environment'
-import {morningKit} from './morning-kit'
 
 const list=['isol-day','minseo','dawn','dawn-rider','taeseong'] as const
 export const sunriseReady=()=>list.every(id=>cache.has(id))
@@ -204,7 +203,8 @@ function stand(g:Game,p:ActorView){
 }
 export class FirstLight{
  group=new T.Group()
- day=new ActorView('isol')
+ // Only this episode needs the two skinned cups and the matching handoff performances.
+ day=new ActorView('isol-day')
  guest=new ActorView('minseo')
  driver=new ActorView('taeseong')
  private birds=Array.from({length:7},(_,i)=>new Pigeon(i))
@@ -215,11 +215,6 @@ export class FirstLight{
  private bike=new DeliveryBike()
  private mugs:T.Group
  constructor(readonly g:Game,world:District){
-  const morning=cache.get('isol-day')!
-  morningKit(this.day.skin,morning)
-  for(const clip of morning.animations){
-   if(!this.day.actions.has(clip.name))this.day.actions.set(clip.name,this.day.mixer.clipAction(clip))
-  }
   this.mugs=pair(this.day)
   const s=this.group
   // The third cup follows the driver's palm. Derive its grip from the

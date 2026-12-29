@@ -5,7 +5,9 @@ import {walkScale} from '../coda'
 import type {District} from './environment'
 import {CARS} from '../drive'
 import {BUS,VEHICLES} from '../transit'
-import {CityCars,isCab} from './citycars'
+import {isCab} from './citycars'
+import {RoadFleet} from './road-fleet'
+import {pedestrians,roadCars} from './road-pack'
 import {Ghost} from './ghost'
 import {carShade} from './occlusion'
 import {BusView} from './bus'
@@ -26,11 +28,14 @@ import type {City} from '../city'
 const tmp=new T.Object3D(),color=new T.Color()
 const worker=['#e5edf4','#f4ebdf','#c4dce9','#537694','#f8fafb','#ecaa70','#406284','#f2deb8','#94a897']
 const slacks=['#5f6f82','#596071','#464753','#344654','#96948f','#464f5f','#4a537d','#637f7d','#383f55']
-const npcNames=['citizen','citizen_f','courier']
-export async function loadFleet(legacyFit=false){
- const hero=legacyFit?'isol-fit':'isol-han'
- await Promise.all([...VEHICLES.flatMap(c=>[c.id,c.id+'-low']),hero,'traffic','shadows',...npcNames].map(model))
- cache.set('isol',cache.get(hero)!)
+export async function loadFleet(){
+ const low=VEHICLES.map(c=>c.id+'-low')
+ const ids=['isol-han',...low,...roadCars,...pedestrians.flat()]
+ await Promise.all(ids.map(model))
+ cache.set('isol',cache.get('isol-han')!)
+ cache.set('haru',cache.get('bus')!)
+ // The bus cabin and recorded encounter address the extras by role.
+ for(const [i,name] of ['citizen','citizen_f','courier'].entries())cache.set(name,cache.get(pedestrians[i][0])!)
 }
 class Stream {
  meshes:{mesh:T.InstancedMesh;paint:boolean}[]=[]
@@ -73,8 +78,8 @@ class CrowdSlot {
  shirt?:T.MeshStandardMaterial
  pants?:T.MeshStandardMaterial
  last=-1
- constructor(readonly variant:number,scene:T.Object3D){
-  const person=this.person=new ActorView(npcNames[variant])
+ constructor(id:string,scene:T.Object3D){
+  const person=this.person=new ActorView(id)
   mats(person.skin,(o,m)=>{
    if(m.name==='Citizen_Shirt')o.material=this.shirt=m.clone()
    if(m.name==='Citizen_Trousers')o.material=this.pants=m.clone()
@@ -109,7 +114,7 @@ export class Cast {
  readonly crowd:CrowdSlot[][]=[[],[],[]]
  private minseo?:ActorView
  readonly ghost:Ghost
- readonly commute:CityCars
+ readonly commute:RoadFleet
  private viewVolume=new T.Frustum()
  private vp=new T.Matrix4()
  private sphere=new T.Sphere()
@@ -123,7 +128,7 @@ export class Cast {
   const scene=this.ensemble
   district.scene.add(scene)
   this.ghost=new Ghost(scene)
-  this.commute=new CityCars(scene,game.traffic.all)
+  this.commute=new RoadFleet(scene,game.traffic.all)
   for(let i=0;i<3;i++){
    carShade(this.cars[i])
    scene.add(this.cars[i].root)
@@ -135,7 +140,7 @@ export class Cast {
   this.shadows=new T.InstancedMesh(s.geometry,s.material,240)
   this.shadows.frustumCulled=false;this.shadows.renderOrder=1;scene.add(this.shadows)
   scene.add(this.hunter.root)
-  for(let k=0;k<3;k++)for(let j=0;j<(k===2?3:7);j++)this.crowd[k].push(new CrowdSlot(k,scene))
+  for(let k=0;k<3;k++)for(let j=0;j<(k===2?3:7);j++)this.crowd[k].push(new CrowdSlot(pedestrians[k][j%pedestrians[k].length],scene))
   this.setPlayer(0)
  }
  timeOfDay(){
@@ -146,7 +151,8 @@ export class Cast {
     this.ensemble.add(this.dawn.group)
    }else void prepareDay()
   }
-  const next=g.dawn.active&&this.dawn?this.dawn.day:this.uniform
+  const withCups=g.dawn.phase==='collect'||g.dawn.partner
+  const next=withCups&&this.dawn?this.dawn.day:this.uniform
   if(this.person===next)return
   this.attention.clear()
   this.attention=new Attention(next.skin)
@@ -242,6 +248,7 @@ export class Cast {
   if(onFoot&&!g.state.settings.reduced)this.motion.apply(g.city)
   if(g.move&&!onFoot)this.boarding.apply(g,hero)
   this.belt.buckle(hero.root,k,!g.walking&&!g.move)
+  if(p.skin.userData.roadModel&&this.belt.visible)this.belt.position.copy(hero.driverOrigin).y+=.5
   if(!g.walking&&!g.move){
    this.grip.pose(hero,dt,g.state.settings.reduced)
    if(!g.state.settings.reduced)p.drivingLids?.apply(g.time,2.13)
@@ -352,7 +359,7 @@ export class Cast {
    const lod=inMirror?18:[32,50,73][this.district.quality]
    if(v===g.ride.bus&&this.coach?.root.visible){ /* the passenger vehicle is already posed */ }
    else if(v.transit&&d<lod*lod&&nearBuses<this.buses.length)this.buses[nearBuses++].pose(g.city,v)
-   else if(v.transit||!this.commute.insert(mat,v,d,inMirror?13:[17,32,46][this.district.quality],g.time))
+   else if(v.transit||!this.commute.insert(mat,v,d,inMirror?13:[17,32,46][this.district.quality]))
     this.streams[v.kind].insert(mat,isCab(v)?0xff8832:v.tint)
    if(d<102*102){
     const car=VEHICLES[v.kind];tmp.scale.set(car.w*1.82,1,car.l*1.42);tmp.position.y+=.02;tmp.updateMatrix()

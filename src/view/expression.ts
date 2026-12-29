@@ -1,3 +1,4 @@
+import {roadExpression} from './road-pack'
 import {Quaternion,Vector3,type Object3D,type Vector4} from 'three'
 import {clamp,ease,lerp,TAU} from '../math'
 
@@ -60,6 +61,7 @@ export function walkingGaze(gaze?:Object3D){
  * Only the eight unkeyed children of Head are changed. No geometry edits,
  * lookups, matrix traversals or object allocation in the update loop. */
 export function createExpression(root:Object3D,activity?:Vector4):Expression {
+  if(root.userData.roadModel)return roadExpression(root)
   const head=root.getObjectByName('Head')
   if(!head)return inactive
   const bones=names.map(name=>head.children.find(b=>b.name===name))

@@ -181,7 +181,9 @@ export class Boarding{
   const m=g.move!,side=g.doorSide,root=p.root
   const info=CARS[car.kind],[x,y,z]=info.seat
   car.root.updateWorldMatrix(true,false)
-  this.seat.set(x,y-.932,z).applyMatrix4(car.root.matrixWorld)
+  if(p.skin.userData.roadModel)this.seat.copy(car.driverOrigin)
+  else this.seat.set(x,y-.932,z)
+  this.seat.applyMatrix4(car.root.matrixWorld)
   if(this.active!==m||this.rig?.actor!==p){
    if(this.rig?.actor!==p)this.rig=new TransferRig(p)
    this.active=m
@@ -237,7 +239,7 @@ export class Boarding{
   root.quaternion.setFromAxisAngle(up,face).slerp(car.root.quaternion,sit)
  }
  apply(g:Game,car:CarView){
-  this.rig!.pose(g,car,this.stand,this.phase)
+  if(!this.rig!.actor.skin.userData.roadModel)this.rig!.pose(g,car,this.stand,this.phase)
   const p=this.rig!.actor
   p.shadow.visible=this.phase<.29
   const bag=p.skin.getObjectByName('Backpack')

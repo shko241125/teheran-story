@@ -25,7 +25,8 @@ export class BusView {
   })
   for(const corner of ['FL','FR','RL','RR'])this.wheels.push(root.getObjectByName('wheel_'+corner)!)
   for(let ix=0;ix<2;ix++)for(let k=0;k<2;k++){
-   const leaf=root.getObjectByName('leaf_'+ix+'_'+k)!
+   const leaf=root.getObjectByName('leaf_'+ix+'_'+k)
+   if(!leaf)continue
    this.doors.push({leaf,origin:leaf.position.clone(),span:(k?1:-1)*(ix?.68:.607)})
   }
   root.visible=false

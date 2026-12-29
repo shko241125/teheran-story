@@ -1,3 +1,4 @@
+import {prepareRoadAsset,roadAsset} from './road-pack'
 import {alignHan,centreJoints} from './han-alignment'
 import {releaseYoke} from './han-yoke'
 import * as T from 'three'
@@ -25,7 +26,10 @@ export const cache=new Map<string,GLTF>()
 const pending=new Map<string,Promise<GLTF>>()
 export async function model(id:string){
  if(!pending.has(id)){
-  const job=loader.loadAsync('/models/'+id+'.glb').then(gltf=>{
+  const imported=roadAsset(id)
+  const path=imported?'ro/'+imported:id
+  const job=loader.loadAsync('/models/'+path+'.glb').then(gltf=>{
+   if(imported)return prepareRoadAsset(gltf,imported)
    if(gltf.scene.getObjectByName('Han_Isol'))gltf.animations.forEach(alignHan)
    // glTF requires the same number of shape keys on all primitives.
    // Drop zero copies before cloning, uploading or allocating hair buffers.
@@ -89,6 +93,7 @@ export class CarView {
  root=new T.Group()
  visual:T.Object3D
  steering:T.Object3D
+ readonly driverOrigin=new T.Vector3()
  angle=0
  wheels:T.Object3D[]=[]
  wheelH:number[]=[]
@@ -116,20 +121,23 @@ export class CarView {
   this.foil=this.visual.getObjectByName('Aerofoil')
   this.home=this.foil?.position.y??0
   this.steering=this.visual.getObjectByName('steering')!
+  // The drive clip is authored in the car frame. Its grip centre is
+  // 0.86 m high and 0.44 m forward, independent of the physics chassis.
+  this.driverOrigin.copy(this.steering.position).sub(new T.Vector3(0,.86,-.44))
   this.shadow=contact(info.w*1.82,info.l*1.42,.92,true)
   this.root.add(this.shadow)
   const perCar=new Map<T.Material,T.Material>()
   mats(this.visual,(o,original)=>{
    o.castShadow=true;o.receiveShadow=true
-   if(original.name.startsWith('Brake')&&!o.geometry.hasAttribute('guideHeight'))
+   if(!this.visual.userData.roadModel&&original.name.startsWith('Brake')&&!o.geometry.hasAttribute('guideHeight'))
     o.geometry.setAttribute('guideHeight',guideHeight(o.geometry))
    if(!perCar.has(original)){
     const m=original.clone();perCar.set(original,m)
-    if(m.name.startsWith('Brake')){stopLamp(o.geometry,m,kind);this.brakes.push(m)}
+    if(m.name.startsWith('Brake')){if(!this.visual.userData.roadModel)stopLamp(o.geometry,m,kind);this.brakes.push(m)}
     if(m.name.startsWith('Lamp'))this.lamps.push(m)
     if(m.name.startsWith('Paint')){
      if(paint!==undefined)m.color.setHex(paint)
-     autoFinish(m,kind)
+     if(!this.visual.userData.roadModel)autoFinish(m,kind)
      m.envMapIntensity=1.26;this.paintSlots.push({material:m,original:m.color.clone()})
     }
     if(m.name.startsWith('Window')){this.glass.push(m);m.envMapIntensity=1.1;m.opacity=.77}
@@ -143,7 +151,7 @@ export class CarView {
    wheel.rotation.order='YXZ'
    this.wheels.push(wheel);this.wheelH.push(wheel.position.y)
   }
-  fitWheels(this.wheels,kind)
+  if(!this.visual.userData.roadModel)fitWheels(this.wheels,kind)
   this.suspension=new Suspension(kind,this.visual,this.wheels,this.shadow)
  }
  color(index:number){
@@ -269,7 +277,8 @@ export class ActorView {
   const seat=CARS[car.kind].seat
   car.root.add(this.root)
   this.root.rotation.set(0,0,0)
-  this.root.position.set(seat[0],seat[1]-.932,seat[2])
+  if(this.skin.userData.roadModel)this.root.position.copy(car.driverOrigin)
+  else this.root.position.set(seat[0],seat[1]-.932,seat[2])
   this.play('Drive',1,0)
   this.mixer.update(.01)
  }

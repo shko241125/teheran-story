@@ -1,3 +1,4 @@
+import {RoadSteering} from './road-pack'
 import {ShoulderMotion} from './shoulder-shell'
 import {Effort} from './muscle'
 import * as T from 'three'
@@ -214,7 +215,9 @@ class Pressure {
  }
 }
 
+
 export class DriverGrip {
+ private sampled?:RoadSteering
  private adjusted=false
  private arms:Arm[]
  private pressure?:Pressure
@@ -222,6 +225,7 @@ export class DriverGrip {
  readonly effort?:Effort
  readonly shell?:ShoulderMotion
  constructor(p:ActorView){
+  if(p.skin.userData.roadModel)this.sampled=new RoadSteering(p.mixer,p.actions.get('Drive')!,p.actions.get('Steer')!)
   const fingers=fitPalms(p.skin)
   if(p.skin.getObjectByName('RimL')){
    const hinge=fitForearms(p.skin)
@@ -243,6 +247,7 @@ export class DriverGrip {
  // Restore before mixer.update even if the clip did not key the channel
  // this frame. That also keeps a dismount from inheriting the last pose.
  restore(){
+  this.sampled?.restore()
   this.pressure?.clear()
   if(!this.adjusted)return
   for(const arm of this.arms)arm.reset()
@@ -262,6 +267,10 @@ export class DriverGrip {
   this.adjusted=true
  }
  pose(car:CarView,dt=1/60,quiet=false){
+  if(this.sampled){
+   if(Math.abs(car.angle)>.00001)this.sampled.apply(car.angle/STEERING_LIMIT)
+   return
+  }
   this.pressure?.step(car.angle,dt,quiet)
   if(!this.pressure&&Math.abs(car.angle)<.00001)return
   this.steer(car,1)

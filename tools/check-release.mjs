@@ -7,6 +7,11 @@ import sharp from 'sharp'
 const base=path.resolve(process.argv[2]||'dist')
 const files=(await readdir(base,{recursive:true,withFileTypes:true})).filter(f=>f.isFile()).map(f=>path.relative(base,path.join(f.parentPath,f.name)))
 const has=new Set(files)
+for(const id of ['han_isol','doha','ian','agent','rival','npc_office_m','npc_office_f','npc_hoodie','npc_jogger','npc_elder','npc_padded',
+ 'hatch','sport','van','sedan','suv','taxi','truck','patrol','bus','scooter']){
+ assert.ok(has.has('models/ro/'+id+'.glb'),id)
+}
+assert.ok(has.has('models/ro/README_KO.txt'))
 const open=f=>readFile(path.join(base,f))
 let total=0,transferred=0,glb=0,img=0,js=0
 for(const name of files){

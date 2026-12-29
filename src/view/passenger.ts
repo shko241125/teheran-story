@@ -110,7 +110,7 @@ export class CoachView extends BusView{
    p.shadow.visible=false
    p.root.scale.setScalar(scale)
    p.root.rotation.y=flip?Math.PI:0
-   p.root.position.set(x,h-.932*scale,q-5.47)
+   p.root.position.set(x,h-(p.skin.userData.roadModel?.5:.932)*scale,q-5.47)
    p.mixer.update(.642*this.passengers.length+.032)
    this.passengers.push(p)
    mats(p.skin,m=>{m.frustumCulled=false;m.castShadow=!id.startsWith('isol')&&id!=='taeseong'})

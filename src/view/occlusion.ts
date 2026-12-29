@@ -14,6 +14,7 @@ const geometry=(kind:number,part:string)=>{
 }
 
 export function carShade(car:CarView){
+ if(car.visual.userData.roadModel)return
  mats(car.visual,o=>o.castShadow=false)
  const attach=(target:T.Object3D,key:string)=>{
   const shape=new T.Mesh(geometry(car.kind,key),matte)

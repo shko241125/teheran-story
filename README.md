@@ -4,6 +4,14 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.39.0　제공된 GLB 모델 적용
+
+[원본 안내](public/models/ro/README_KO.txt)에 수록된 인물 11종과 탈것 10종을 그대로 보관합니다. 한이솔의 기본 모델은 관찰실과 도보, 운전에서 같은 `han_isol.glb`를 사용합니다. 기존 체형 보정은 적용하지 않습니다. `src/view/road-pack.ts`에서 파일을 불러올 때 축과 관절 이름을 맞추고 내장 동작, 표정, 조향 자세를 연결합니다.
+
+- 도하, 이안, 요원, 라이벌과 행인 6종이 거리의 보행자로 등장합니다. 조작 차량 3종, 주변 차량 5종, 버스 외관을 교체했습니다. 원거리 교통에는 기존 경량 모델을 씁니다.
+- 전용 소품과 동작이 필요한 커피 장면과 별도 의상, 버스 내부, 기존 이야기 전용 배역은 유지합니다. 교체할 스쿠터가 없어 해당 파일은 자료로만 포함했습니다.
+- 묶은 머리는 파일에 포함된 고정 메시입니다. 차체에 통합된 문과 스포일러는 따로 움직이지 않습니다. 이전 버전의 기록 이미지와 테스트용 모델은 보존합니다.
+
 ## 1.38.0　등과 어깨, 깊게 굽힌 팔
 
 [등과 어깨 관찰](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#back) · [양팔 135° 굽힘](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#flex-135) · [전후 비교와 실제 게임 화면](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#line)

@@ -24,6 +24,25 @@ class Display {
  }
 }
 
+// Dashboard screens are separate four-vertex primitives in the GLBs.
+// Reuse the live canvas textures at each car's actual display planes.
+function mountDisplays(v:CarView,cluster:Display,map:Display){
+ v.visual.traverse(node=>{
+  if(!(node instanceof T.Mesh)||!node.material.name?.startsWith('display'))return
+  const g=node.geometry as T.BufferGeometry
+  if(g.getAttribute('position').count!==4)return
+  g.computeBoundingBox()
+  const b=g.boundingBox!,w=b.max.x-b.min.x
+  const panel=w>.30?cluster:map
+  const h=Math.hypot(b.max.y-b.min.y,b.max.z-b.min.z)
+  const {width,height}=(panel.mesh.geometry as T.PlaneGeometry).parameters
+  panel.mesh.scale.set(w/width,h/height,1)
+  b.getCenter(panel.mesh.position)
+  panel.mesh.rotation.x=-Math.atan2(b.max.z-b.min.z,b.max.y-b.min.y)
+  panel.mesh.translateZ(.001)
+ })
+}
+
 function sideGlyph(){
  const g=new T.BufferGeometry()
  const vertices:number[]=[]
@@ -185,12 +204,11 @@ export class Dashboard {
  private attach(v:CarView,g:Game){
   v.root.add(this.group)
   this.current=v
-  const [x,y,z]=g.vehicle.seat
-  this.cluster.mesh.position.set(x,y+.351,z-.601)
-  this.map.mesh.position.set(0,y+.359,z-.572)
-  this.front.position.copy(v.visual.getObjectByName('mirror_surface')!.position)
+  const {y,z}=v.driverOrigin
+  mountDisplays(v,this.cluster,this.map)
+  this.front.position.set(0,y+1.201,z-.323)
   this.sides.forEach((o,i)=>{
-   o.position.copy(v.visual.getObjectByName(i?'wing_R':'wing_L')!.position)
+   o.position.set((i?1:-1)*(g.vehicle.w*.5+.061),y+.93,z-.341)
    o.rotation.y=i?-.226:.226
    o.geometry=this.wing[v.kind===2?1:0][i]
    const led=this.warning[i]
@@ -275,9 +293,7 @@ export class ExhibitPanels {
   if(this.key===key)return
   this.key=key
   v.root.add(this.cluster.mesh,this.center.mesh)
-  const [x,y,z]=model.seat
-  this.cluster.mesh.position.set(x,y+.351,z-.601)
-  this.center.mesh.position.set(0,y+.359,z-.572)
+  mountDisplays(v,this.cluster,this.center)
   const c=this.cluster.c,b=this.center.c,col=crew?'#ff8131':accent[k]
   const trim=crew?'CREW   /   12':['ONSAE   /   EV','SEONYUL   /   GT','IEUM   /   V'][k]
   c.fillStyle=linear(c,0,0,0,160,'#0a1c32','#05101d','#0a1c32')

@@ -172,7 +172,7 @@ export class Locomotion{
   this.restore()
   for(let k=0;k<3;k++){
    const a=this.actions[k]
-   if(clips[k]!==this.actor.current)a.stop()
+   if(a!==this.actor.actions.get(this.actor.current))a.stop()
    a.setEffectiveWeight(1).setEffectiveTimeScale(1)
   }
   this.actor=undefined
@@ -182,10 +182,11 @@ export class Locomotion{
   if(this.actor!==p){
    this.release()
    this.actor=p
-   this.feet=new Grounding(p.skin)
+   this.feet=p.skin.userData.roadModel?undefined:new Grounding(p.skin)
    this.arms=p.skin.getObjectByName('Han_Isol')?new ArmFollow(p.skin):undefined
-   this.joints=bones.map(name=>p.skin.getObjectByName(name)!)
+   this.joints=bones.map(name=>p.skin.getObjectByName(name)!).filter(Boolean)
    this.actions=clips.map(name=>p.actions.get(name)!)
+   if(p.skin.userData.roadModel)this.actions[2]=p.actions.get('Sprint')!
    this.blink=new BlinkLayer(p)
    this.gaze=walkingGaze(p.skin.getObjectByName('FaceGaze'))
    p.mixer.stopAllAction()
@@ -207,7 +208,7 @@ export class Locomotion{
     action.time=phase*action.getClip().duration
    }
   }
-  p.current=moving<.5?'Idle':running>.5?'Run':'Walk'
+  p.current=moving<.5?'Idle':running>.5?this.actions[2].getClip().name:'Walk'
  }
  private turn(index:number,x:number,y:number,z:number){
   const q=this.joints[index].quaternion
@@ -228,7 +229,7 @@ export class Locomotion{
   this.turn(1,pitch*.36,look*.16+lead*.57,bank*.37)
   this.turn(2,nod*.4-pitch*.39,look*.34,-bank*.43)
   this.turn(3,nod*.6-pitch*.44,look*.42,-bank*.35)
-  this.turn(4,-pitch*.54,-look*.37,bank*.21)
+  if(this.joints[4])this.turn(4,-pitch*.54,-look*.37,bank*.21)
   this.arms?.apply(this.step)
   this.adjusted=true
  }

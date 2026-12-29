@@ -8,7 +8,7 @@ const turn=new T.Quaternion(),angles=new T.Euler()
 export function cockpitActive(g:Game){
  return g.state.settings.view===3&&!g.walking&&!g.move&&!g.behind
 }
-export function inCabin(g:Game,cam:T.PerspectiveCamera){
+export function inCabin(g:Game,cam:T.PerspectiveCamera,origin?:T.Vector3){
  const seat=g.vehicle.seat,s=g.car.snap
  const lift=g.city.onRoad(s[0],s[2])?0:.108
  body.fromArray(s,3)
@@ -16,7 +16,9 @@ export function inCabin(g:Game,cam:T.PerspectiveCamera){
  // A fixed lens keeps the lower wrist in frame at both steering stops.
  // Leave room for the driving prompts and avoid moving the horizon as
  // the user steers. All three cars use the same seat-to-rim transform.
- eye.set(seat[0],seat[1]+.656,seat[2]+.033).applyQuaternion(body)
+ if(origin)eye.set(origin.x,origin.y+1.145,origin.z+.018)
+ else eye.set(seat[0],seat[1]+.656,seat[2]+.033)
+ eye.applyQuaternion(body)
  cam.position.set(s[0],s[1]+lift,s[2]).add(eye)
  const roll=g.state.settings.reduced?0:clamp(g.car.slip*.0035,-.021,.021)
  angles.set((vertical?-.227:-.267)-clamp(g.camPitch,-.17,.46),clamp(g.camLook,-1.47,1.47),roll,'YXZ')
