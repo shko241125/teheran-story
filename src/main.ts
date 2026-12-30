@@ -5,6 +5,7 @@ import {compileDrive} from './drive'
 import {District} from './view/environment'
 import {Director} from './view/director'
 import {model} from './view/assets'
+import {guideModel} from './view/field-guide'
 import {loadFleet} from './view/cast'
 import {cast217} from './view/crossing'
 import {Game,DT} from './game'
@@ -16,7 +17,7 @@ import {HUD} from './ui/hud'
 import {prepareInterior} from './view/passenger'
 import {prepareDay} from './view/dawn'
 import {Save} from './state'
-import {fittingState,fittingView} from './fitting'
+import {fittingState,fittingView,guideState} from './fitting'
 const boot=document.querySelector<HTMLElement>('#boot')!
 const progress=(label:string,percent:number)=>{
  const meter=boot.querySelector('output')
@@ -45,16 +46,16 @@ async function start(){
  const param=new URLSearchParams(window.location.search).get('episode')
  const fit=fittingView(param),direct=fit??param
  const episode=direct==='gt'?'gt':direct==='delivery'?'delivery':direct==='signal'?'signal':direct==='morning'
- const save=new Save(fit?'fitting':episode)
+ const save=new Save(fit==='ss05'?'ss05':fit?'fitting':episode)
  const fonts=Promise.all([document.fonts?.load('800 18px THRKR'),document.fonts?.load('italic 800 55px Barlow')])
- const vehicles=Promise.all([loadFleet(),direct==='rose'?model('isol-day'):undefined])
+ const vehicles=Promise.all([loadFleet(),fit==='ss05'?model(guideModel):undefined,direct==='rose'?model('isol-day'):undefined])
  const [data,traffic,ground,instance,saved,walk,horizon,canopies,venues,decks]=await Promise.all([
   get('/city/world.json').then(r=>r.json()),get('/city/cits.json').then(r=>r.json()),
   get('/city/ground.bin').then(r=>r.arrayBuffer()),compileDrive(),save.read(),get('/city/walk.bin').then(r=>r.arrayBuffer()),
   get('/city/horizon.bin').then(r=>r.arrayBuffer()),get('/city/woodland.bin').then(r=>r.arrayBuffer()),
   get('/city/venues.json').then(r=>r.json()),get('/city/decks.bin').then(r=>r.arrayBuffer())])
  progress('테헤란로 지형을 불러오는 중',38)
- const state=fit?fittingState(saved.settings,fit==='drive'):saved
+ const state=fit==='ss05'?guideState(saved.settings):fit?fittingState(saved.settings,fit==='drive'):saved
  const city=new City(data,traffic)
  const canvas=document.querySelector<HTMLCanvasElement>('#game')!
  const district=new District(canvas,city)
@@ -70,7 +71,7 @@ async function start(){
   state.stage=10
  }
  const game=new Game(city,instance,state,new Footpath(new Uint8Array(walk)))
- if(fit==='walk'||fit==='drive')game.firstMotion()
+ if(fit==='walk'||fit==='drive'||fit==='ss05')game.firstMotion()
  const controls=new Controls(document.querySelector<HTMLElement>('#ui')!)
  game.record=s=>save.write(s)
  if(episode&&episode!=='gt'&&!game.dawn.active){

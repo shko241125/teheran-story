@@ -2805,3 +2805,9 @@ MakeHuman base mesh and system assets — CC0 1.0, http://www.makehumancommunity
 TripoSG — MIT, Copyright (c) VAST-AI-Research and contributors, https://github.com/VAST-AI-Research/TripoSG
 CMU Graphics Lab Motion Capture Database
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+Samseong Station guide — Marek Jankowski, OpenGame Game Character Database
+https://opengame.io/gcd/marek-jankowski
+The game incorporates a compressed character with breathing_idle, waving and thumbs_up.
+The OpenGame assets are licensed for use within the game. Standalone redistribution is prohibited.
+https://github.com/opengamehq/game-character-database/blob/main/LICENSE.md

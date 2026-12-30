@@ -12,6 +12,7 @@ for(const id of ['han_isol','doha','ian','agent','rival','npc_office_m','npc_off
  assert.ok(has.has('models/ro/'+id+'.glb'),id)
 }
 assert.ok(has.has('models/ro/README_KO.txt'))
+assert.ok(has.has('models/mission/ss05.glb'))
 const open=f=>readFile(path.join(base,f))
 let total=0,transferred=0,glb=0,img=0,js=0
 for(const name of files){
@@ -40,6 +41,12 @@ for(const name of files){
   assert.equal(data.readUInt32LE(8),data.length)
   const header=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)))
   const nodes=new Set(header.nodes.map(node=>node.name))
+  if(name==='models/mission/ss05.glb'){
+   assert.ok(data.length<4500000&&header.skins.length===1)
+   assert.deepEqual(header.animations.map(a=>a.name).sort(),['breathing_idle','thumbs_up','waving'])
+   assert.ok(header.images.every(i=>i.bufferView!==undefined))
+   assert.ok(header.buffers.every(b=>!b.uri))
+  }
   if(/^models\/(hatch|sport|van)\.glb$/.test(name)){
    const weave=header.materials.findIndex(material=>material.name==='Weave')
    const cloth=header.meshes.flatMap(mesh=>mesh.primitives).filter(p=>p.material===weave)

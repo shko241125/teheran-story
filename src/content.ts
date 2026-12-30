@@ -15,6 +15,7 @@ export const chapters=[
  {title:'다시 흐르는 도시',text:'복구 완료',act:5}
 ]
 export const kit:Objective={x:1340,z:-26,name:'삼성역 5번 출구',action:'모듈 회수'}
+export const guidePost={x:kit.x+1.56,z:kit.z+.34}
 export const sync:Objective[]=[
  {x:1165,z:-14.03,name:'송신점 01'},
  {x:1004,z:-10.64,name:'송신점 02'},

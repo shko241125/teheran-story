@@ -10,6 +10,7 @@ import {type Point, type XZ, clamp,dist,ease,lerp,smooth,wrap,blendAngle,len,yaw
 import {type Objective,chips,kit,posco,sync,yeoksam,center,parks} from '../content'
 import {District} from './environment'
 import {Cast} from './cast'
+import {FieldGuide} from './field-guide'
 import {Street} from './street'
 import {Crossing,cast217,castReady} from './crossing'
 import {Draw} from './mesh'
@@ -107,6 +108,7 @@ class Goals {
  }
 }
 export class Director {
+ private guide:FieldGuide
  cast:Cast
  street:Street
  goals:Goals
@@ -132,6 +134,7 @@ export class Director {
   this.cast=new Cast(district,game)
   this.street=new Street(district,game)
   this.goals=new Goals(district,game)
+  this.guide=new FieldGuide(this.goals.group,district)
   district.lighting.bind(district.scene)
  }
  private angleToRecorder=0
@@ -280,6 +283,7 @@ export class Director {
   this.camera(dt,cut)
   if(cockpitActive(g)&&!this.cockpit&&this.atlas)this.cockpit=new Dashboard(this.district,this.atlas)
   const rear=this.cockpit?.prepare(g,this.cast.cars[g.state.kind],reset)
+  this.guide.update(g,dt)
   this.cast.update(dt,rear);this.goals.update();this.street.update()
   const portrait=g.state.settings.quality>0&&this.cast.dawn&&g.dawn.table&&g.dawn.phase!=='edit'&&!g.state.settings.reduced
   this.district.draw(g.player.x,g.player.z,rear?this.cockpit?.render:undefined,portrait?this.closeup:undefined,

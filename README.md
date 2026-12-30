@@ -4,6 +4,27 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.40.0　삼성역 현장 정비사
+
+[삼성역 5번 출구에서 시작](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=ss05) · [OpenGame 캐릭터 원본](https://opengame.io/gcd/marek-jankowski) · [라이선스](https://github.com/opengamehq/game-character-database/blob/main/LICENSE.md)
+
+비상 단말 옆에서 정비사가 손을 흔듭니다. 이솔이 단말 근처에서 E 또는 터치 조작으로 모듈을 회수하면 정비사가 엄지를 듭니다. 체험 링크는 본편 저장과 분리되며 링크를 열 때마다 단말 앞에서 시작합니다. 본편에서는 삼성역 첫 임무 중 현장에 접근할 때만 로드합니다.
+
+[PC 게임 화면](public/log/ss05-guide.png) · [모바일 화면 시뮬레이션](public/log/ss05-touch.png)
+
+### OpenGame MCP 사용법
+
+Node.js 24에서 아래처럼 공식 MCP 서버를 호출합니다. 공개 검색에는 API 키가 필요 없습니다.
+
+```sh
+npm run gcd -- list_types
+npm run gcd -- search_characters '{"query":"engineer","style":["photoreal"],"limit":5}'
+npm run gcd -- get_character '{"id":"marek-jankowski","include_image":false}'
+npm run gcd -- list_animations '{"group":"Emotes & social"}'
+```
+
+`npm run dev`와 `npm run build`는 먼저 `npm run gcd -- guide`를 실행합니다. 첫 실행에는 네트워크가 필요합니다. 서버에서 받은 모델의 SHA-256을 확인한 뒤 로컬 캐시를 재사용합니다. 168개 동작 중 3개만 남기고 텍스처와 메시를 압축합니다. 원본과 게임용 변환본은 Git에서 제외합니다. 게임에 포함해 배포할 수 있으며 별도의 파일 공유와 에셋 팩 배포는 금지됩니다.
+
 ## 1.39.0　제공된 GLB 모델 적용
 
 [원본 안내](public/models/ro/README_KO.txt)에 수록된 인물 11종과 탈것 10종을 그대로 보관합니다. 한이솔의 기본 모델은 관찰실과 도보, 운전에서 같은 `han_isol.glb`를 사용합니다. 기존 체형 보정은 적용하지 않습니다. `src/view/road-pack.ts`에서 파일을 불러올 때 축과 관절 이름을 맞추고 내장 동작, 표정, 조향 자세를 연결합니다.
