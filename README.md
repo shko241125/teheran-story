@@ -4,6 +4,24 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.43.0　재킷과 움직임
+
+[재킷 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#jacket) · [운전석에서 제동](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#seat) · [삼성역 도보](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-walk)
+
+인물 관찰실에서 **전신 → 재킷**으로 들어가 걷기, 달리기, 질주, 급정지를 선택하세요. 일시 정지한 채 로즈 기본핏과 네이비 밀착핏을 바꾸면 같은 순간의 옷자락과 어깨, 소매를 비교할 수 있습니다. 운전석에서는 가속과 제동도 선택할 수 있습니다. 마지막 선택은 같은 브라우저에서 다음에 게임을 열 때 적용되며 기존 진행 기록과 별도로 저장됩니다.
+
+- 원본 `han_isol.glb`의 골격, 스키닝과 동작을 유지합니다. 연결된 삼각형을 기준으로 재킷과 다른 옷을 구분하고 옷깃, 지퍼, 손목과 허리 밴드는 고정합니다. 어깨와 팔꿈치 각도로 소매와 옆선의 주름을 조절합니다.
+- 상체의 가속도에 따라 세 방향의 변형을 계산합니다. 네이비는 복원력과 감쇠가 크고 운전석에서는 앞으로 움직일 수 있는 범위가 작아집니다. 두 재킷의 동작은 같은 자세에서 계산하며 메시 한 벌만 그립니다. 게임에서 동작 줄이기를 켜면 추가 변형이 멈춥니다.
+- [신체 움직임 분석](https://ntsapp.dev/bust-motion/)의 동작과 의상별 비교 방식을 참고했습니다. 사이트의 코드, 계산 결과와 모델은 포함하지 않았습니다. [이용 조건](https://ntsapp.dev/bust-motion/LICENSE.txt)
+
+### 동작 검증
+
+`node --import tsx --test tests/activewear.test.ts`로 의상 변형 범위, 30/60 Hz 차이, 멈춘 프레임과 차량 승하차를 검사합니다. 선택 사항인 아래 명령은 Godot 4.7.2에서 원본 GLB를 읽어 골격과 상체 기준점의 이동을 측정합니다. 웹 게임 실행과 빌드에는 Godot이 필요하지 않습니다.
+
+```bash
+godot --headless --script tools/actors/measure-motion.gd -- public/models/ro/han_isol.glb
+```
+
 ## 1.42.0　신호를 기다리는 사람들
 
 [역삼역 횡단보도](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=crosswalk) · [정비반과 대화](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=ss05) · [복구 기사 만나기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=center-team) · [역삼역 단말 앞](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=yeoksam-team)

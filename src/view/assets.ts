@@ -1,3 +1,4 @@
+import {Activewear} from './activewear'
 import {prepareRoadAsset,roadAsset} from './road-pack'
 import {alignHan,centreJoints} from './han-alignment'
 import {releaseYoke} from './han-yoke'
@@ -195,6 +196,7 @@ export class ActorView {
  skin:T.Object3D
  mixer:T.AnimationMixer
  actions=new Map<string,T.AnimationAction>()
+ readonly activewear?:Activewear
  hair?:HairMotion
  readonly drivingLids?:BlinkLayer
  private windowLight?:{value:number}
@@ -246,6 +248,7 @@ export class ActorView {
    }
   })
   if(this.facialMotion&&this.windowLight)installEars(this.skin,this.windowLight)
+  if(this.skin.userData.roadModel==='han_isol')this.activewear=new Activewear(this.skin)
   this.cups(false,false)
   this.play('Idle')
  }

@@ -22,6 +22,7 @@
   <div id="loading" role="status">한이솔 모델을 불러오는 중</div>
   <label class="scale">높이<input type="range" min="-100" max="100" value="0" aria-label="시점 높이"></label>
   <div id="focusTools" hidden>
+   <button id="jacketFocus" type="button" aria-pressed="false">재킷</button>
    <button type="button" id="backFocus" title="등과 어깨 가까이 보기">등·어깨</button>
    <button type="button" id="flexFocus" hidden title="양팔의 굽힘 각도 비교">팔꿈치</button>
    <div id="layers" hidden role="group" aria-label="단계별 움직임 비교">
@@ -30,6 +31,10 @@
     <button title="피부의 탄성과 관성까지">+ 피부</button>
     <button title="옷감의 미끄러짐과 주름까지">+ 옷감</button>
    </div>
+  </div>
+  <div id="fits" role="group" aria-label="재킷 선택 · 이 기기의 게임에도 적용" hidden>
+   <button type="button" aria-pressed="true" title="기본 밀착감 · 게임에도 적용">로즈 기본핏</button>
+   <button type="button" aria-pressed="false" title="높은 지지력 · 게임에도 적용">네이비 밀착핏</button>
   </div>
   <button type="button" id="effort" hidden aria-pressed="true" title="근육 반응 비교">근육 반응 <span aria-hidden="true">켬</span></button>
  </div>

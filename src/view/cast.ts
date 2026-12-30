@@ -255,6 +255,8 @@ export class Cast {
   const load=this.lastSpeed!==undefined&&dt>0&&dt<.12&&!g.state.settings.reduced?
    clamp((g.car.speed-this.lastSpeed)/dt,-7,7):0
   this.lastSpeed=driving?g.car.speed:undefined
+  p.activewear?.update(dt,driving||g.ride.riding,g.state.settings.reduced||!p.root.visible,
+   driving?load:onFoot?-6*this.motion.step.brake:0)
   if(p.root.visible)p.hair?.update(dt,!g.walking&&!g.move||g.ride.riding,g.state.settings.reduced,
    this.district.camera,this.district.renderer.domElement.height,driving?load:undefined)
  }

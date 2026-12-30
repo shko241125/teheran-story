@@ -454,6 +454,7 @@ export class Studio {
    // A new angle is a discrete pose cut, even on a paused turntable.
    const fittedTime=this.previousBend===this.elbows.degrees?dt:.25
    this.previousBend=this.elbows.degrees
+   this.actor.activewear?.update(dt,this.seated,this.reduced,this.seated?this.seatLoad:this.runningStudy?-6*this.strides.brake:0)
    this.grip.support?.()
    this.grip.effort?.update(fittedTime,this.showEffort,this.runningStudy?this.strides.brake:0)
    this.grip.shell?.update(fittedTime,this.surfaceStage,this.showEffort)

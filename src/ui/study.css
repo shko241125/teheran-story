@@ -160,3 +160,18 @@ input{width:clamp(78px,9vw,155px);margin:0;accent-color:var(--accent);height:26p
 }
 
 @media(max-width:375px){:is(#backFocus,#flexFocus){font-size:12px;padding-inline:7px}}
+#jacketFocus,#fits{pointer-events:auto;border:1px solid var(--line);border-radius:12px;background:#0a151fed;box-shadow:0 4px 20px #0a151f30}
+#jacketFocus{color:var(--accent);min-height:42px}
+#fits{display:flex;gap:3px;padding:4px;position:absolute;top:70px;left:50%;transform:translateX(-50%)}
+#fits button{gap:7px;font-size:13px;color:#e2ecf1;min-height:37px}
+#fits button:before{content:'';width:12px;height:12px;border-radius:50%;background:#f4c2cd;border:1px solid #ffffff69}
+#fits button+button:before{background:#223c5d}
+#fits button[aria-pressed=true]{color:#102023;background:var(--accent)}
+@media(max-width:850px),(max-height:490px){
+ #fits{top:54px;padding:3px}
+ #fits button,#jacketFocus{min-height:35px;padding-inline:9px;font-size:12px}
+}
+@media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ #fits{top:auto;bottom:7px}
+ #fits button,#jacketFocus{min-height:39px}
+}

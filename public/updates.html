@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d191f">
-<title>횡단보도와 현장 대화 · 제작 기록 | 테헤란로 블랙아웃</title>
-<meta name="description" content="역삼역 횡단보도에서 보행 신호를 기다리고 삼성역에서 정비반과 대화해 보세요. 테헤란로 블랙아웃의 실제 플레이 화면과 업데이트 기록입니다.">
+<title>한이솔의 재킷과 움직임 · 제작 기록 | 테헤란로 블랙아웃</title>
+<meta name="description" content="로즈 기본핏과 네이비 밀착핏을 같은 동작으로 비교하세요. 전력 질주와 급정지, 운전석에서 달라지는 재킷의 움직임을 확인할 수 있습니다.">
 <meta property="og:image" content="/arrival.webp">
 <link rel="icon" href="/relay.svg">
 <style>
@@ -167,18 +167,33 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 :is(#arc,#line) figure a{display:block}
 :is(#arc,#line) figure a img{display:block;width:100%;height:auto}
 @media(max-width:740px){:is(#arc,#line) .drive-grid{grid-template-columns:repeat(2,1fr)}}
+#activewear figure>div{display:flex;background:radial-gradient(ellipse at 50% 28%,#637481,#344555 55%,#1c2c38);overflow:hidden;border-radius:12px}
+#activewear figure img{width:50%;border-radius:0}
+#activewear figcaption{display:flex;justify-content:space-around}
 </style>
 </head>
 <body>
-<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#crosswalk">제작 기록</a></nav>
+<nav><a href="/"><img src="/relay.svg" alt="">테헤란로 블랙아웃</a><a href="#activewear">제작 기록</a></nav>
 <main>
 <header class="curves story14">
 <img src="/arrival.webp" alt="테헤란로 위의 한이솔과 선율 GT" fetchpriority="high" width="1920" height="1080">
-<small>테헤란로　 /　1.42.0</small>
-<h1>신호가 켜지면<br>길을 건너요</h1>
-<p>역삼역에서 보행 신호를 기다려 보세요. 마주 오는 두 사람이 횡단보도 한가운데서 서로 비켜 갑니다.</p>
-<div class="cta"><a href="/?episode=crosswalk">역삼역에서 시작</a><a href="/?episode=ss05">삼성역 정비반 만나기</a></div>
+<small>테헤란로　 /　1.43.0</small>
+<h1>같은 발걸음,<br>두 가지 재킷</h1>
+<p>한이솔이 달리다 멈출 때 어깨와 옆선이 어떻게 움직이는지 살펴보세요. 관찰실에서 고른 옷은 다음 게임에도 이어집니다.</p>
+<div class="cta"><a href="/character.html#jacket">재킷 비교하기</a><a href="/character.html#seat">운전석에서 보기</a></div>
 </header>
+<section class="pair" id="activewear">
+<figure><div>
+<img src="/log/jacket-rose.png" width="784" height="744" alt="로즈 기본핏을 입고 달리는 한이솔">
+<img src="/log/jacket-navy.png" width="784" height="744" alt="같은 달리기 자세의 네이비 밀착핏">
+</div><figcaption><span>로즈 기본핏</span><span>네이비 밀착핏</span></figcaption></figure>
+<div><small>1.43　 /　한이솔의 운동복</small>
+<h2>걸음이 멈춘 다음</h2>
+<p>상체의 속도가 변하면 재킷이 살짝 늦게 따라옵니다. 네이비는 몸에 더 단단히 밀착되고 로즈는 조금 더 여유 있게 움직입니다. 팔꿈치를 굽히면 안쪽 소매와 옆선에 얕은 주름이 잡힙니다.</p>
+<h3>같은 장면에서 옷 바꿔 보기</h3>
+<p>관찰실에서 급정지를 고른 뒤 한 발이 지면에 닿을 때 멈춰 보세요. 두 재킷을 번갈아 선택하거나 한 프레임씩 넘길 수 있습니다. 가속과 제동은 운전석에서 확인하세요.</p>
+<div class="cta"><a href="/character.html#jacket">재킷 고르기</a><a href="/?episode=han-walk">삼성역 걷기</a></div></div>
+</section>
 <section class="pair" id="crosswalk">
 <figure><a href="/?episode=crosswalk"><img src="/log/crosswalk-go.png" width="1024" height="576" alt="역삼역 횡단보도에서 양쪽 보행자가 교차하는 실제 게임 화면"></a><figcaption>역삼역 · 보행 신호가 16초 남았을 때</figcaption></figure>
 <div><small>1.42　 /　테헤란로의 보행자</small>
@@ -186,7 +201,7 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 <p>삼성역부터 역삼역까지 주도로 횡단보도 15곳에 보행 경로를 놓았습니다. 마지막 차가 지나가고 보행 신호가 켜지면 길을 건넙니다. 보도에서는 앞사람이 멈추면 걸음을 늦추거나 옆으로 비켜 갑니다.</p>
 <h3>“이솔 씨, 모듈 하나 살렸어요!”</h3>
 <p>삼성역에서는 태욱의 인사를 듣고 잠시 기다리면 이솔이 대답합니다. 손 모양 버튼이나 E로 바로 모듈을 회수하면 태욱은 다음 행동을 알려 줍니다. 선릉역, 센터필드, 역삼역에서도 현장 상황에 맞춰 표정과 손짓이 달라집니다.</p>
-<div class="cta"><a href="/?episode=center-team">센터필드 전원 연결</a><a href="/?episode=yeoksam-team">역삼역 단말 수리</a></div></div>
+<div class="cta"><a href="/?episode=crosswalk">횡단보도 체험</a><a href="/?episode=yeoksam-team">역삼역 단말 수리</a></div></div>
 </section>
 <section id="line">
 <small>1.38　 /　한이솔의 등과 양팔</small>

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {clamp,frameSeconds} from './math'
 import {cache,model} from './view/assets'
 import {steeringStudy} from './view/motion-study'
+import {saveJacket} from './view/activewear'
 import {Studio} from './view/studio'
 
 const get=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!
@@ -19,11 +20,13 @@ const shots=[
  {target:[0,.86,0],h:-2.79,v:.025,d:2.73,span:2.12,width:.44,pan:.81,choices:walk,tip:'걷기와 달리기를 선택하고 화면을 돌려 자세를 살펴보세요.'},
  {target:[0,1.43,.084],h:-.32,v:.16,d:.72,span:.59,width:.56,pan:.23,choices:walk,tip:'화면을 돌려 묶은 머리를 살펴보세요.'},
  {target:[-.018,1.51,.049],h:-.85,v:.16,d:.49,span:.208,width:.84,pan:.13,choices:walk,tip:'귓불 아래부터 옷깃까지 돌려 보세요.'},
- {target:[-.36,.943,.315],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:steer,tip:'좌우로 조향하면서 운전 자세를 확인하세요.'},
+ {target:[-.36,.943,.315],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'조향과 가속, 제동에 따른 자세와 재킷 움직임을 살펴보세요.'},
  {target:[-.007,.005,-.047],h:.85,v:.46,d:.397,span:.242,width:1.17,pan:.078,choices:[...steer,'연속'],tip:'연속을 누른 뒤 조향 중에 멈춰 양팔과 손목을 비교하세요.'}
 ]
 const flexAngles=[45,75,90,105,120,135]
 const flexShot={target:[0,1.153,-.096],h:-1.77,v:.058,d:1.48,span:.84,width:.89,pan:.45}
+const jacketShot={target:[0,1.354,-.054],h:-2.52,v:.032,d:1.33,span:.91,width:.82,pan:.41}
+const jacketMoves=['대기','걷기','달리기','질주','급정지']
 const sprintShot={target:[0,1.199,-.063],h:-1.87,v:.042,d:1.82,span:1.02,width:1.18,pan:.46}
 const backShot={target:[0,1.211,.036],h:-.12,v:.061,d:1.42,span:.84,width:.84,pan:.45}
 const armShot={target:[-.36,.70,-.14],h:1.68,v:.10,d:.70,span:.665,width:1.5,pan:.23}
@@ -58,8 +61,21 @@ async function start(){
   dirty=true
  }
  let left=false,both=false
- let back=false,sprint=false,flex=false
- const lens=()=>both?armShot:flex?flexShot:back?backShot:sprint?sprintShot:shots[view]
+ let back=false,sprint=false,flex=false,jacket=false
+ const garment=get('#jacketFocus'),fits=buttons('#fits button')
+ garment.onclick=()=>{location.hash=jacket?'body':'jacket'}
+ function showFit(){
+  fits.forEach((b,i)=>mark(b,!!i===!!s.actor.activewear?.training))
+ }
+ fits.forEach((b,i)=>b.onclick=()=>{
+  const cloth=s.actor.activewear
+  if(!cloth)return
+  cloth.training=!!i
+  saveJacket(cloth.training)
+  showFit()
+  dirty=true
+ })
+ const lens=()=>jacket?jacketShot:both?armShot:flex?flexShot:back?backShot:sprint?sprintShot:shots[view]
  const focus=get<HTMLButtonElement>('#backFocus')
  const flexFocus=get<HTMLButtonElement>('#flexFocus')
  flexFocus.onclick=()=>{location.hash='flex'}
@@ -74,7 +90,12 @@ async function start(){
  function showBoth(active:boolean){
   both=active
   get('#focusTools').hidden=view!==1&&!both
-  flexFocus.hidden=view!==1||flex||back||sprint
+  garment.hidden=view!==1||!s.actor.activewear
+  mark(garment,jacket)
+  garment.textContent=jacket?'전신 보기':'재킷'
+  get('#fits').hidden=!s.actor.activewear||!jacket&&view!==4
+  showFit()
+  flexFocus.hidden=view!==1||flex||back||sprint||jacket
   focus.hidden=view!==1
   focus.textContent=flex?'달리기':back?'전신 보기':'등·어깨'
   focus.title=flex?'달리기 관찰로 돌아가기':back?'전신으로 돌아가기':'등과 어깨 가까이 보기'
@@ -148,6 +169,10 @@ async function start(){
    }
    s.elbows.degrees=flexAngles[n]
    dirty=true
+  }else if(jacket){
+   s.strides.stop(s.actor)
+   s.runningStudy=s.stopStudy=n===4
+   if(!s.runningStudy)s.actor.play(['Idle','Walk','Run','Sprint'][n],1,initial?0:.15)
   }else if(view===0)s.speak(n-1)
   else if(view<=3){
    s.strides.stop(s.actor)
@@ -173,6 +198,7 @@ async function start(){
    }
    // Changing the lens should preserve a paused running stride or
    // steering angle. Only a different rig needs to rebind the actor.
+   const fromJacket=jacket
    const sameWalk=view>=1&&view<=3&&n>=1&&n<=3
    const sameSeat=view>=4&&n>=4
    const shot=shots[n]
@@ -184,14 +210,15 @@ async function start(){
    if(sameSeat&&choice>=3&&view!==n)action(1,true)
    if(flex){s.elbows.restore();s.elbows.degrees=0;choice=0}
    view=n
+   jacket=n===1&&location.hash==='#jacket'
    flex=n===1&&(location.hash==='#flex'||location.hash==='#flex-135')
    back=n===1&&location.hash==='#back'
    sprint=n===1&&location.hash==='#sprint'
    effort.hidden=!!s.actor.skin.userData.roadModel||n!==1&&n<4
    showBoth(false)
    reset();light(lighting)
-   get('#tip').textContent=flex?'양쪽 팔꿈치를 같은 각도로 굽힙니다. 각도를 바꾸고 화면을 돌려 윤곽을 확인하세요.':sprint?'일시 정지 후 한 프레임씩 넘겨 팔꿈치와 어깨의 윤곽을 살펴보세요.':back?'화면을 돌려 등과 어깨를 살펴보세요.':shot.tip
-   const choices=flex?flexAngles.map(a=>a+'°'):shot.choices
+   get('#tip').textContent=jacket?'동작을 고르고 두 재킷을 비교하세요. 선택한 옷은 이 기기에서 다음 게임을 열 때 적용됩니다.':flex?'양쪽 팔꿈치를 같은 각도로 굽힙니다. 각도를 바꾸고 화면을 돌려 윤곽을 확인하세요.':sprint?'일시 정지 후 한 프레임씩 넘겨 팔꿈치와 어깨의 윤곽을 살펴보세요.':back?'화면을 돌려 등과 어깨를 살펴보세요.':shot.tip
+   const choices=jacket?jacketMoves:flex?flexAngles.map(a=>a+'°'):shot.choices
    get('#poses').setAttribute('aria-label',flex?'팔꿈치 굽힘 각도':'표정과 동작')
    get('#poses').replaceChildren(...choices.map((text,i)=>{
     const b=document.createElement('button')
@@ -199,11 +226,12 @@ async function start(){
     b.textContent=text;b.onclick=()=>action(i)
     return b
    }))
-   if(flex)action(location.hash==='#flex-135'?flexAngles.length-1:2,true)
+   if(jacket)action(2,true)
+   else if(flex)action(location.hash==='#flex-135'?flexAngles.length-1:2,true)
    else if(sprint){
     action(2,true)
     slow=true;mark(get('#slow'),slow)
-   }else if(sameWalk||sameSeat){
+   }else if((sameWalk&&!fromJacket)||sameSeat){
     buttons('#poses button').forEach((b,i)=>mark(b,i===choice))
    }else action(n>=4?1:0,true)
    tabs.forEach((b,i)=>mark(b,n===i))
@@ -251,6 +279,11 @@ async function start(){
    }
    bound()
    const elapsed=step||(paused?0:dt*(slow?.5:1))
+   if(view===4&&choice>=3){
+    cycle+=elapsed
+    const t=cycle%2.4
+    s.seatLoad=(choice===3?6:-7)*Math.sin(Math.PI*Math.min(t/.68,1))
+   }
    if(view===5&&choice===3)s.steering=steeringStudy(cycle+=elapsed)
    s.frame(elapsed,compose)
    step=0;dirty=false
@@ -259,7 +292,7 @@ async function start(){
  }
  function scale(factor:number){s.adjustZoom(factor);sync()}
  function frame(){pause(true);step+=1/60}
- const fromHash=()=>['#back','#sprint','#flex','#flex-135'].includes(location.hash)?1:Math.max(0,tabs.findIndex(t=>t.dataset.view===location.hash.slice(1)))
+ const fromHash=()=>['#jacket','#back','#sprint','#flex','#flex-135'].includes(location.hash)?1:Math.max(0,tabs.findIndex(t=>t.dataset.view===location.hash.slice(1)))
  tabs.forEach((b,i)=>b.onclick=()=>{
   if(i===view&&location.hash==='#'+b.dataset.view)void choose(i)
   else location.hash=b.dataset.view!
