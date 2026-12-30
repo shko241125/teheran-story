@@ -4,6 +4,18 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.41.0　테헤란로의 사람들
+
+[삼성역 보행로](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=street) · [삼성역 정비반](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=ss05) · [센터필드 전원 연결](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=center-team) · [역삼역 단말 수리](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=yeoksam-team)
+
+여섯 곳에서 두 사람이 서로 마주 보고 번갈아 고개를 끄덕이거나 인사합니다. 출근길 보행자와 달리는 배낭 차림의 행인은 카메라를 돌려도 같은 얼굴과 옷을 유지합니다. 삼성역 정비반, 선릉역 유도원, 센터필드 복구 기사, 역삼역 안내원이 도착과 임무 진척에 맞춰 반응합니다. 단말 앞에서 E 또는 화면의 손 모양 버튼을 누르세요. 체험 링크는 본편 진행 상황을 덮어쓰지 않습니다.
+
+OpenGame GCD의 실사 분류에서 한국식 이름을 가진 가상 인물 6명과 의상용 프리셋 6개를 골랐습니다. 카탈로그에는 국적 정보가 없습니다. 거리와 현장 근무용 외형 11종을 만들고 공통 동작 18종을 체형에 맞춰 재생합니다. 기존 인물과 차량의 원본 파일은 유지합니다. [제작에 사용한 프리셋과 이용 조건](public/THIRD-PARTY-NOTICES.txt)
+
+터치 기기의 기본 설정에서는 새 군중 시스템이 최대 10명, 그중 최대 2명에게 근거리 품질을 배정합니다. 낮음 설정은 각각 7명과 1명입니다. 멀리 있는 인물은 정점 색상을 쓴 경량 메시로 바꾸고 관절 갱신 시점을 분산합니다. 기존 모델은 자체 메시와 동작을 사용합니다.
+
+[삼성역 거리 게임 화면](public/log/avenue-walk.png) · [모바일 세로 화면](public/log/avenue-touch.png)
+
 ## 1.40.0　삼성역 현장 정비사
 
 [삼성역 5번 출구에서 시작](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=ss05) · [OpenGame 캐릭터 원본](https://opengame.io/gcd/marek-jankowski) · [라이선스](https://github.com/opengamehq/game-character-database/blob/main/LICENSE.md)
@@ -23,7 +35,7 @@ npm run gcd -- get_character '{"id":"marek-jankowski","include_image":false}'
 npm run gcd -- list_animations '{"group":"Emotes & social"}'
 ```
 
-`npm run dev`와 `npm run build`는 먼저 `npm run gcd -- guide`를 실행합니다. 첫 실행에는 네트워크가 필요합니다. 서버에서 받은 모델의 SHA-256을 확인한 뒤 로컬 캐시를 재사용합니다. 168개 동작 중 3개만 남기고 텍스처와 메시를 압축합니다. 원본과 게임용 변환본은 Git에서 제외합니다. 게임에 포함해 배포할 수 있으며 별도의 파일 공유와 에셋 팩 배포는 금지됩니다.
+`npm run dev`와 `npm run build`는 먼저 `npm run gcd -- game`을 실행합니다. 첫 실행에는 네트워크가 필요합니다. 서버에서 받은 모델의 SHA-256을 확인한 뒤 로컬 캐시를 재사용합니다. 168개 동작 중 정비사용 3개와 거리 인물용 18개를 각각 추려 텍스처와 메시를 압축합니다. `tools/gcd-sources.json`에는 추가 프리셋의 식별자와 검증용 해시만 저장합니다. 빌드 후 `npm run check:street`로 모델마다 관절 이름, 지면 접촉, 서 있는 자세와 동작을 검사합니다. 원본과 게임용 변환본은 Git에서 제외합니다. 게임에 포함해 배포할 수 있으며 별도의 파일 공유와 에셋 팩 배포는 금지됩니다.
 
 ## 1.39.0　제공된 GLB 모델 적용
 

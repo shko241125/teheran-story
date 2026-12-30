@@ -13,6 +13,10 @@ for(const id of ['han_isol','doha','ian','agent','rival','npc_office_m','npc_off
 }
 assert.ok(has.has('models/ro/README_KO.txt'))
 assert.ok(has.has('models/mission/ss05.glb'))
+const cast=['office','market','elder','leather','coat','cafe','host','pack','station','utility','rider']
+for(const id of cast)assert.ok(has.has('models/mission/street-'+id+'.glb'),id)
+assert.equal(files.filter(f=>f.startsWith('models/mission/')).length,cast.length+1)
+let streetBytes=0
 const open=f=>readFile(path.join(base,f))
 let total=0,transferred=0,glb=0,img=0,js=0
 for(const name of files){
@@ -41,6 +45,28 @@ for(const name of files){
   assert.equal(data.readUInt32LE(8),data.length)
   const header=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)))
   const nodes=new Set(header.nodes.map(node=>node.name))
+  if(name.startsWith('models/mission/street-')){
+   streetBytes+=data.length
+   assert.ok(data.length<2500000&&header.skins.length===1,name)
+   assert.equal(header.skins[0].joints.length,52)
+   assert.ok(header.images.every(i=>i.bufferView!==undefined)&&header.buffers.every(b=>!b.uri))
+   const clips=(header.animations||[]).map(a=>a.name).sort()
+   assert.deepEqual(clips,name.endsWith('street-office.glb')?[
+    'breathing_idle','standing_idle','neutral_idle','happy_idle','look_around_idle','bored_idle',
+    'standard_walk','happy_walk','swagger_walk','strut_walk','jogging','waving','formal_bow',
+    'thumbs_up','acknowledging','head_nod_yes','pointing_forward','thankful'
+   ].sort():[],name)
+   let near=0,far=0
+   for(const prim of header.meshes.flatMap(m=>m.primitives)){
+    const n=header.accessors[prim.indices].count/3
+    const simple=header.materials[prim.material].name.startsWith('AvenueDistant')
+    for(const attr of ['POSITION','NORMAL','JOINTS_0','WEIGHTS_0',simple?'COLOR_0':'TEXCOORD_0'])
+     assert.ok(attr in prim.attributes,name+' '+attr)
+    if(simple)far+=n
+    else near+=n
+   }
+   assert.ok(near>25000&&near<81000&&far>3000&&far<7000,name)
+  }
   if(name==='models/mission/ss05.glb'){
    assert.ok(data.length<4500000&&header.skins.length===1)
    assert.deepEqual(header.animations.map(a=>a.name).sort(),['breathing_idle','thumbs_up','waving'])
@@ -198,5 +224,6 @@ assert.equal(canopy.toString('ascii',0,4),'THF1')
 assert.equal(canopy.length,8+canopy.readUInt32LE(4)*8)
 const crowns=canopy.readUInt32LE(4)
 assert.ok(crowns>30000)
-console.log({files:files.length,total,estimatedGzip:transferred,glb,img,js,faces,land,districts,crowns})
+assert.ok(streetBytes<22*1024*1024)
+console.log({files:files.length,streetBytes,total,estimatedGzip:transferred,glb,img,js,faces,land,districts,crowns})
 

@@ -12,7 +12,7 @@ const id='marek-jankowski'
 const digest='1134e7c4ac7d82e520c7218ab15c05fa7384012f080effcc75ad45ec3e9ce0a8'
 const clips=['breathing_idle','waving','thumbs_up']
 const output='public/models/mission/ss05.glb'
-const cache='.cache/'+digest+'.glb'
+
 
 async function call(name,args){
  assert.ok(['list_types','search_characters','get_character','list_animations','get_animation'].includes(name))
@@ -39,11 +39,12 @@ async function call(name,args){
  return result.structuredContent??JSON.parse(result.content[0].text)
 }
 
-async function guide(){
+async function source(id,digest,animated=false){
+ const cache='.cache/'+digest+'.glb'
  let bytes=await readFile(cache).catch(e=>{if(e.code!=='ENOENT')throw e})
  if(!bytes){
   const data=await call('get_character',{id,include_image:false})
-  const url=new URL(data.model_with_animations.glb)
+  const url=new URL((animated?data.model_with_animations:data.model).glb)
   assert.equal(data.id,id)
   assert.equal(url.origin,host)
   const res=await fetch(url,{signal:AbortSignal.timeout(90000)})
@@ -54,6 +55,10 @@ async function guide(){
   await writeFile(cache,bytes)
  }
  assert.equal(createHash('sha256').update(bytes).digest('hex'),digest)
+ return bytes
+}
+
+async function guide(bytes){
  const {NodeIO}=await import('@gltf-transform/core')
  const {ALL_EXTENSIONS}=await import('@gltf-transform/extensions')
  const {prune,meshopt,textureCompress,resample}=await import('@gltf-transform/functions')
@@ -80,5 +85,12 @@ async function guide(){
 }
 
 const [name,json='{}']=process.argv.slice(2)
-if(name==='guide')await guide()
+if(name==='guide'||name==='game'){
+ const motion=await source(id,digest,true)
+ await guide(motion)
+ if(name==='game'){
+  const {bakeStreet}=await import('./gcd-street.mjs')
+  await bakeStreet(source,motion)
+ }
+}
 else console.log(JSON.stringify(await call(name??'list_types',JSON.parse(json)),null,2))

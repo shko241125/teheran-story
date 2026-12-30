@@ -2811,3 +2811,22 @@ https://opengame.io/gcd/marek-jankowski
 The game incorporates a compressed character with breathing_idle, waving and thumbs_up.
 The OpenGame assets are licensed for use within the game. Standalone redistribution is prohibited.
 https://github.com/opengamehq/game-character-database/blob/main/LICENSE.md
+
+Teheran-ro pedestrians and mission staff — OpenGame Game Character Database
+https://opengame.io/gcd
+https://github.com/opengamehq/game-character-database/blob/main/LICENSE.md
+Game-only use. No standalone redistribution of original or modified models or motions.
+Fitted wardrobe, mesh simplification, colour baking and skeleton adjustments by this project.
+Motions selected from the Marek Jankowski preset above.
+Daehyun Jeong — https://opengame.io/gcd/daehyun-jeong
+Dante Ferraro — https://opengame.io/gcd/dante-ferraro
+Ewan MacIntyre — https://opengame.io/gcd/ewan-macintyre
+Hyunwoo Jang — https://opengame.io/gcd/hyunwoo-jang
+Jiyoon Han — https://opengame.io/gcd/jiyoon-han
+Nino Gelashvili — https://opengame.io/gcd/nino-gelashvili
+Rustam Karimov — https://opengame.io/gcd/rustam-karimov
+Seoyeon Ahn — https://opengame.io/gcd/seoyeon-ahn
+Seoyeon Park — https://opengame.io/gcd/seoyeon-park
+Soojin Hwang — https://opengame.io/gcd/soojin-hwang
+Valeria Mamani — https://opengame.io/gcd/valeria-mamani
+Yusuf El-Masri — https://opengame.io/gcd/yusuf-el-masri

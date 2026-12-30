@@ -6,6 +6,7 @@ import type {District} from './environment'
 import {CARS} from '../drive'
 import {BUS,VEHICLES} from '../transit'
 import {isCab} from './citycars'
+import {Residents,residentClips} from './residents'
 import {RoadFleet} from './road-fleet'
 import {pedestrians,roadCars} from './road-pack'
 import {Ghost} from './ghost'
@@ -26,11 +27,9 @@ import {Bulbs} from './bulbs'
 import type {City} from '../city'
 
 const tmp=new T.Object3D(),color=new T.Color()
-const worker=['#e5edf4','#f4ebdf','#c4dce9','#537694','#f8fafb','#ecaa70','#406284','#f2deb8','#94a897']
-const slacks=['#5f6f82','#596071','#464753','#344654','#96948f','#464f5f','#4a537d','#637f7d','#383f55']
 export async function loadFleet(){
  const low=VEHICLES.map(c=>c.id+'-low')
- const ids=['isol-han',...low,...roadCars,...pedestrians.flat()]
+ const ids=['isol-han',...low,...roadCars,residentClips,...pedestrians.map(group=>group[0])]
  await Promise.all(ids.map(model))
  cache.set('isol',cache.get('isol-han')!)
  cache.set('haru',cache.get('bus')!)
@@ -73,20 +72,6 @@ class Stream {
   this.count=0
  }
 }
-class CrowdSlot {
- person:ActorView
- shirt?:T.MeshStandardMaterial
- pants?:T.MeshStandardMaterial
- last=-1
- constructor(id:string,scene:T.Object3D){
-  const person=this.person=new ActorView(id)
-  mats(person.skin,(o,m)=>{
-   if(m.name==='Citizen_Shirt')o.material=this.shirt=m.clone()
-   if(m.name==='Citizen_Trousers')o.material=this.pants=m.clone()
-  })
-  scene.add(person.root)
- }
-}
 const groundRotation=(c:City,p:Pose)=>{
  const {pitch,roll}=c.grade(p.x,p.z,p.yaw)
  tmp.position.set(p.x,c.height(p.x,p.z)+.012,p.z)
@@ -111,7 +96,7 @@ export class Cast {
  readonly hunter=new Recovery()
  readonly streams:Stream[]=[]
  readonly shadows:T.InstancedMesh
- readonly crowd:CrowdSlot[][]=[[],[],[]]
+ readonly residents:Residents
  private minseo?:ActorView
  readonly ghost:Ghost
  readonly commute:RoadFleet
@@ -119,7 +104,6 @@ export class Cast {
  private vp=new T.Matrix4()
  private sphere=new T.Sphere()
  private forward=new T.Vector3()
- private dt=0
  private seat=-1
  private lastCar=-1
  private castsDriver=true
@@ -140,7 +124,7 @@ export class Cast {
   this.shadows=new T.InstancedMesh(s.geometry,s.material,240)
   this.shadows.frustumCulled=false;this.shadows.renderOrder=1;scene.add(this.shadows)
   scene.add(this.hunter.root)
-  for(let k=0;k<3;k++)for(let j=0;j<(k===2?3:7);j++)this.crowd[k].push(new CrowdSlot(pedestrians[k][j%pedestrians[k].length],scene))
+  this.residents=new Residents(scene,district)
   this.setPlayer(0)
  }
  timeOfDay(){
@@ -368,35 +352,8 @@ export class Cast {
   }
   this.commute.flush();this.streams.forEach(s=>s.end())
   this.shadows.count=shadowCount;this.shadows.instanceMatrix.needsUpdate=true
-  this.dt+=dt
-  const n=[0,0,0]
-  const crowd=this.game.people.people
-  const near=crowd.filter(v=>Math.abs(v.x-g.player.x)<113&&Math.abs(v.z-g.player.z)<113)
-  near.sort((a,b)=>dist(a,g.player)-dist(b,g.player))
-  for(const v of near){
-   const k=v.type,d=dist(g.player,v)
-   if((g.waiting||g.dawn.active)&&dist(v,g.passenger)<1.89)continue
-   if(g.dawn.active&&(Math.abs(v.x+1179)<2.47&&Math.abs(v.z+23.39)<1.67||Math.abs(v.x+610)<2.98&&Math.abs(v.z+24.57)<1.86))continue
-   if(g.ride.active&&Math.min(dist(v,g.ride.platform),dist(v,g.ride.platform.exit))<1.23)continue
-   if(d>98||n[k]>=this.crowd[k].length||this.district.quality===0&&n[k]>2)continue
-   if(d>9&&(v.x-cam.position.x)*forward.x+(v.z-cam.position.z)*forward.z<0)continue
-   const obj=this.crowd[k][n[k]++],p=obj.person
-   if(v.outfit!==obj.last){
-    obj.shirt?.color.set(worker[v.outfit]);obj.pants?.color.set(slacks[v.outfit])
-    obj.last=v.outfit
-   }
-   const w=p.root
-   w.visible=true
-   w.position.set(v.x,g.city.surface(v.x,v.z)+.009,v.z)
-   w.rotation.y=v.yaw;w.scale.setScalar(v.scale)
-   const moving=v.free&&v.pause<=0
-   p.play(moving?'Walk':'Idle',moving?v.speed/(v.scale*1.44):1,.16)
-   if(moving)p.actions.get('Walk')!.time=v.stride%1
-   p.mixer.update(Math.min(.1,dt))
-   mats(p.skin,(mesh,_)=>mesh.castShadow=d<34)
-   p.shadow.visible=d<38
-  }
-  this.crowd.forEach((pool,i)=>pool.forEach((o,k)=>{if(k>=n[i])o.person.root.visible=false}))
+  this.residents.update(g,dt,this.viewVolume)
+
  }
 }
 type CARS_VIEW=CarView

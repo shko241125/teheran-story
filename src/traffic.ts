@@ -1,3 +1,4 @@
+import {assignments,commuters,face,plazas} from './residents'
 import {City,laneOffset,type Junction} from './city'
 import type {Drive} from './drive'
 import {BUS,VEHICLES,service,stops,busLimit,doorPosition,type Service} from './transit'
@@ -439,7 +440,10 @@ export class Traffic {
   }
  }
 }
-export type Walker=Pose & {type:number;speed:number;stride:number;animation:number;scale:number;outfit:number;pause:number;anchor:number;side:number;dir:number;free:boolean}
+export type Walker=Pose & {serial:number;look:string;pair?:number;pace:number;type:number;speed:number;stride:number;animation:number;scale:number;outfit:number;pause:number;anchor:number;side:number;dir:number;free:boolean}
+function height(look:string,seed:number){
+ return (['office','market','cafe','host','doha','rival'].includes(look)?.898:.946)+seed*.066
+}
 export class FootTraffic {
  people:Walker[]=[]
  private rand=rng(4891)
@@ -454,24 +458,65 @@ export class FootTraffic {
   for(const [x,z] of city.data.stairs){
    if(!city.blocked(x-5,z))this.add({x:x-5,z},Math.sign(z),false)
   }
+  for(const [i,v] of this.people.entries()){
+   const nearby=new Set<string>()
+   for(const p of plazas)if(dist(v,p)<34){nearby.add(face(p.first));nearby.add(face(p.second))}
+   for(const p of assignments)if(dist(v,p)<34)nearby.add(face(p.look))
+   for(let j=0;j<i;j++){
+    const other=this.people[j]
+    if(Math.abs(other.x-v.x)<30&&dist(other,v)<30)nearby.add(face(other.look))
+   }
+   if(!nearby.has(face(v.look)))continue
+   for(let j=1;j<commuters.length;j++){
+    const look=commuters[(i+j)%commuters.length]
+    if(nearby.has(face(look)))continue
+    v.look=look;v.scale=height(look,v.stride)
+    if(v.speed>2)v.speed=1.36
+    break
+   }
+  }
+  for(const [i,place] of plazas.entries()){
+   const friends=[{x:place.x-.46,z:place.z-.59},{x:place.x+.46,z:place.z+.59}]
+   if(friends.some(p=>city.blocked(p.x,p.z,.39)||city.onRoad(p.x,p.z,.3)))continue
+   for(const [j,p] of friends.entries()){
+    const v=this.add(p,-1,false)
+    v.look=j===0?place.first:place.second
+    v.pair=i*2+j
+    v.yaw=Math.atan2(p.x-friends[1-j].x,p.z-friends[1-j].z)
+    v.scale=height(v.look,v.stride)
+   }
+  }
  }
  add(p:Point,sign:number,walk:boolean){
   const {x,z}=p,dir=this.rand()<.5?1:-1,type=this.rand()<.1?2:this.rand()>.5?0:1
-  this.people.push({x,z,yaw:walk?-dir*Math.PI/2:(sign>0?0:Math.PI)+(this.rand()-.5),type,speed:1.13+this.rand()*.55,
-   stride:this.rand(),animation:0,scale:(type===1?.91:.98)+this.rand()*.098,outfit:~~(this.rand()*9),pause:walk?0:99999,anchor:x,side:sign,dir,free:walk})
+  const serial=this.people.length,look=commuters[(serial+(sign<0?0:7))%commuters.length]
+  const v:Walker={serial,look,pace:walk?1:0,x,z,yaw:walk?-dir*Math.PI/2:(sign>0?0:Math.PI)+(this.rand()-.5),type,speed:1.13+this.rand()*.55,
+   stride:this.rand(),animation:0,scale:(type===1?.91:.98)+this.rand()*.098,outfit:~~(this.rand()*9),pause:walk?0:99999,anchor:x,side:sign,dir,free:walk}
+  if(look==='pack'&&walk&&serial%2)v.speed=2.32
+  if(!look.startsWith('npc_'))v.scale=height(look,v.stride)
+  this.people.push(v)
+  return v
  }
  step(dt:number,hero:Point){
   for(const p of this.people){
    if(Math.hypot(p.x-hero.x,p.z-hero.z)>124)continue
+   if(!p.free)continue
    p.pause-=dt
-   if(p.pause>0||!p.free)continue
-   const dx=p.speed*dt*p.dir,x=p.x+dx,z=p.z+this.city.center(x)-this.city.center(p.x)
-   if(Math.abs(x-p.anchor)>48||this.city.blocked(x,z,.4)||this.city.onRoad(x,z,.5)||dist(p,hero)<1.65){
+   // Turn while standing, then ease back into the walk. Only yield to
+   // someone ahead, so a stationary player cannot cause endless U-turns.
+   const gap=dist(p,hero),ahead=(hero.x-p.x)*p.dir>0
+   const target=p.pause>0?0:ahead?clamp((gap-.86)/1.4,0,1):1
+   p.pace=lerp(p.pace,target,1-Math.exp(-dt*8))
+   p.yaw=wrap(p.yaw+wrap(-p.dir*Math.PI/2-p.yaw)*Math.min(1,dt*6))
+   if(p.pause>0)continue
+   const dx=p.speed*p.pace*dt*p.dir,x=p.x+dx,z=p.z+this.city.center(x)-this.city.center(p.x)
+   const meetsPair=plazas.some(q=>Math.abs(q.x-x)<1.3&&
+    (Math.hypot(x-q.x+.46,z-q.z+.59)<.75||Math.hypot(x-q.x-.46,z-q.z-.59)<.75))
+   if(meetsPair||Math.abs(x-p.anchor)>48||this.city.blocked(x,z,.4)||this.city.onRoad(x,z,.5)||ahead&&gap<1.08){
     p.dir*=-1;p.pause=.77+this.rand()*2.2
    }else{
     p.x=x;p.z=z;p.stride+=Math.abs(dx)/1.44
    }
-   p.yaw=wrap(p.yaw+wrap(-p.dir*Math.PI/2-p.yaw)*dt*10)
   }
  }
 }
