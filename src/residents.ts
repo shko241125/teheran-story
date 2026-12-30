@@ -18,9 +18,9 @@ export const plazas=[
 ] as const
 
 export const assignments=[
- {post:kit,stage:1,x:kit.x-1.46,z:kit.z+1.66,look:'station',arrival:'acknowledging',success:'head_nod_yes'},
+ {post:kit,stage:1,x:kit.x-1.46,z:kit.z+1.66,look:'station',arrival:'acknowledging',success:'salute'},
  {post:seolleung,stage:5,x:seolleung.x+5,z:-21.6,look:'rider',arrival:'pointing_forward',success:'waving'},
- {post:center,stage:7,x:center.x+1.75,z:center.z+.38,look:'utility',arrival:'waving',success:'thumbs_up'},
+ {post:center,stage:7,x:center.x+1.75,z:center.z+.38,look:'utility',arrival:'two_hand_wave',success:'thumbs_up'},
  {post:yeoksam,stage:8,x:yeoksam.x-1.25,z:yeoksam.z-.61,look:'host',arrival:'formal_bow',success:'thankful'}
 ] as const
 

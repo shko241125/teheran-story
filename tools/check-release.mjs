@@ -47,15 +47,26 @@ for(const name of files){
   const nodes=new Set(header.nodes.map(node=>node.name))
   if(name.startsWith('models/mission/street-')){
    streetBytes+=data.length
-   assert.ok(data.length<2500000&&header.skins.length===1,name)
+   assert.ok(data.length<2500000,name)
    assert.equal(header.skins[0].joints.length,52)
    assert.ok(header.images.every(i=>i.bufferView!==undefined)&&header.buffers.every(b=>!b.uri))
    const clips=(header.animations||[]).map(a=>a.name).sort()
    assert.deepEqual(clips,name.endsWith('street-office.glb')?[
     'breathing_idle','standing_idle','neutral_idle','happy_idle','look_around_idle','bored_idle',
+    'salute','laughing','shrugging','two_hand_wave','clapping','cheering','excited',
     'standard_walk','happy_walk','swagger_walk','strut_walk','jogging','waving','formal_bow',
     'thumbs_up','acknowledging','head_nod_yes','pointing_forward','thankful'
    ].sort():[],name)
+   const expressive=/street-(station|rider|host|utility)\.glb$/.test(name)
+   // Each quantized surface has its own bind transform, sharing the rig.
+   assert.equal(header.skins.length,expressive?2:1,name)
+   for(const skin of header.skins)assert.deepEqual(skin.joints,header.skins[0].joints,name)
+   const targets=header.meshes.filter(m=>m.primitives.some(p=>p.targets?.length))
+   assert.equal(targets.length,expressive?1:0,name)
+   if(expressive){
+    assert.deepEqual(targets[0].extras.targetNames,['Speech','Smile','Brow','Lids'])
+    assert.equal(targets[0].primitives[0].targets.length,4)
+   }
    let near=0,far=0
    for(const prim of header.meshes.flatMap(m=>m.primitives)){
     const n=header.accessors[prim.indices].count/3

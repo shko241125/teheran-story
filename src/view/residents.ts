@@ -5,6 +5,7 @@ import type {Walker} from '../traffic'
 import {assignments,crowdBudget,streetLooks} from '../residents'
 import {blendAngle,clamp,dist,ease} from '../math'
 import {cache,contact,model} from './assets'
+import {expressionAt} from '../field-talk'
 import {fitMotion,restPitch} from './stance'
 import type {District} from './environment'
 
@@ -12,7 +13,7 @@ const shared='mission/street-office'
 const source=(look:string)=>(streetLooks as readonly string[]).includes(look)?'mission/street-'+look:look
 const idle=['breathing_idle','standing_idle','neutral_idle','happy_idle','look_around_idle','bored_idle']
 const walks=['standard_walk','happy_walk','swagger_walk','strut_walk']
-const greeting=['head_nod_yes','acknowledging','thankful']
+const greeting=['head_nod_yes','acknowledging','thankful','laughing','shrugging','clapping','cheering']
 export const residentClips=shared
 export const modelFor=source
 
@@ -23,6 +24,7 @@ class Resident {
  private mixer:T.AnimationMixer
  private clips:Map<string,T.AnimationClip>
  private active?:T.AnimationAction
+ private face?:number[]
  private near:T.Mesh[]=[]
  private far:T.Mesh[]=[]
  private shadow=contact(.86,.63,.57)
@@ -45,6 +47,7 @@ class Resident {
   this.clips=new Map(clips.map(clip=>[clip.name,this.imported?fitMotion(clip,pitch):clip]))
   skin.traverse(m=>{
    if(m instanceof T.Mesh){
+    if(m.morphTargetDictionary?.Speech!==undefined)this.face=m.morphTargetInfluences
     m.frustumCulled=false;m.receiveShadow=true
     if(m.material.name.startsWith('AvenueDistant'))this.far.push(m)
     else this.near.push(m)
@@ -55,14 +58,14 @@ class Resident {
   district.lighting.bind(skin)
  }
  private pose(name:string,rate=1,phase=0,once=false){
-  if(this.active?.getClip().name===name){this.active.timeScale=rate;return}
+  if(!once&&this.active?.getClip().name===name){this.active.timeScale=rate;return}
   const next=this.mixer.clipAction(this.clips.get(name)!)
   next.timeScale=rate
   next.reset().setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity)
   next.clampWhenFinished=once
   next.time=phase*next.getClip().duration
   next.play()
-  if(this.active)next.crossFadeFrom(this.active,.24,false)
+  if(this.active&&next!==this.active)next.crossFadeFrom(this.active,.24,false)
   this.active=next
  }
  private draw(dt:number,range:number,detail:boolean,changed=false){
@@ -93,8 +96,8 @@ class Resident {
   const moving=v.free&&v.pause<=0&&v.pace>.17
   const phase=(v.serial*.61803399)%1
   const reduced=g.state.settings.reduced
-  const walk=v.speed>2?'jogging':walks[v.serial%walks.length]
-  const stand=reduced?'breathing_idle':idle[v.serial%idle.length]
+  const walk=v.journey?'standard_walk':v.speed>2?'jogging':walks[v.serial%walks.length]
+  const stand=v.journey&&!reduced?'look_around_idle':reduced?'breathing_idle':idle[v.serial%idle.length]
   const speed=clamp(v.speed*v.pace/(v.scale*(v.speed>2?2.4:1.42)),.45,1.32)
   if(!this.imported)this.pose(moving?'Walk':'Idle',moving?speed:1,phase)
   else if(moving)this.pose(walk,speed,phase)
@@ -111,20 +114,23 @@ class Resident {
   this.draw(dt,range,detail,changed)
  }
  mission(job:typeof assignments[number],g:Game,dt:number,range:number,detail:boolean){
-  const {x,z}=job,stage=g.state.stage
+  const {x,z}=job
   const first=!this.root.visible
   this.root.position.set(x,g.city.surface(x,z)+.009,z)
   const facing=Math.atan2(x-g.player.x,z-g.player.z)
   this.root.rotation.y=first?facing:blendAngle(this.root.rotation.y,facing,ease(4,dt))
   this.root.scale.setScalar(job.look==='station'?1:.955)
-  const phase=stage>job.stage?2:stage===job.stage&&range<(job.stage===5?33:12)&&(g.walking||job.stage===5)?1:0
-  if(first){this.event=0;this.mixer.stopAllAction();this.active=undefined}
-  if(!g.state.settings.reduced&&phase>this.event&&!(first&&phase===2)){
-   this.pose(phase===2?job.success:job.arrival,1,0,true)
-   this.event=phase
-  }else if(!this.active||g.state.settings.reduced||this.active.time>this.active.getClip().duration-.25){
+  const cue=g.fieldTalk.current,reduced=g.state.settings.reduced
+  if(first){this.event=-1;this.mixer.stopAllAction();this.active=undefined}
+  if(!reduced&&cue?.job===job&&cue.start!==this.event){
+   this.event=cue.start
+   this.pose(cue.gesture,1,0,true)
+  }else if(!this.active||reduced||this.active.time>this.active.getClip().duration-.25){
    this.pose('breathing_idle')
-   if(phase===2)this.event=2
+  }
+  if(this.face&&detail){
+   const values=expressionAt(g.fieldTalk,job.look,g.time,reduced)
+   for(let i=0;i<4;i++)this.face[i]+=(values[i]-this.face[i])*ease(i===3?44:24,dt)
   }
   this.draw(dt,range,detail,first)
  }

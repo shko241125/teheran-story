@@ -90,10 +90,24 @@ export class WalkLights{
   const c=game.city
   // Keep the public pole locations that lie outside lane and obstacle
   // buffers. The furniture and lens design are original game geometry.
-  for(const [x,z] of c.data.signals){
+  const points=c.data.signals.map(([x,z])=>({x,z,side:0}))
+  // Fill gaps in the survey at usable curbs. Face inward and bind
+  // directly to the same head as the simulated pedestrian.
+  for(const road of game.people.crossings)for(const side of [-1,1]){
+   const z=road.z+side*17.43
+   for(const off of [2.58,-2.58,3.15,-3.15]){
+    const x=road.x+off
+    if(c.onRoad(x,z,.52)||c.blocked(x,z,.52)||road.lanes.some(u=>Math.abs(u-x)<.58))continue
+    const old=points.find(p=>Math.hypot(x-p.x,z-p.z)<1.15&&!c.onRoad(p.x,p.z,.52)&&!c.blocked(p.x,p.z,.52))
+    if(old)old.side=side
+    else points.push({x,z,side})
+    break
+   }
+  }
+  for(const {x,z,side} of points){
    if(c.onRoad(x,z,.52)||c.blocked(x,z,.52))continue
    const r=c.closest(x,z)
-   const a=r?Math.atan2(x-r.x,r.z-z):z>0?Math.PI:0
+   const a=side?(side>0?Math.PI:0):r?Math.atan2(x-r.x,r.z-z):z>0?Math.PI:0
    const j=c.junctions.reduce((p,q)=>Math.hypot(x-q.x,z-q.z)<Math.hypot(x-p.x,z-p.z)?q:p)
    const along=Math.abs(Math.sin(a))>.71
    const h=c.surface(x,z),f=frame(x,h,z,a)

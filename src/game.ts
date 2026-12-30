@@ -1,3 +1,4 @@
+import {FieldTalk} from './field-talk'
 import {advanceStride} from './stride'
 import {cameraPosition,composition,lensPose,lookouts,type FramePose} from './lens'
 import {rendezvous} from './coda'
@@ -74,6 +75,7 @@ export class Game {
  shake=0
  boost=0
  notice:Notice|null=null
+ readonly fieldTalk=new FieldTalk()
  radio=''
  radioTime=0
  badgeQueue:string[]=[]
@@ -291,7 +293,16 @@ export class Game {
    const next=lookouts[this.nextLookout]
    return next?next.station+'역에서 '+(this.walking?'옥상 카메라 연결':'정차 후 보도 단말 찾기'):'복구 사진 기록 완료'
   }
-  if(this.walking&&!this.story&&this.challenge!=='chips'&&this.marker===null)return '차량으로 돌아가거나 주변을 탐색하세요'
+  if(this.walking&&!this.story&&this.challenge!=='chips'&&this.marker===null){
+   for(const road of this.people.crossings){
+    if(Math.abs(road.x-this.player.x)>5.6||Math.abs(this.player.z-road.z)>24)continue
+    const light=this.traffic.pedestrian(road.j,this.voltage,false)
+    if(light<0)return '신호등 정전 · 차량을 확인하세요'
+    if(!light)return '보행 신호 대기 · 차도 앞에서 멈추세요'
+    return light<6?'보행 신호 종료 임박 · '+light+'초':'보행 신호 · '+light+'초 남음'
+   }
+   return '차량으로 돌아가거나 주변을 탐색하세요'
+  }
   if(!this.story){
    if(this.training)return this.chase.active?this.escapeHint:this.escapeChoice==='reply'?'선릉역부터 시속 60km 유지':'선릉역 표식을 지나면 추격 시작'
    if(this.challenge==='sprint')return this.goal?(this.car.x>run[this.goal].x+5?'놓친 지점으로 돌아가세요':run[this.goal].name+'  ·  '+(this.goal+1)+' / 7'):'역삼역 동쪽 차선에서 출발'
@@ -1139,7 +1150,7 @@ export class Game {
     }
    }else if(!this.dawn.walking){
     this.traffic.advance(DT,this.voltage,this.car,false,this.person,0,this.objects)
-    this.people.step(DT,this.player)
+    this.people.step(DT,this.player,this.traffic,this.voltage,this.walking||!this.story&&!this.challenge&&!this.dawn.active)
     if(this.time-this.lastSave>6)this.save()
     return
    }
@@ -1190,7 +1201,7 @@ export class Game {
   this.oldPlayer={x:this.player.x,z:this.player.z}
   this.traffic.advance(DT,this.voltage,this.car,!this.walking&&(this.story||this.challenge==='sprint'||this.training||this.dawn.road),
    this.move?{...this.move.to,yaw:this.person.yaw}:this.walking?this.person:undefined,this.footSpeed,this.objects,this.escort.linked?this.escort:undefined)
-  this.people.step(DT,this.player)
+  this.people.step(DT,this.player,this.traffic,this.voltage,this.walking||!this.story&&!this.challenge&&!this.dawn.active)
   if(this.move)this.transition()
   else if(this.fixing)this.repair()
   else if(this.state.stage!==9){
@@ -1214,6 +1225,7 @@ export class Game {
   }
   if(this.story)this.mission()
   else if(!this.dawn.active)this.roam()
+  this.fieldTalk.update(this)
   this.indicators.update(this,DT,!this.state.settings.signals)
   this.updateRoute()
   if(this.time-this.lastSave>8&&this.driveStarted)this.save()

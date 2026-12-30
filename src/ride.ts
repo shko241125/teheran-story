@@ -308,7 +308,7 @@ export class Ride{
   // neither jumps the passenger bus ahead nor bypasses other vehicles.
   for(let k=0;k<count;k++){
    g.traffic.advance(worldStep,g.voltage,undefined,false,undefined,0,g.parked)
-   g.people.step(worldStep,g.player)
+   g.people.step(worldStep,g.player,g.traffic,g.voltage,false)
    if(this.phase==='wait'){
     this.locate()
     const v=this.bus

@@ -494,6 +494,31 @@ export class HUD {
  private padTop(){
   return this.base-(this.g.state.settings.signals&&!this.g.walking?210:150)
  }
+ private fieldCaption(){
+  const g=this.g,q=g.fieldTalk.current
+  if(!q||!g.story||g.move||g.listening||g.ride.active||g.chase.active&&this.small)return false
+  const c=this.c,m=this.small,p=this.portrait,reply=q.reply
+  const accent=reply?acid:aqua
+  const size=m?14.5:17.5,tag=m?12:14
+  const max=this.end-this.edge-18
+  const stacked=p||max<490
+  const nameWidth=measure(c,q.speaker,tag,780)
+  const left=stacked?16:Math.ceil(nameWidth)+34
+  const w=Math.min(max,Math.max(stacked?204:300,Math.ceil(measure(c,q.line,size,650))+left+18))
+  const h=stacked?57:44
+  const center=g.state.stage===9?(p?this.h*.313:this.h*.254)
+   :p?Math.min(this.padTop()-37,this.h*.722)-66
+   :m?Math.min(this.h*.645,this.padTop()-14):this.h*.857-69
+  c.save()
+  c.translate((this.w-w)*.5,center-h*.5)
+  c.globalAlpha=clamp(Math.min(g.time-q.start,q.length-(g.time-q.start))*8,0,1)
+  round(c,0,0,w,h,12,panel,edge)
+  round(c,5,10,3,h-20,2,accent)
+  label(c,q.speaker,16,stacked?16:h*.5,tag,accent,780)
+  label(c,q.line,left,stacked?38:h*.5,size,milk,650,'left',w-left-12)
+  c.restore()
+  return true
+ }
  private subtitle(){
   const g=this.g,c=this.c,m=this.small,p=this.portrait
   if(!g.radioTime||g.move||g.fixing||g.prompt||g.story&&g.state.stage===9)return
@@ -857,7 +882,7 @@ export class HUD {
   this.marker();this.hints()
   this.alerts();this.chase()
   if(this.touch)this.buttons()
-  if(!m||!g.chase.active)this.subtitle()
+  if(!this.fieldCaption()&&(!m||!g.chase.active))this.subtitle()
   this.context()
  }
 }

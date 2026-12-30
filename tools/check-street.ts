@@ -7,10 +7,29 @@ import {restPitch,fitMotion} from '../src/view/stance'
 import {streetLooks} from '../src/residents'
 
 const {animations}=await readRig('mission/street-office',undefined,false)
-assert.equal(animations.length,18)
-let samples=0
+assert.equal(animations.length,25)
+let samples=0,faces=0
 for(const id of streetLooks){
  const {scene}=await readRig('mission/street-'+id)
+ if(['station','rider','host','utility'].includes(id)){
+  const face=scene.getObjectByName(id+'-face') as T.SkinnedMesh
+  assert.ok(face?.isSkinnedMesh&&face.morphTargetInfluences&&face.morphTargetDictionary,id)
+  scene.updateMatrixWorld(true)
+  face.traverseAncestors(o=>assert.ok(!(o instanceof T.Mesh),id+' visibility'))
+  const a=new T.Vector3(),b=new T.Vector3()
+  for(const [index,channel] of ['Speech','Smile','Brow','Lids'].entries()){
+   assert.equal(face.morphTargetDictionary[channel],index,id+' '+channel)
+   let peak=0
+   for(let k=0;k<face.geometry.attributes.position.count;k++){
+    face.morphTargetInfluences[index]=0;face.getVertexPosition(k,a)
+    face.morphTargetInfluences[index]=1;face.getVertexPosition(k,b)
+    peak=Math.max(peak,a.distanceTo(b))
+   }
+   face.morphTargetInfluences[index]=0
+   assert.ok(peak>.001&&peak<.011,id+' '+channel+' '+peak)
+  }
+  faces++
+ }
  const mixer=new T.AnimationMixer(scene),pitch=restPitch(scene)
  for(const clip of animations){
   assert.ok(clip.tracks.length>30)
@@ -37,4 +56,5 @@ for(const id of streetLooks){
   }
  }
 }
-console.log({looks:streetLooks.length,motions:animations.length,samples})
+assert.equal(faces,4)
+console.log({faces,looks:streetLooks.length,motions:animations.length,samples})

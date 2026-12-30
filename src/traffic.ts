@@ -1,3 +1,4 @@
+import {crossStep,walkways,type Journey} from './crosswalk'
 import {assignments,commuters,face,plazas} from './residents'
 import {City,laneOffset,type Junction} from './city'
 import type {Drive} from './drive'
@@ -74,6 +75,22 @@ export class Traffic {
  honk=0
  private main:TrafficCar[]=[]
  private merging:TrafficCar[]=[]
+ private walkUntil=new Map<number,number>()
+ beginWalk(j:Junction,power:number,lane:number,z:number){
+  if(this.priority.has(j.id)||this.aspect(j,power,false)!=='go'||this.aspect(j,power,true)!=='stop')return false
+  const remaining=(this.walkUntil.get(j.id)??0)-this.time
+  // Close entry after one second. Keep a cooldown after the crossing
+  // clears, so the tail of a side-road phase cannot start it again.
+  if(this.walkUntil.has(j.id)&&remaining<26&&remaining> -12)return false
+  // Even on green, let the last car clear the far side of the junction.
+  for(const v of this.all){
+   if(Math.abs(v.z-z)>18||v.idx)continue
+   const ahead=(lane-v.x)*v.direction
+   if(ahead>-(v.transit?6.3:3.1)&&ahead<(v.transit?8:5)+v.speed*2.1)return false
+  }
+  if(remaining<=0)this.walkUntil.set(j.id,this.time+27)
+  return true
+ }
  private priority=new Map<number,{start:number;last:number;main:boolean}>()
  private zones:Crossing[]=[]
  private byJunction=new Map<number,Crossing>()
@@ -147,6 +164,7 @@ export class Traffic {
   // queue can still be crossing after the scheduled all-red interval.
   const zone=this.byJunction.get(j.id)
   if(zone&&(main?zone.side:zone.main))return 'stop'
+  if(this.time<(this.walkUntil.get(j.id)??0))return main?'stop':'go'
   const active=this.priority.get(j.id)
   if(!active)return normal
   const age=this.time-active.start,absent=this.time-active.last
@@ -161,8 +179,12 @@ export class Traffic {
   const parallel=this.aspect(j,power,along)
   if(parallel==='dark')return -1
   if(parallel!=='go'||this.aspect(j,power,!along)!=='stop')return 0
+  const left=(this.walkUntil.get(j.id)??0)-this.time
+  // Seven seconds of ordinary cross traffic cannot clear the boulevard.
+  // Show the green walker only after a full crossing has been reserved.
+  if(!along)return Math.max(0,Math.ceil(left))
   if(this.priority.has(j.id))return 31
-  return Math.max(1,Math.ceil((along?17:27)-signalClock(j,this.time)))
+  return Math.max(1,Math.ceil(17-signalClock(j,this.time)))
  }
  private control(power:number,hero?:Pose & {speed:number},emergency=false,escort?:Pose){
   // Reserve the recovered corridor for a marked service vehicle. Cross
@@ -239,13 +261,13 @@ export class Traffic {
      maxStep=Math.min(maxStep,pull)
      target=Math.min(target,Math.sqrt(5*pull))
     }
-    for(const {at,zone,state} of lane.stops){
+    for(const {at,zone,state,j} of lane.stops){
      const approach=(at-v.coord)*dir-(3+extra)
      if(approach<-.005||approach>46)continue
      const blinking=state==='dark'
      const held=zone&&(v.idx?zone.main:zone.side)
      const caution=zone&&(v.idx?zone.redSide:!zone.reserve&&zone.redMain)
-     const isRed=held||(blinking?caution:state==='stop'||state==='amber'&&approach>9)
+     const isRed=(!lane.idx&&this.time<(this.walkUntil.get(j.id)??0))||held||(blinking?caution:state==='stop'||state==='amber'&&approach>9)
      if(isRed){
       target=Math.min(target,Math.sqrt(8.8*Math.max(0,approach)))
       maxStep=Math.min(maxStep,Math.max(0,approach))
@@ -440,12 +462,13 @@ export class Traffic {
   }
  }
 }
-export type Walker=Pose & {serial:number;look:string;pair?:number;pace:number;type:number;speed:number;stride:number;animation:number;scale:number;outfit:number;pause:number;anchor:number;side:number;dir:number;free:boolean}
+export type Walker=Pose & {journey?:Journey;home:number;held:number;serial:number;look:string;pair?:number;pace:number;type:number;speed:number;stride:number;animation:number;scale:number;outfit:number;pause:number;anchor:number;side:number;dir:number;free:boolean}
 function height(look:string,seed:number){
  return (['office','market','cafe','host','doha','rival'].includes(look)?.898:.946)+seed*.066
 }
 export class FootTraffic {
  people:Walker[]=[]
+ readonly crossings:ReturnType<typeof walkways>
  private rand=rng(4891)
  constructor(private city:City){
   for(let i=0;i<2;i++)for(let x=-1365+this.rand()*30;x<1705;x+=9+19*this.rand()){
@@ -475,6 +498,16 @@ export class FootTraffic {
     break
    }
   }
+  this.crossings=walkways(city)
+  const travellers=['office','coat','host','pack','leather','cafe','market','elder']
+  for(const [i,road] of this.crossings.entries())for(const lane of road.lanes){
+   const side=lane<road.x?-1:1
+   const v=this.add({x:lane,z:road.z+17.85*side},side,true)
+   v.journey={road,lane,leg:'wait',turn:side,since:2,offset:0}
+   v.look=travellers[(3*i+(side>0?1:0))%travellers.length]
+   v.scale=height(v.look,v.stride);v.yaw=side>0?0:Math.PI
+   v.speed=1.49+v.stride*.22;v.pace=0;v.pause=1
+  }
   for(const [i,place] of plazas.entries()){
    const friends=[{x:place.x-.46,z:place.z-.59},{x:place.x+.46,z:place.z+.59}]
    if(friends.some(p=>city.blocked(p.x,p.z,.39)||city.onRoad(p.x,p.z,.3)))continue
@@ -490,32 +523,84 @@ export class FootTraffic {
  add(p:Point,sign:number,walk:boolean){
   const {x,z}=p,dir=this.rand()<.5?1:-1,type=this.rand()<.1?2:this.rand()>.5?0:1
   const serial=this.people.length,look=commuters[(serial+(sign<0?0:7))%commuters.length]
-  const v:Walker={serial,look,pace:walk?1:0,x,z,yaw:walk?-dir*Math.PI/2:(sign>0?0:Math.PI)+(this.rand()-.5),type,speed:1.13+this.rand()*.55,
+  const v:Walker={serial,held:0,home:z-this.city.center(x),look,pace:walk?1:0,x,z,yaw:walk?-dir*Math.PI/2:(sign>0?0:Math.PI)+(this.rand()-.5),type,speed:1.13+this.rand()*.55,
    stride:this.rand(),animation:0,scale:(type===1?.91:.98)+this.rand()*.098,outfit:~~(this.rand()*9),pause:walk?0:99999,anchor:x,side:sign,dir,free:walk}
   if(look==='pack'&&walk&&serial%2)v.speed=2.32
   if(!look.startsWith('npc_'))v.scale=height(look,v.stride)
   this.people.push(v)
   return v
  }
- step(dt:number,hero:Point){
+ private active:Walker[]=[]
+ step(dt:number,hero:Point,traffic?:Traffic,power=Infinity,allow=true){
+  const seen=this.active
+  seen.length=0
   for(const p of this.people){
-   if(Math.hypot(p.x-hero.x,p.z-hero.z)>124)continue
-   if(!p.free)continue
+   const near=Math.abs(p.x-hero.x)<124&&Math.abs(p.z-hero.z)<124
+   if(!near&&p.journey?.leg!=='cross')continue
+   if(p.journey&&traffic)crossStep(p,dt,traffic,power,hero,allow&&near&&Math.abs(hero.x-p.x)<78,this.city)
+   if(near)seen.push(p)
+  }
+  // A player waiting by the tactile strip can call an empty crossing.
+  if(allow&&traffic)for(const r of this.crossings){
+   if(Math.abs(hero.x-r.x)>2.5)continue
+   const curb=Math.abs(hero.z-r.z)
+   if(curb>=16.9&&curb<=20.7)traffic.beginWalk(r.j,power,hero.x,r.z)
+  }
+  // Only compare nearby neighbours, including people waiting at the curb.
+  seen.sort((a,b)=>a.x-b.x)
+  let start=0
+  for(const p of seen){
+   if(!p.free||p.journey)continue
    p.pause-=dt
-   // Turn while standing, then ease back into the walk. Only yield to
-   // someone ahead, so a stationary player cannot cause endless U-turns.
    const gap=dist(p,hero),ahead=(hero.x-p.x)*p.dir>0
-   const target=p.pause>0?0:ahead?clamp((gap-.86)/1.4,0,1):1
+   while(start<seen.length&&seen[start].x<p.x-3.8)start++
+   let offset=0,limit=1,best=0
+   const centre=this.city.center(p.x)+p.home
+   for(let i=start;i<seen.length;i++){
+    const q=seen[i]
+    if(q.x>p.x+3.8)break
+    if(q===p||Math.abs(q.z-p.z)>2.1)continue
+    const along=(q.x-p.x)*p.dir
+    if(along<-.56)continue
+    // Predict opposing traffic farther ahead than a slower person in
+    // the same direction. Both head-on travellers keep to their right.
+    const opposite=q.free&&!q.journey&&q.dir!==p.dir&&q.pace>.3
+    const room=opposite?3.75:2.45
+    if(along>room)continue
+    const lateral=q.z-centre
+    const sign=Math.abs(lateral)>.17?-Math.sign(lateral):p.dir
+    const width=opposite?.91:.94
+    const shift=sign*Math.max(0,width-Math.abs(lateral))
+    const effort=clamp((room-along)/(room-1.12),0,1)*clamp((along+.56)/.6,0,1)
+    if(Math.abs(shift)*effort>best){
+     best=Math.abs(shift)*effort
+     offset=shift*effort
+    }
+    if(along>0&&Math.abs(q.z-p.z)<.7)
+     limit=Math.min(limit,clamp((along-.64)/.86,0,1))
+   }
+   const target=p.pause>0?0:Math.min(limit,ahead?clamp((gap-.86)/1.4,0,1):1)
    p.pace=lerp(p.pace,target,1-Math.exp(-dt*8))
    p.yaw=wrap(p.yaw+wrap(-p.dir*Math.PI/2-p.yaw)*Math.min(1,dt*6))
    if(p.pause>0)continue
-   const dx=p.speed*p.pace*dt*p.dir,x=p.x+dx,z=p.z+this.city.center(x)-this.city.center(p.x)
-   const meetsPair=plazas.some(q=>Math.abs(q.x-x)<1.3&&
-    (Math.hypot(x-q.x+.46,z-q.z+.59)<.75||Math.hypot(x-q.x-.46,z-q.z-.59)<.75))
-   if(meetsPair||Math.abs(x-p.anchor)>48||this.city.blocked(x,z,.4)||this.city.onRoad(x,z,.5)||ahead&&gap<1.08){
-    p.dir*=-1;p.pause=.77+this.rand()*2.2
+   const dx=p.speed*p.pace*dt*p.dir,x=p.x+dx,baseline=this.city.center(x)+p.home
+   const dz=clamp((baseline+offset-p.z)*3.6,-.92,.92)*dt
+   const blocked=(z:number)=>this.city.blocked(x,z,.36)||this.city.onRoad(x,z,.31)
+   let z=p.z+dz
+   if(offset&&blocked(z)){
+    const alt=p.z+clamp((baseline-offset-p.z)*3.6,-.92,.92)*dt
+    if(!blocked(alt))z=alt
+   }
+   p.held=limit<.03&&Math.abs(z-p.z)<dt*.06?p.held+dt:0
+   if(Math.abs(x-p.anchor)>48||blocked(z)||ahead&&gap<1.08||p.held>1.25){
+    p.dir*=-1;p.pause=.77+this.rand()*2.2;p.held=0
    }else{
-    p.x=x;p.z=z;p.stride+=Math.abs(dx)/1.44
+    const dz=z-p.z
+    if(Math.abs(dx)>.0001){
+     const look=clamp(Math.atan2(dz,Math.abs(dx)),-.55,.55)
+     p.yaw=wrap(p.yaw-look*p.dir*Math.min(1,dt*6))
+    }
+    p.x=x;p.z=z;p.stride+=Math.hypot(dx,dz)/1.44
    }
   }
  }

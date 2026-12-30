@@ -4,6 +4,21 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.42.0　신호를 기다리는 사람들
+
+[역삼역 횡단보도](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=crosswalk) · [정비반과 대화](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=ss05) · [복구 기사 만나기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=center-team) · [역삼역 단말 앞](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=yeoksam-team)
+
+횡단보도 체험에서 잠시 기다리면 양쪽에서 신호를 살피던 두 사람이 서로 다른 쪽으로 건넙니다. 자유 주행에서 걸어서 횡단보도 근처까지 가면 화면 왼쪽 위에 보행 신호와 남은 시간이 표시됩니다. 체험 링크는 본편 저장에 영향을 주지 않습니다.
+
+- 테헤란로 주도로의 교차로 9곳과 횡단보도 15곳에서 정지선과 실제 노면 표시를 기준으로 25개 경로를 구성했습니다. 신호가 꺼져 있거나 차가 통과 중이면 기다립니다. 출발하면 횡단에 27초를 배정하고, 진입 직후에 뒤늦게 합류하는 보행자는 다음 신호를 기다립니다.
+- 보도에서는 앞사람과의 거리와 이동 방향에 따라 속도를 줄이거나 옆으로 비켜 갑니다. 근처 인물만 비교하고, 시야 밖에서도 이미 횡단을 시작한 사람은 건너편까지 이동합니다.
+- 삼성역 태욱, 선릉역 서연, 센터필드 수진, 역삼역 지윤이 현장 상황에 맞춰 말하고 움직입니다. 이솔의 대답을 기다려도 되고 바로 임무를 시작해도 됩니다. 대사는 자막으로 제공하며 발화 리듬에 따라 턱과 입가를 움직입니다.
+- OpenGame GCD 공통 동작을 18종에서 25종으로 늘렸습니다. 근거리 임무 인물 네 명에 자체 제작한 입 모양, 미소, 눈썹, 눈꺼풀 변형을 적용했습니다. 터치 기기는 기본 10명 중 최대 2명, 낮음 설정은 7명 중 최대 1명만 상세 모델을 씁니다. 동작 줄이기 설정에서는 표정과 대화 동작을 생략합니다.
+
+[횡단보도 게임 화면](public/log/crosswalk-go.png) · [터치 조작과 대화](public/log/crosswalk-talk.png) · [프리셋 출처와 이용 조건](public/THIRD-PARTY-NOTICES.txt)
+
+`npm run check:crossings`로 교차로마다 일반 차량과 버스를 함께 시뮬레이션해 보행 신호, 차량과의 간격, 각 경로의 횡단 완료를 검사합니다.
+
 ## 1.41.0　테헤란로의 사람들
 
 [삼성역 보행로](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=street) · [삼성역 정비반](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=ss05) · [센터필드 전원 연결](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=center-team) · [역삼역 단말 수리](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=yeoksam-team)
@@ -35,7 +50,7 @@ npm run gcd -- get_character '{"id":"marek-jankowski","include_image":false}'
 npm run gcd -- list_animations '{"group":"Emotes & social"}'
 ```
 
-`npm run dev`와 `npm run build`는 먼저 `npm run gcd -- game`을 실행합니다. 첫 실행에는 네트워크가 필요합니다. 서버에서 받은 모델의 SHA-256을 확인한 뒤 로컬 캐시를 재사용합니다. 168개 동작 중 정비사용 3개와 거리 인물용 18개를 각각 추려 텍스처와 메시를 압축합니다. `tools/gcd-sources.json`에는 추가 프리셋의 식별자와 검증용 해시만 저장합니다. 빌드 후 `npm run check:street`로 모델마다 관절 이름, 지면 접촉, 서 있는 자세와 동작을 검사합니다. 원본과 게임용 변환본은 Git에서 제외합니다. 게임에 포함해 배포할 수 있으며 별도의 파일 공유와 에셋 팩 배포는 금지됩니다.
+`npm run dev`와 `npm run build`는 먼저 `npm run gcd -- game`을 실행합니다. 첫 실행에는 네트워크가 필요합니다. 서버에서 받은 모델의 SHA-256을 확인한 뒤 로컬 캐시를 재사용합니다. 168개 동작 중 정비사용 3개와 거리 인물용 25개를 각각 추려 텍스처와 메시를 압축합니다. `tools/gcd-sources.json`에는 추가 프리셋의 식별자와 검증용 해시만 저장합니다. 빌드 후 `npm run check:street`로 모델마다 관절 이름, 지면 접촉, 서 있는 자세와 동작을 검사합니다. 원본과 게임용 변환본은 Git에서 제외합니다. 게임에 포함해 배포할 수 있으며 별도의 파일 공유와 에셋 팩 배포는 금지됩니다.
 
 ## 1.39.0　제공된 GLB 모델 적용
 

@@ -2818,6 +2818,9 @@ https://github.com/opengamehq/game-character-database/blob/main/LICENSE.md
 Game-only use. No standalone redistribution of original or modified models or motions.
 Fitted wardrobe, mesh simplification, colour baking and skeleton adjustments by this project.
 Motions selected from the Marek Jankowski preset above.
+1.42 adds salute, laughing, shrugging, two_hand_wave, clapping, cheering and excited
+from that preset. Facial displacement targets, timing and dialogue by this project.
+All source and converted OpenGame assets are for use within the game only.
 Daehyun Jeong — https://opengame.io/gcd/daehyun-jeong
 Dante Ferraro — https://opengame.io/gcd/dante-ferraro
 Ewan MacIntyre — https://opengame.io/gcd/ewan-macintyre

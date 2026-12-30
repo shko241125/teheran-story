@@ -1,7 +1,7 @@
 {
   "name": "teheran-ro-blackout",
   "private": true,
-  "version": "1.41.0",
+  "version": "1.42.0",
   "type": "module",
   "scripts": {
     "gcd": "node tools/gcd.mjs",
@@ -16,6 +16,7 @@
     "test:hair": "node --import tsx tools/check-hair.mjs",
     "test:seat": "node --import tsx tools/check-cushion.mjs",
     "check:street": "tsx tools/check-street.ts",
+    "check:crossings": "tsx tools/check-crossings.ts",
     "check:release": "node tools/check-release.mjs"
   },
   "dependencies": {

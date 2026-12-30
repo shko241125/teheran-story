@@ -25,6 +25,7 @@ const looks=[
 const motionNames=[
  'breathing_idle','standing_idle','neutral_idle','happy_idle','look_around_idle','bored_idle',
  'standard_walk','happy_walk','swagger_walk','strut_walk','jogging',
+ 'salute','laughing','shrugging','two_hand_wave','clapping','cheering','excited',
  'waving','formal_bow','thumbs_up','acknowledging','head_nod_yes','pointing_forward','thankful'
 ]
 const pins=JSON.parse(await readFile(new URL('./gcd-sources.json',import.meta.url)))
@@ -129,6 +130,53 @@ function reduce(prim,faces){
   .setRoughnessFactor(.79).setMetallicFactor(0)
 }
 
+// Bind-space landmarks measured in each near mesh. Only the speaking
+// primitive gets GPU morph targets; the colour-only distance mesh stays lean.
+const landmarks={
+ station:[1.650,1.579,.017],host:[1.666,1.598,.048],
+ utility:[1.686,1.616,.075],rider:[1.670,1.600,.084]
+}
+function expression(doc,mesh,name,prim){
+ const [eye,lip,front]=landmarks[name]
+ const positions=prim.getAttribute('POSITION').getArray()
+ const channels=['Speech','Smile','Brow','Lids']
+ const data=channels.map(()=>new Float32Array(positions.length))
+ const ramp=x=>Math.max(0,Math.min(1,x))
+ const bell=x=>Math.exp(-x*x)
+ for(let i=0;i<positions.length;i+=3){
+  const x=positions[i],y=positions[i+1],z=positions[i+2],u=Math.abs(x)
+  if(u>.076||y<lip-.065||y>eye+.055||z<front)continue
+  const mask=ramp((z-front)/.02)*ramp((.076-u)/.018)
+  const jaw=mask*bell(u/.039)*ramp((lip+.002-y)/.009)*ramp((y-lip+.065)/.026)
+  const lips=mask*bell((y-lip)/.013)*bell(x/.025)
+  const corner=mask*bell((u-.022)/.014)*bell((y-lip)/.014)
+  const side=Math.sign(x)
+  data[0][i]=-.0013*side*lips
+  data[0][i+1]=-.008*jaw+.0012*lips
+  data[0][i+2]=.0018*lips-.0015*jaw
+  data[1][i]=.0034*side*corner
+  data[1][i+1]=.0048*corner+.0017*mask*bell((y-eye+.018)/.014)*bell((u-.035)/.018)
+  data[2][i+1]=.004*mask*bell((y-eye-.021)/.011)*bell((u-.029)/.019)*(1+.12*side)
+  const lid=mask*bell((u-.033)/.014)*bell((y-eye)/.011)
+  data[3][i+1]=-lid*Math.tanh((y-eye)/.003)*.0056
+  data[3][i+2]=.001*lid
+ }
+ const parent=mesh.listParents().find(p=>p.propertyType==='Node')
+ const head=doc.createMesh(name+'-expression').setWeights([0,0,0,0]).setExtras({targetNames:channels})
+ mesh.removePrimitive(prim)
+ head.addPrimitive(prim)
+ const node=doc.createNode(name+'-face').setMesh(head).setSkin(parent.getSkin())
+ // Use siblings. With a single distant primitive GLTFLoader makes the
+ // parent a Mesh, so hiding it would also hide the detailed actor.
+ assert.ok(parent.getParentNode())
+ parent.getParentNode().addChild(node)
+ data.forEach((array,i)=>{
+  assert.ok(array.some(v=>Math.abs(v)>.001),name+' '+channels[i])
+  const attribute=doc.createAccessor(channels[i]).setBuffer(doc.getRoot().listBuffers()[0]).setType('VEC3').setArray(array)
+  prim.addTarget(doc.createPrimitiveTarget().setName(channels[i]).setAttribute('POSITION',attribute))
+ })
+}
+
 export async function bakeStreet(download,motion){
  await Promise.all([MeshoptEncoder.ready,MeshoptSimplifier.ready])
  const stamp=createHash('sha256').update(await readFile(new URL(import.meta.url))).update(JSON.stringify(pins)).update(motion).digest('hex')
@@ -158,6 +206,7 @@ export async function bakeStreet(download,motion){
   }
   reduce(bodyPrim,head?10000:name==='utility'||name==='station'?19700:14900)
   for(const prim of mesh.listPrimitives())mesh.addPrimitive(await distant(doc,prim))
+  if(landmarks[name])expression(doc,mesh,name,mesh.listPrimitives()[head?1:0])
   await doc.transform(unpartition(),prune(),resample(),
    textureCompress({encoder:sharp,resize:[1024,1024],targetFormat:'jpeg',quality:89}),
    meshopt({encoder:MeshoptEncoder,level:'medium'}))

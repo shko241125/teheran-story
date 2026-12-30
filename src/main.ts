@@ -47,11 +47,11 @@ async function start(){
  const param=new URLSearchParams(window.location.search).get('episode')
  const fit=fittingView(param),direct=fit??param
  const episode=direct==='gt'?'gt':direct==='delivery'?'delivery':direct==='signal'?'signal':direct==='morning'
- const avenue=fit==='street'||fit==='center-team'||fit==='yeoksam-team'
- const guest=fit==='street'?'coat':fit==='center-team'?'utility':fit==='yeoksam-team'?'host':fit==='ss05'?'station':undefined
+ const avenue=fit==='crosswalk'||fit==='street'||fit==='center-team'||fit==='yeoksam-team'
+ const guest=fit==='crosswalk'?'pack':fit==='street'?'coat':fit==='center-team'?'utility':fit==='yeoksam-team'?'host':fit==='ss05'?'station':undefined
  const save=new Save(avenue?'avenue':fit==='ss05'?'ss05':fit?'fitting':episode)
  const fonts=Promise.all([document.fonts?.load('800 18px THRKR'),document.fonts?.load('italic 800 55px Barlow')])
- const vehicles=Promise.all([loadFleet(),guest?model(modelFor(guest)):undefined,fit==='ss05'?model(guideModel):undefined,direct==='rose'?model('isol-day'):undefined])
+ const vehicles=Promise.all([loadFleet(),fit==='crosswalk'?model(modelFor('host')):undefined,guest?model(modelFor(guest)):undefined,fit==='ss05'?model(guideModel):undefined,direct==='rose'?model('isol-day'):undefined])
  const [data,traffic,ground,instance,saved,walk,horizon,canopies,venues,decks]=await Promise.all([
   get('/city/world.json').then(r=>r.json()),get('/city/cits.json').then(r=>r.json()),
   get('/city/ground.bin').then(r=>r.arrayBuffer()),compileDrive(),save.read(),get('/city/walk.bin').then(r=>r.arrayBuffer()),

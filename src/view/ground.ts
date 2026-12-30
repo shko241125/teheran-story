@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {stopBars,zebraCentres} from '../crosswalk'
 import type {City} from '../city'
 import {parks} from '../content'
 import {laneOffset} from '../city'
@@ -171,10 +172,7 @@ class Markings {
  }
  private boulevard(){
   const city=this.city
-  const cuts=city.junctions.map(j=>{
-   const ends=j.approaches.filter(a=>a.side==='E'||a.side==='W').map(a=>(a.stop[0][0]+a.stop[1][0])*.5)
-   return [Math.min(...ends),Math.max(...ends)] as XZ
-  })
+  const cuts=city.junctions.map(stopBars)
   const trim=(x:number,l:number)=>cuts.some(([a,b])=>x>=a-l&&x<=b+l)
   for(let x=-1570;x<1860;x+=5){
    const z=city.center(x),s=(city.center(x+2)-city.center(x-2))*.25
@@ -195,11 +193,10 @@ class Markings {
   }
   for(const [a,b] of cuts){
    const half=(b-a)*.5
+   for(const mid of zebraCentres([a,b]))this.zebra(mid,city.center(mid),1,0,32.2,b-a>22?5.4:5.15)
    for(const west of [false,true]){
     const sign=west?-1:1,x=west?b:a,z=city.center(x)
     this.stripe(x,z+sign*8.53,1,0,.47,14.63,paint)
-    if(half>11)this.zebra(x+sign*5.4,city.center(x+sign*5.4),1,0,32.2,5.4)
-    else if(west)this.zebra((a+b)*.5,city.center((a+b)*.5),1,0,32.2,5.15)
     for(let k=0;k<4;k++){
      const pos=x-sign*17
      this.arrow(pos,city.center(pos)+sign*laneOffset(k),sign,0,k===0?-1:k===3?1:0)
