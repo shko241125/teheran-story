@@ -4,9 +4,10 @@ import type {Game} from '../game'
 import {kit,guidePost} from '../content'
 import {blendAngle,clamp,dist,ease} from '../math'
 import {contact,model} from './assets'
+import {residentClips} from './residents'
 import type {District} from './environment'
 
-export const guideModel='mission/ss05'
+export const guideModel='agent'
 
 // The mechanic reacts to the story, never controls its progression. This also
 // keeps the original terminal usable while streaming or if the asset fails.
@@ -47,17 +48,18 @@ export class FieldGuide {
  private async load(g:Game){
   this.loading=true
   try{
-   const src=await model(guideModel)
+   const [src,library]=await Promise.all([model(guideModel),model(residentClips)])
    const body=clone(src.scene)
    const mixer=new T.AnimationMixer(body)
-   for(const clip of src.animations)this.actions.set(clip.name,mixer.clipAction(clip))
+   this.actions.set('breathing_idle',mixer.clipAction(src.animations.find(c=>c.name==='Idle')!))
+   for(const name of ['waving','thumbs_up'])this.actions.set(name,mixer.clipAction(library.animations.find(c=>c.name===name)!))
    for(const name of ['breathing_idle','waving','thumbs_up']){
     if(!this.actions.has(name))throw Error('Missing guide clip '+name)
    }
    body.traverse(o=>{if(o instanceof T.Mesh){o.receiveShadow=o.castShadow=true;o.frustumCulled=false}})
    const {x,z}=guidePost
    this.group.position.set(x,g.city.surface(x,z)+.009,z)
-   this.group.rotation.y=-.35
+   this.group.rotation.y=Math.PI-.35
    this.group.add(body,contact(.9,.68,.62))
    this.district.lighting.bind(body)
    this.mixer=mixer
@@ -91,7 +93,7 @@ export class FieldGuide {
   if(!this.group.visible)return
   const delta=Math.min(dt,.1)
   const angle=Math.atan2(g.player.x-guidePost.x,g.player.z-guidePost.z)
-  this.group.rotation.y=blendAngle(this.group.rotation.y,clamp(angle,-1.48,1.48),ease(5,delta))
+  this.group.rotation.y=blendAngle(this.group.rotation.y,Math.PI+clamp(angle,-1.48,1.48),ease(5,delta))
   if(cue)this.play(cue)
   else if(reduced||this.playing!.time>=this.playing!.getClip().duration-.23)this.play('breathing_idle')
   this.mixer.update(delta)

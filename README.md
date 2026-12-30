@@ -4,6 +4,17 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.44.0　인물 11명과 한이솔의 의상
+
+[인물 관찰실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#body) · [윤도하](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html?actor=doha#face) · [삼성역 모듈 회수](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=ss05)
+
+인물과 의상 목록에서 한이솔의 재킷, 반팔과 레깅스, 크롭티와 청바지, 반팔과 치마를 선택하고 **게임에 적용**을 누르세요. 같은 브라우저에서 다음에 게임을 열 때 적용합니다. 이너와 다른 인물 10명은 관찰 전용입니다. 진행 기록, 재킷 색상, 의상 선택은 각각 따로 저장합니다.
+
+- 제공된 [모델 모음 안내](public/models/ro/README_KO.txt)의 인물 GLB 15개를 그대로 보관합니다. 차량 파일은 유지했습니다. 역할별 외형은 `src/residents.ts`에서 지정합니다. 여러 역할이 같은 인물 모델을 사용합니다.
+- `npm run dev`와 `npm run build`는 `tsx tools/gcd.mjs cast`를 실행합니다. 최초 실행 때 고정된 해시로 확인한 OpenGame GCD 동작 원본을 내려받습니다. 인사와 지시 등 14개 동작을 이식하고, 원거리용 인물 10명과 함께 게임 전용 `avenue.glb`에 저장합니다. 이 파일과 GCD 원본은 Git에 포함하지 않습니다.
+- 인물마다 가까이에서는 원본 재질과 얼굴 표정을, 멀리에서는 같은 뼈에 연결한 단일 메시를 사용합니다. 커피잔과 지팡이는 새 손의 좌표로 옮기고, 자전거와 버스 승차 동작은 별도 장면에서만 불러옵니다.
+- `node --import tsx --test tests/uploaded-cast.test.ts`로 관절 순서와 스키닝 가중치, 의상 저장, 소품 위치와 핸들 접촉을 확인합니다. Godot 검증 명령은 아래에 있습니다.
+
 ## 1.43.0　재킷과 움직임
 
 [재킷 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#jacket) · [운전석에서 제동](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#seat) · [삼성역 도보](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=han-walk)

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {GLTF} from 'three/addons/loaders/GLTFLoader.js'
+import {outfits,castList} from './wardrobe'
 import {clamp} from '../math'
 import type {Expression} from './expression'
 
@@ -14,7 +15,7 @@ export const roadCars=['hatch','sport','van','bus','sedan','taxi','suv','truck',
 const aliases:Record<string,string>={
  'isol-han':'han_isol',citizen:'npc_office_m',citizen_f:'npc_office_f',courier:'npc_hoodie',haru:'bus'
 }
-const people=new Set(['han_isol',...pedestrians.flat()])
+const people=new Set<string>([...outfits,...castList].map(([id])=>id))
 export function roadAsset(id:string){
  const name=aliases[id]??id
  return people.has(name)||roadCars.includes(name)?name:undefined
@@ -27,6 +28,7 @@ for(const side of ['L','R']){
   thigh:'Thigh',shin:'Calf',foot:'Foot',toe:'Sole',finger3_1:'Digits',finger3_3:'Tips'
  }))joints[key+'_'+side]=name+side
 }
+export const jointName=(key:string)=>joints[key]??key
 const actions:Record<string,string>={
  idle:'Idle',walk:'Walk',run:'Run',sprint:'Sprint',drive:'Drive',steer:'Steer',
  enter_car:'Enter',exit_car:'Exit',pulse:'Repair',ride:'Ride',talk:'Answer'
@@ -34,7 +36,7 @@ const actions:Record<string,string>={
 
 function actor(g:GLTF){
  g.scene.traverse(node=>{
-  if(node instanceof T.Bone)node.name=joints[node.name]??node.name
+  if(node instanceof T.Bone)node.name=jointName(node.name)
  })
  // Animation tracks bind by node name. Rename the tracks with their bones.
  for(const clip of g.animations){
@@ -108,6 +110,11 @@ export function roadExpression(root:T.Object3D):Expression{
  }
 }
 
+// The plane fitted through the three uploaded steering rims has a normal
+// of (0, .4694, .8830). Share it between the studio and the street.
+export const rimTilt=28*Math.PI/180
+export const columnAxis=new T.Vector3(0,-Math.sin(rimTilt),-Math.cos(rimTilt))
+
 const wheelNames=['front_left','front_right','rear_left','rear_right']
 // In the source GLBs the steering wheel is a set of material primitives
 // inside the body. Reparent them about the centre of the rim, in metres.
@@ -143,9 +150,11 @@ export function prepareRoadAsset(g:GLTF,id:string){
  // Remove only the exporter conversion from -Z to +Z. The game already
  // uses -Z for both the actor and the car. Never rotate the skin alone.
  const model=g.scene.children[0]
- if(model.userData.name!==id)throw Error('Unexpected GLB root for '+id)
+ const root=id.startsWith('han_isol_')?'han_isol':id
+ if(model.userData.name!==root)throw Error('Unexpected GLB root for '+id)
  model.quaternion.identity()
- g.scene.userData.roadModel=id
+ g.scene.userData.roadModel=root
+ g.scene.userData.sourceId=id
  if(people.has(id))actor(g)
  else vehicle(g.scene)
  return g

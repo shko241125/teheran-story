@@ -2,6 +2,7 @@ import * as T from 'three'
 import {clamp,frameSeconds} from './math'
 import {cache,model} from './view/assets'
 import {steeringStudy} from './view/motion-study'
+import {castList,equip,equipped,outfits,playable} from './view/wardrobe'
 import {saveJacket} from './view/activewear'
 import {Studio} from './view/studio'
 
@@ -18,9 +19,9 @@ const steer=['좌회전','정면','우회전']
 const shots=[
  {target:[0,1.557,-.01],h:-2.88,v:.063,d:.75,span:.353,width:.68,pan:.15,choices:['기본','미소','집중','대화'],tip:'화면을 누르면 시선이 따라옵니다.'},
  {target:[0,.86,0],h:-2.79,v:.025,d:2.73,span:2.12,width:.44,pan:.81,choices:walk,tip:'걷기와 달리기를 선택하고 화면을 돌려 자세를 살펴보세요.'},
- {target:[0,1.43,.084],h:-.32,v:.16,d:.72,span:.59,width:.56,pan:.23,choices:walk,tip:'화면을 돌려 묶은 머리를 살펴보세요.'},
+ {target:[0,1.43,.084],h:-.32,v:.16,d:.72,span:.59,width:.56,pan:.23,choices:walk,tip:'화면을 돌려 머리 모양을 살펴보세요.'},
  {target:[-.018,1.51,.049],h:-.85,v:.16,d:.49,span:.208,width:.84,pan:.13,choices:walk,tip:'귓불 아래부터 옷깃까지 돌려 보세요.'},
- {target:[-.36,.943,.315],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'조향과 가속, 제동에 따른 자세와 재킷 움직임을 살펴보세요.'},
+ {target:[-.36,.943,.315],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'조향과 가속, 제동에 따른 자세를 살펴보세요.'},
  {target:[-.007,.005,-.047],h:.85,v:.46,d:.397,span:.242,width:1.17,pan:.078,choices:[...steer,'연속'],tip:'연속을 누른 뒤 조향 중에 멈춰 양팔과 손목을 비교하세요.'}
 ]
 const flexAngles=[45,75,90,105,120,135]
@@ -43,7 +44,34 @@ function error(reason:unknown){
 
 async function start(){
  const coarse=matchMedia('(pointer: coarse)').matches
- cache.set('isol',await model('isol-han'))
+ const picker=get<HTMLSelectElement>('#actor'),apply=get<HTMLButtonElement>('#equip')
+ const query=new URL(location.href)
+ const id=query.searchParams.get('actor')??''
+ for(const [name,options] of [['한이솔 · 게임 의상',outfits],['관찰 전용',castList]] as const){
+  const group=document.createElement('optgroup')
+  group.label=name
+  for(const [key,label] of options)group.append(new Option(playable(key)?'한이솔 · '+label:label,key))
+  picker.append(group)
+ }
+ picker.value=playable(id)||castList.some(([key])=>key===id)?id:equipped()
+ const selected=picker.value
+ document.title=picker.selectedOptions[0].text+' · '+document.title
+ picker.onchange=()=>{
+  // One WebGL context and one cast member per visit, even on small phones.
+  const dest=new URL(location.href)
+  dest.searchParams.set('actor',picker.value)
+  location.replace(dest.href)
+ }
+ cache.set('isol',await model(selected))
+ if(playable(selected)){
+  apply.hidden=false
+  const state=()=>{
+   apply.disabled=equipped()===selected
+   apply.textContent=apply.disabled?'게임 적용 중':'게임에 적용'
+  }
+  apply.onclick=()=>{if(equip(selected))state();else apply.textContent='저장 불가'}
+  state()
+ }
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.toneMappingExposure=.88
@@ -90,9 +118,9 @@ async function start(){
  function showBoth(active:boolean){
   both=active
   get('#focusTools').hidden=view!==1&&!both
-  garment.hidden=view!==1||!s.actor.activewear
+  garment.hidden=view!==1
   mark(garment,jacket)
-  garment.textContent=jacket?'전신 보기':'재킷'
+  garment.textContent=jacket?'전신 보기':s.actor.activewear?'재킷':'의상'
   get('#fits').hidden=!s.actor.activewear||!jacket&&view!==4
   showFit()
   flexFocus.hidden=view!==1||flex||back||sprint||jacket
@@ -217,7 +245,7 @@ async function start(){
    effort.hidden=!!s.actor.skin.userData.roadModel||n!==1&&n<4
    showBoth(false)
    reset();light(lighting)
-   get('#tip').textContent=jacket?'동작을 고르고 두 재킷을 비교하세요. 선택한 옷은 이 기기에서 다음 게임을 열 때 적용됩니다.':flex?'양쪽 팔꿈치를 같은 각도로 굽힙니다. 각도를 바꾸고 화면을 돌려 윤곽을 확인하세요.':sprint?'일시 정지 후 한 프레임씩 넘겨 팔꿈치와 어깨의 윤곽을 살펴보세요.':back?'화면을 돌려 등과 어깨를 살펴보세요.':shot.tip
+   get('#tip').textContent=jacket?(s.actor.activewear?'동작을 고르고 두 재킷을 비교하세요. 게임에 적용한 의상은 다음에 게임을 열 때 반영됩니다.':'동작을 고르고 상체와 옷의 움직임을 확인하세요.'):flex?'양쪽 팔꿈치를 같은 각도로 굽힙니다. 각도를 바꾸고 화면을 돌려 윤곽을 확인하세요.':sprint?'일시 정지 후 한 프레임씩 넘겨 팔꿈치와 어깨의 윤곽을 살펴보세요.':back?'화면을 돌려 등과 어깨를 살펴보세요.':shot.tip
    const choices=jacket?jacketMoves:flex?flexAngles.map(a=>a+'°'):shot.choices
    get('#poses').setAttribute('aria-label',flex?'팔꿈치 굽힘 각도':'표정과 동작')
    get('#poses').replaceChildren(...choices.map((text,i)=>{
@@ -312,7 +340,7 @@ async function start(){
  canvas.addEventListener('pointerdown',()=>setSpin(false))
  for(const type of ['pointermove','pointerup','wheel'])canvas.addEventListener(type,sync,{passive:true})
  addEventListener('keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLInputElement)return
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target===picker||e.target instanceof HTMLInputElement)return
   if(e.key===' '&&(e.target as HTMLElement)?.tagName==='BUTTON'&&document.activeElement?.matches(':focus-visible'))return
   if(e.key===' ')pause(!paused)
   else if(e.key==='.')frame()

@@ -2806,6 +2806,14 @@ TripoSG — MIT, Copyright (c) VAST-AI-Research and contributors, https://github
 CMU Graphics Lab Motion Capture Database
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
+Version 1.44 uses the supplied Teheran-ro models for all human geometry.
+The models retain the MakeHuman, TripoSG and CMU credits above.
+Fourteen gestures from the OpenGame GCD Marek Jankowski preset have
+been retargeted for in-game use. No standalone redistribution.
+https://opengame.io/gcd/marek-jankowski
+https://github.com/opengamehq/game-character-database/blob/main/LICENSE.md
+
+Earlier versions and archived screenshots
 Samseong Station guide — Marek Jankowski, OpenGame Game Character Database
 https://opengame.io/gcd/marek-jankowski
 The game incorporates a compressed character with breathing_idle, waving and thumbs_up.

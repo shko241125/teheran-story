@@ -1,4 +1,4 @@
-import {RoadSteering} from './road-pack'
+import {rimTilt,RoadSteering} from './road-pack'
 import {ShoulderMotion} from './shoulder-shell'
 import {Effort} from './muscle'
 import * as T from 'three'
@@ -29,7 +29,26 @@ const orientation=new T.Quaternion(),motion=new T.Quaternion(),hub=new T.Vector3
 const wristAim=new T.Vector3(),palmAim=new T.Vector3(),hint=new T.Vector3()
 const knuckle=new T.Vector3(),grasp=new T.Vector3(),metacarpal=new T.Vector3()
 const rimOrientation=new T.Quaternion(),identity=new T.Quaternion()
+const toRim=new T.Matrix4(),fromRim=new T.Matrix4()
+const unpitch=new T.Matrix4().makeRotationX(-rimTilt)
+const nearest=new T.Vector3()
+// The centre of the leather is 181 mm from the hub. In the unpitched
+// wheel frame the outer edge lies at 193 mm. Leave room for the skin.
+function onRing(point:T.Vector3,radius:number,depth:number){
+ point.applyMatrix4(toRim)
+ const scale=radius/Math.max(.01,Math.hypot(point.x,point.y))
+ return point.set(point.x*scale,point.y*scale,depth).applyMatrix4(fromRim)
+}
+function wrapJoint(joint:T.Object3D,next:T.Object3D,radius:number,depth:number,limit:number){
+ position(joint,knuckle);position(next,grasp)
+ onRing(nearest.copy(grasp),radius,depth)
+ lower.subVectors(grasp,knuckle).normalize()
+ aim.subVectors(nearest,knuckle).normalize()
+ const angle=lower.angleTo(aim)
+ if(angle>.001)swing(joint,lower,aim.lerpVectors(lower,aim,Math.min(1,limit/angle)))
+}
 class Arm {
+ private fingers:{first:T.Object3D;joint:T.Object3D;tip:T.Object3D;start:T.Quaternion;base:T.Quaternion}[]=[]
  private side:number
  private rim?:T.Object3D
  private frame?:WristFrame
@@ -39,6 +58,13 @@ class Arm {
  private base=[new T.Quaternion(),new T.Quaternion(),new T.Quaternion(),new T.Quaternion()]
  constructor(person:ActorView,side:string){
   this.side=side==='R'?1:-1
+  if(person.skin.userData.roadModel){
+   for(const digit of [2,3,4,5,1]){
+    const joint=person.skin.getObjectByName('finger'+digit+'_2_'+side)!
+    const tip=person.skin.getObjectByName(digit===3?'Tips'+side:'finger'+digit+'_3_'+side)!
+    this.fingers.push({first:joint.parent!,joint,tip,start:new T.Quaternion(),base:new T.Quaternion()})
+   }
+  }
   this.rim=person.skin.getObjectByName('Rim'+side)
   if(this.rim&&person.skin.getObjectByName('Elbow'+side))this.frame=new WristFrame(person.skin,side)
   this.digits=person.skin.getObjectByName('Digits'+side)!
@@ -48,6 +74,7 @@ class Arm {
   if(!this.adjusted)return
   this.adjusted=false
   this.bones.forEach((b,i)=>b.quaternion.copy(this.base[i]))
+  for(const f of this.fingers){f.first.quaternion.copy(f.start);f.joint.quaternion.copy(f.base)}
   this.frame?.reset()
   if(this.rim){this.rim.quaternion.identity();this.rim.position.setScalar(0)}
  }
@@ -55,8 +82,30 @@ class Arm {
   this.adjusted=true
   const [,arm,forearm,hand]=this.bones
   this.bones.forEach((b,i)=>this.base[i].copy(b.quaternion))
+  for(const f of this.fingers){f.start.copy(f.first.quaternion);f.base.copy(f.joint.quaternion)}
   position(arm,shoulder);position(forearm,elbow);position(hand,wrist)
   hand.getWorldQuaternion(orientation)
+ }
+ seat(){
+  this.begin()
+  // Preserve the sampled wrist orientation and position along the rim.
+  // Close the radial gap with elbow rotation, never by scaling the arm.
+  position(this.digits,knuckle)
+  target.copy(wrist).add(onRing(nearest.copy(knuckle),.205,-.008)).sub(knuckle)
+  this.solve()
+  for(const f of this.fingers){
+   // Guide the two phalanges around the back and inside of the rim.
+   // The tangential coordinate is free so neighbouring fingers stay apart.
+   if(f.joint.name.startsWith('finger1_')){
+    // The thumb opposes the other digits on the near side.
+    const tip=position(f.tip,grasp).applyMatrix4(toRim)
+    const proximity=1-smooth(.014,.029,Math.hypot(Math.hypot(tip.x,tip.y)-.181,tip.z))
+    if(proximity>0)wrapJoint(f.joint,f.tip,.148,.018,.62*proximity)
+    continue
+   }
+   wrapJoint(f.first,f.joint,.190,-.026,.68)
+   wrapJoint(f.joint,f.tip,.159,-.015,.60)
+  }
  }
  pose(steer:number,contact:number){
   this.begin()
@@ -269,6 +318,11 @@ export class DriverGrip {
  pose(car:CarView,dt=1/60,quiet=false){
   if(this.sampled){
    if(Math.abs(car.angle)>.00001)this.sampled.apply(car.angle/STEERING_LIMIT)
+   car.root.updateWorldMatrix(true,true)
+   fromRim.multiplyMatrices(car.steering.matrixWorld,unpitch)
+   toRim.copy(fromRim).invert()
+   for(const arm of this.arms)arm.seat()
+   this.adjusted=true
    return
   }
   this.pressure?.step(car.angle,dt,quiet)

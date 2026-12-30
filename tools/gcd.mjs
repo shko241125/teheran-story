@@ -85,7 +85,10 @@ async function guide(bytes){
 }
 
 const [name,json='{}']=process.argv.slice(2)
-if(name==='guide'||name==='game'){
+if(name==='cast'){
+ const {bakeCast}=await import('./actors/avenue.ts')
+ await bakeCast(await source(id,digest,true))
+}else if(name==='guide'||name==='game'){
  const motion=await source(id,digest,true)
  await guide(motion)
  if(name==='game'){

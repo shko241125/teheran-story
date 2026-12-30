@@ -175,3 +175,24 @@ input{width:clamp(78px,9vw,155px);margin:0;accent-color:var(--accent);height:26p
  #fits{top:auto;bottom:7px}
  #fits button,#jacketFocus{min-height:39px}
 }
+
+/* Keep the model picker outside the rotating and zoomable viewport. */
+.identity h2{display:flex;margin-top:8px}
+#actor{font:750 15px THRKR,sans-serif;cursor:pointer;min-width:0;width:206px;height:43px;padding:0 7px;border:1px solid var(--line);border-radius:10px;background:#0a151fe8;color:white;text-overflow:ellipsis}
+#equip{margin-top:5px;color:var(--accent);border:1px solid var(--line);background:#10202a;min-height:33px;font-size:13px}
+#equip:disabled{color:#d1e2eb;background:none;border-color:transparent;cursor:default}
+#equip:disabled:before{content:'✓';color:var(--accent);margin-right:6px}
+@media(max-width:960px){#actor{width:169px;font-size:13px}}
+@media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ main{--id:83px}
+ .identity{display:block;min-width:0}
+ .identity h2{margin:0}
+ .identity small{display:none}
+ #actor{width:calc(100vw - 190px);max-width:220px;height:39px}
+ #equip{margin:2px 0 0;min-height:31px;font-size:12px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #actor{width:clamp(112px,23vw,172px);height:35px;font-size:12px}
+ .identity h2{margin:0}
+ #equip{margin:2px 0 0;min-height:29px;font-size:12px}
+}

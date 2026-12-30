@@ -2,29 +2,22 @@ import * as T from 'three'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import type {Game} from '../game'
 import type {Walker} from '../traffic'
-import {assignments,crowdBudget,streetLooks} from '../residents'
+import {assignments,crowdBudget,face as source} from '../residents'
 import {blendAngle,clamp,dist,ease} from '../math'
 import {cache,contact,model} from './assets'
 import {expressionAt} from '../field-talk'
-import {fitMotion,restPitch} from './stance'
 import type {District} from './environment'
 
-const shared='mission/street-office'
-const source=(look:string)=>(streetLooks as readonly string[]).includes(look)?'mission/street-'+look:look
-const idle=['breathing_idle','standing_idle','neutral_idle','happy_idle','look_around_idle','bored_idle']
-const walks=['standard_walk','happy_walk','swagger_walk','strut_walk']
-const greeting=['head_nod_yes','acknowledging','thankful','laughing','shrugging','clapping','cheering']
-export const residentClips=shared
+export const residentClips='mission/avenue'
 export const modelFor=source
+const greeting=['head_nod_yes','acknowledging','thankful','laughing','shrugging','clapping','cheering']
 
-// Rebind the office worker's motion clips by name on each Mixamo rig.
-// Older GLBs still use their own skeleton and embedded walk/idle pair.
 class Resident {
  readonly root=new T.Group()
  private mixer:T.AnimationMixer
  private clips:Map<string,T.AnimationClip>
  private active?:T.AnimationAction
- private face?:number[]
+ private faces:{values:number[];keys:number[]}[]=[]
  private near:T.Mesh[]=[]
  private far:T.Mesh[]=[]
  private shadow=contact(.86,.63,.57)
@@ -33,21 +26,25 @@ class Resident {
  private nextSample=0
  private serial=-1
  private event=-1
- private imported:boolean
  constructor(readonly look:string,scene:T.Group,district:District){
   const id=source(look),src=cache.get(id)!
   const skin=clone(src.scene)
-  this.imported=id!==look
-  const pitch=this.imported?restPitch(skin):0
-  if(this.imported)skin.rotation.y=Math.PI
+  const library=cache.get(residentClips)!
+  // Use exactly the same skeleton for both distance levels, so changing
+  // detail cannot change the pose or restart a step.
+  const template=library.scene.getObjectByName('far_'+id) as T.SkinnedMesh
+  const near=skin.getObjectByProperty('isSkinnedMesh',true) as T.SkinnedMesh
+  const far=new T.SkinnedMesh(template.geometry,template.material)
+  far.bind(near.skeleton,near.bindMatrix)
+  skin.add(far)
   this.root.add(skin,this.shadow);this.root.name='Resident_'+look
   this.shadow.position.y=.017
   this.mixer=new T.AnimationMixer(skin)
-  const clips=this.imported?cache.get(shared)!.animations:src.animations
-  this.clips=new Map(clips.map(clip=>[clip.name,this.imported?fitMotion(clip,pitch):clip]))
+  this.clips=new Map([...src.animations,...library.animations].map(clip=>[clip.name,clip]))
   skin.traverse(m=>{
    if(m instanceof T.Mesh){
-    if(m.morphTargetDictionary?.Speech!==undefined)this.face=m.morphTargetInfluences
+    const dict=m.morphTargetDictionary
+    if(dict?.blink!==undefined)this.faces.push({values:m.morphTargetInfluences!,keys:[dict.open,dict.smile,dict.up,dict.blink]})
     m.frustumCulled=false;m.receiveShadow=true
     if(m.material.name.startsWith('AvenueDistant'))this.far.push(m)
     else this.near.push(m)
@@ -96,21 +93,24 @@ class Resident {
   const moving=v.free&&v.pause<=0&&v.pace>.17
   const phase=(v.serial*.61803399)%1
   const reduced=g.state.settings.reduced
-  const walk=v.journey?'standard_walk':v.speed>2?'jogging':walks[v.serial%walks.length]
-  const stand=v.journey&&!reduced?'look_around_idle':reduced?'breathing_idle':idle[v.serial%idle.length]
-  const speed=clamp(v.speed*v.pace/(v.scale*(v.speed>2?2.4:1.42)),.45,1.32)
-  if(!this.imported)this.pose(moving?'Walk':'Idle',moving?speed:1,phase)
-  else if(moving)this.pose(walk,speed,phase)
+  const walk=v.speed>2?'Run':v.speed>1.58?'walk_brisk':'Walk'
+  const stand=!v.journey&&!reduced&&v.serial%5===0?'idle_phone':'Idle'
+  const speed=clamp(v.speed*v.pace/(v.scale*(v.speed>2?2.4:walk==='walk_brisk'?1.72:1.42)),.45,1.32)
+  if(moving)this.pose(walk,speed,phase)
   else if(v.pair!==undefined&&!reduced){
    // Alternate the listener's response instead of synchronizing both actors.
    const beat=Math.floor((g.time+Math.floor(v.pair/2)*2.3)/3.9)
    if(beat!==this.event){
     this.event=beat
     if(beat%2===v.pair%2)this.pose(greeting[(beat+v.pair)%greeting.length],1,0,true)
-    else this.pose('standing_idle',1,phase)
+    else this.pose('Idle',1,phase)
    }
-   if(this.active?.clampWhenFinished&&this.active.time>this.active.getClip().duration-.27)this.pose('neutral_idle',1,phase)
+   if(this.active?.clampWhenFinished&&this.active.time>this.active.getClip().duration-.27)this.pose('Idle',1,phase)
   }else this.pose(stand,.93+phase*.12,phase)
+  if(detail){
+   const blink=reduced?0:Math.max(0,1-Math.abs((g.time+phase*3.79)%3.79-.12)/.10)
+   for(const {values,keys} of this.faces)values[keys[3]]=blink
+  }
   this.draw(dt,range,detail,changed)
  }
  mission(job:typeof assignments[number],g:Game,dt:number,range:number,detail:boolean){
@@ -126,11 +126,11 @@ class Resident {
    this.event=cue.start
    this.pose(cue.gesture,1,0,true)
   }else if(!this.active||reduced||this.active.time>this.active.getClip().duration-.25){
-   this.pose('breathing_idle')
+   this.pose('Idle')
   }
-  if(this.face&&detail){
+  if(this.faces.length&&detail){
    const values=expressionAt(g.fieldTalk,job.look,g.time,reduced)
-   for(let i=0;i<4;i++)this.face[i]+=(values[i]-this.face[i])*ease(i===3?44:24,dt)
+   for(const f of this.faces)for(let i=0;i<4;i++)f.values[f.keys[i]]+=(values[i]-f.values[f.keys[i]])*ease(i===3?44:24,dt)
   }
   this.draw(dt,range,detail,first)
  }

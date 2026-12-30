@@ -1,5 +1,7 @@
+import {episodeActor} from './performance'
+import {equipped} from './wardrobe'
 import {Activewear} from './activewear'
-import {prepareRoadAsset,roadAsset} from './road-pack'
+import {columnAxis,prepareRoadAsset,roadAsset} from './road-pack'
 import {alignHan,centreJoints} from './han-alignment'
 import {releaseYoke} from './han-yoke'
 import * as T from 'three'
@@ -21,7 +23,6 @@ import {stopLamp,guideHeight} from './stoplamp'
 import {foilLift,foilTravel,foilAngle} from '../aero'
 import type {City} from '../city'
 import {clamp,type Pose} from '../math'
-const columnAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 export const cache=new Map<string,GLTF>()
 const pending=new Map<string,Promise<GLTF>>()
@@ -29,7 +30,11 @@ export async function model(id:string){
  if(!pending.has(id)){
   const imported=roadAsset(id)
   const path=imported?'ro/'+imported:id
-  const job=loader.loadAsync('/models/'+path+'.glb').then(gltf=>{
+  // Keep the episode's hand props and authored performances, replacing
+  // only the human geometry. Never put a role-specific clip in the shared rig.
+  const role=id==='minseo'?'ian':id==='dawn-rider'?'npc_hoodie':id==='isol-day'?(cache.get('isol')?.scene.userData.sourceId??equipped()):undefined
+  const job=id==='taeseong'?model('npc_office_m'):loader.loadAsync('/models/'+path+'.glb').then(async gltf=>{
+   if(role)return episodeActor(id,gltf,await model(role))
    if(imported)return prepareRoadAsset(gltf,imported)
    if(gltf.scene.getObjectByName('Han_Isol'))gltf.animations.forEach(alignHan)
    // glTF requires the same number of shape keys on all primitives.
@@ -248,7 +253,7 @@ export class ActorView {
    }
   })
   if(this.facialMotion&&this.windowLight)installEars(this.skin,this.windowLight)
-  if(this.skin.userData.roadModel==='han_isol')this.activewear=new Activewear(this.skin)
+  if(this.skin.userData.sourceId==='han_isol')this.activewear=new Activewear(this.skin)
   this.cups(false,false)
   this.play('Idle')
  }

@@ -10,6 +10,7 @@ import {Recovery} from './recovery'
 import {ExhibitPanels} from './dashboard'
 import {ElbowStudy} from './elbow-study'
 import {MotionStudy} from './motion-study'
+import {columnAxis} from './road-pack'
 import {DriverGrip} from './grip'
 import {Seatbelt} from './restraint'
 import {ActorView,CarView} from './assets'
@@ -105,7 +106,6 @@ export class Studio {
  private readonly uniform=this.actor
  private day?:ActorView
  private readonly grip=new DriverGrip(this.actor)
- private readonly wheelAxis=new T.Vector3(0,-Math.sin(Math.PI/9),-Math.cos(Math.PI/9))
  seated=false
  readonly strides=new MotionStudy()
  readonly elbows=new ElbowStudy(this.actor.skin)
@@ -327,7 +327,7 @@ export class Studio {
  adjustZoom(factor:number){this.zoom=clamp(this.zoom*factor,.73,this.standalone?7:this.portrait?10.32:this.subject===3?6.24:2.33)}
  private turn(car:CarView,v:number){
   car.angle=v*STEERING_LIMIT
-  car.steering.quaternion.setFromAxisAngle(this.wheelAxis,car.angle)
+  car.steering.quaternion.setFromAxisAngle(columnAxis,car.angle)
   for(let j=0;j<2;j++)car.wheels[j].rotation.y=-v*(.5+v*(j?.05:-.05))
  }
  passenger(){
@@ -426,9 +426,9 @@ export class Studio {
      const a=this.spin?.58+.63*Math.sin(.81*this.clock):this.horizontal
      const v=this.elevation,d=.16*Math.cos(v)
      this.handOffset.set(d*Math.sin(a),.16*Math.sin(v),-d*Math.cos(a))
-     this.handOffset.applyAxisAngle(this.wheelAxis,car.angle)
+     this.handOffset.applyAxisAngle(columnAxis,car.angle)
      camera.position.copy(this.handCenter).add(this.handOffset)
-     this.handCenter.add(this.handOffset.set(-.012,.010,.002).applyAxisAngle(this.wheelAxis,car.angle))
+     this.handCenter.add(this.handOffset.set(-.012,.010,.002).applyAxisAngle(columnAxis,car.angle))
      camera.lookAt(this.handCenter)
      camera.fov=360/Math.PI*Math.atan(.398*Math.max(1,1.04/aspect)/this.zoom)
      camera.updateProjectionMatrix()

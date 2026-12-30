@@ -7,6 +7,9 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
  */
 export async function readRig(id:string,clipName?:string,geometry=true){
  const bytes=await readFile('public/models/'+id+'.glb')
+ return parseRig(bytes,clipName,geometry)
+}
+export function parseRig(bytes:Buffer,clipName?:string,geometry=true){
  const size=bytes.readUInt32LE(12),doc=JSON.parse(bytes.toString('utf8',20,20+size))
  if(geometry){
   for(const mesh of doc.meshes)for(const p of mesh.primitives)delete p.material

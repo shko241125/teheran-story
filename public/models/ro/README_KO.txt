@@ -3,8 +3,11 @@
 
 들어 있는 것
 ------------
-characters/  사람 11명 (GLB)
-  han_isol 한이솔(주인공)   doha 윤도하(주인공)   ian, rival, agent 이야기 속 인물
+characters/  사람 11명 (GLB 15개)
+  han_isol 한이솔(주인공, 재킷과 레깅스)   han_isol_tee 한이솔(반팔 티셔츠와 레깅스)
+  han_isol_crop_jeans 한이솔(크롭티와 청바지)   han_isol_tee_skirt 한이솔(반팔 티셔츠와 치마)
+  han_isol_base 한이솔(무늬 없는 민소매 이너와 속바지, 옷을 덧입히는 바탕)
+  doha 윤도하(주인공)   ian, rival, agent 이야기 속 인물
   npc_office_m, npc_office_f, npc_hoodie, npc_jogger, npc_elder, npc_padded 행인
 vehicles/    탈것 10대 (GLB)
   sedan 세단  taxi 택시  suv SUV  hatch 소형차  sport 스포츠카  van 승합차
@@ -23,6 +26,7 @@ Mac          USDZ는 스페이스 막대로 바로 보입니다. GLB는 Blender 
 Blender      파일 > 가져오기 > glTF 2.0 (.glb/.gltf)
 Unity        glTFast 패키지(com.unity.cloud.gltfast)를 넣고 GLB를 Assets 폴더로 끌어 놓습니다.
 Unreal       콘텐츠 브라우저로 GLB를 끌어 놓습니다(glTF 가져오기 기능).
+Godot 4      GLB를 프로젝트 폴더에 넣으면 장면으로 열립니다(Godot 4.6에서 뼈, 가중치, 동작, 표정을 확인했습니다).
 three.js     GLTFLoader 로 읽습니다.
 
 규격
@@ -40,7 +44,7 @@ three.js     GLTFLoader 로 읽습니다.
 -----------------------
 - 게임은 눈동자의 굴절, 피부에 스미는 빛, 옷감의 결을 셰이더로 그때그때 그립니다. 이 파일에는 그림으로 옮길 수 있는 것만 담았습니다.
 - 한이솔의 묶은 머리는 게임에서 가닥마다 움직이지만 여기서는 머리에 고정된 메시입니다.
-- 이마와 귀 앞의 가는 잔머리는 게임이 셰이더로 그리는 것이라 이 파일에는 없습니다. 머리 경계가 게임보다 뚜렷하게 보입니다.
+- 얼굴 옆으로 내려온 잔머리도 게임에서는 바람에 움직이지만 여기서는 머리에 고정된 메시입니다. 헤어라인의 아주 가는 솜털은 게임이 셰이더로 그리는 것이라 없고, 머릿결은 그림과 노멀 맵으로 칠해 두었습니다.
 - 게임은 이중 사원수로 관절을 이어 붙입니다. 대부분의 프로그램은 행렬 평균을 쓰므로 팔꿈치와 무릎을 깊이 굽히면 조금 얇아 보입니다.
 - 한이솔의 가슴과 엉덩이가 살짝 늦게 따라오는 움직임은 게임에만 있습니다.
 

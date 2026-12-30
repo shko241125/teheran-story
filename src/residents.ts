@@ -13,7 +13,7 @@ export const plazas=[
  {x:1212,z:-25.6,first:'market',second:'leather'},
  {x:842,z:-24.7,first:'elder',second:'host'},
  {x:-31,z:-21.9,first:'pack',second:'cafe'},
- {x:-590,z:-24,first:'coat',second:'office'},
+ {x:-590,z:-24,first:'elder',second:'office'},
  {x:-1116,z:-26,first:'cafe',second:'leather'}
 ] as const
 
@@ -24,10 +24,14 @@ export const assignments=[
  {post:yeoksam,stage:8,x:yeoksam.x-1.25,z:yeoksam.z-.61,look:'host',arrival:'formal_bow',success:'thankful'}
 ] as const
 
-// Clothes can change between roles, but never cast the same face twice
-// within sight of a meeting point when the city is populated.
-const sharedFaces:Record<string,string>={cafe:'office',host:'market',coat:'elder',pack:'leather',station:'leather'}
-export function face(look:string){return sharedFaces[look]??look}
+// Story roles remain stable even when multiple routes share one uploaded
+// model. Traffic uses the physical identity for spacing, as does the view.
+const roles:Record<Look,string>={
+ office:'npc_office_m',market:'npc_office_f',elder:'npc_elder',leather:'rival',
+ coat:'npc_padded',cafe:'npc_office_f',pack:'doha',station:'npc_hoodie',
+ rider:'npc_office_f',utility:'npc_padded',host:'ian'
+}
+export function face(look:string){return roles[look as Look]??look}
 
 export function crowdBudget(mobile:boolean,quality:number){
  if(quality===0)return {cap:7,detail:1,radius:7,visible:58}

@@ -9,6 +9,7 @@ import {isCab} from './citycars'
 import {Residents,residentClips} from './residents'
 import {RoadFleet} from './road-fleet'
 import {pedestrians,roadCars} from './road-pack'
+import {equipped} from './wardrobe'
 import {Ghost} from './ghost'
 import {carShade} from './occlusion'
 import {BusView} from './bus'
@@ -29,9 +30,13 @@ import type {City} from '../city'
 const tmp=new T.Object3D(),color=new T.Color()
 export async function loadFleet(){
  const low=VEHICLES.map(c=>c.id+'-low')
- const ids=['isol-han',...low,...roadCars,residentClips,...pedestrians.map(group=>group[0])]
- await Promise.all(ids.map(model))
- cache.set('isol',cache.get('isol-han')!)
+ const hero=equipped()
+ const ids=[...low,...roadCars,residentClips,...pedestrians.map(group=>group[0])]
+ const [lead]=await Promise.all([model(hero).catch(err=>{
+  if(hero==='han_isol')throw err
+  return model('han_isol')
+ }),...ids.map(model)])
+ cache.set('isol',lead)
  cache.set('haru',cache.get('bus')!)
  // The bus cabin and recorded encounter address the extras by role.
  for(const [i,name] of ['citizen','citizen_f','courier'].entries())cache.set(name,cache.get(pedestrians[i][0])!)
