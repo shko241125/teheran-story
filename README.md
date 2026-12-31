@@ -4,6 +4,17 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.45.0　차량 시승장
+
+[시승장](https://teheran-ro-blackout.steepcomet7.chatgpt.site/fleet.html) · [시내버스](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?vehicle=bus) · [스쿠터](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?vehicle=scooter)
+
+- 시승장에서 차량을 선택하면 삼성역에서 운전석 시점으로 시작합니다. 일시 정지 → 차고에서 차량을 다시 선택할 수 있습니다. 시승은 본편 세 차종과 저장 공간을 분리하며, 링크를 열 때마다 출발 위치를 초기화합니다.
+- `/?vehicle=종류`와 `/character.html?vehicle=종류#grip`에서 같은 모델과 조향 보정을 사용합니다. 종류는 `hatch`, `sport`, `van`, `sedan`, `taxi`, `patrol`, `suv`, `truck`, `bus`, `scooter`입니다.
+- 업로드한 차량 원본은 기존 `public/models/ro`와 바이트 단위로 일치합니다. `npm run models:traffic`으로 스쿠터를 제외한 도로 차량 9종의 원거리 메시를 재생성합니다. 차고 사진 24장은 게임의 차량과 인물을 렌더링해 교체했습니다. GLB의 차축 위치와 차체 크기를 시승용 시뮬레이션에 적용했습니다. 스쿠터는 앞뒤 두 바퀴를 표시하고 물리 계산에는 좌우로 좁게 배치한 네 접지점을 사용합니다.
+- `node --import tsx --test tests/test-drive.test.ts`는 경사진 차체에서 양손의 위치, 팔 길이와 손가락 방향을 점검하고 원거리 메시 크기와 삼각형 수를 검증합니다.
+
+[실제 운전 화면](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#fleet) · 운전대는 기울어진 고리, 스쿠터 손잡이는 양쪽으로 기울어진 원통으로 근사합니다. 손가락 관절을 먼저 조정하고 스키닝 직후 손 표면이 파고드는 부분을 vertex shader에서 보정합니다. 운전대의 스포크나 브레이크 레버 전체에 대한 정밀 접촉 계산은 포함하지 않습니다.
+
 ## 1.44.0　인물 11명과 한이솔의 의상
 
 [인물 관찰실](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html#body) · [윤도하](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html?actor=doha#face) · [삼성역 모듈 회수](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=ss05)

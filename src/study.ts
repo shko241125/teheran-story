@@ -6,6 +6,7 @@ import {castList,equip,equipped,outfits,playable} from './view/wardrobe'
 import {saveJacket} from './view/activewear'
 import {Studio} from './view/studio'
 
+import {vehicleById} from './fleet'
 const get=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!
 const buttons=(s:string)=>Array.from(document.querySelectorAll<HTMLButtonElement>(s))
 const canvas=get<HTMLCanvasElement>('#subject'),loading=get('#loading')
@@ -30,7 +31,7 @@ const jacketShot={target:[0,1.354,-.054],h:-2.52,v:.032,d:1.33,span:.91,width:.8
 const jacketMoves=['대기','걷기','달리기','질주','급정지']
 const sprintShot={target:[0,1.199,-.063],h:-1.87,v:.042,d:1.82,span:1.02,width:1.18,pan:.46}
 const backShot={target:[0,1.211,.036],h:-.12,v:.061,d:1.42,span:.84,width:.84,pan:.45}
-const armShot={target:[-.36,.70,-.14],h:1.68,v:.10,d:.70,span:.665,width:1.5,pan:.23}
+const armShot={target:[-.36,.722,-.18],h:.61,v:.43,d:.535,span:.655,width:1.36,pan:.23}
 const mark=(b:HTMLElement,active:boolean)=>b.setAttribute('aria-pressed',String(active))
 function error(reason:unknown){
  console.error(reason)
@@ -46,6 +47,12 @@ async function start(){
  const coarse=matchMedia('(pointer: coarse)').matches
  const picker=get<HTMLSelectElement>('#actor'),apply=get<HTMLButtonElement>('#equip')
  const query=new URL(location.href)
+ const testCar=vehicleById(query.searchParams.get('vehicle'))??vehicleById('sport')!
+ if(query.searchParams.has('vehicle')){
+  const link=get<HTMLAnchorElement>('.back')
+  link.href='/fleet.html'
+  link.textContent='차량 시승장'
+ }
  const id=query.searchParams.get('actor')??''
  for(const [name,options] of [['한이솔 · 게임 의상',outfits],['관찰 전용',castList]] as const){
   const group=document.createElement('optgroup')
@@ -220,9 +227,9 @@ async function start(){
   try{
    if(n>=4&&!s.cars[1]){
     loading.hidden=false;loading.textContent='운전석을 불러오는 중'
-    await model('sport')
+    await model(testCar.id)
     if(job!==token)return
-    s.addCar(1)
+    s.addCar(1,testCar)
    }
    // Changing the lens should preserve a paused running stride or
    // steering angle. Only a different rig needs to rebind the actor.
@@ -243,7 +250,7 @@ async function start(){
    back=n===1&&location.hash==='#back'
    sprint=n===1&&location.hash==='#sprint'
    effort.hidden=!!s.actor.skin.userData.roadModel||n!==1&&n<4
-   showBoth(false)
+   showBoth(n===5&&query.searchParams.has('vehicle'))
    reset();light(lighting)
    get('#tip').textContent=jacket?(s.actor.activewear?'동작을 고르고 두 재킷을 비교하세요. 게임에 적용한 의상은 다음에 게임을 열 때 반영됩니다.':'동작을 고르고 상체와 옷의 움직임을 확인하세요.'):flex?'양쪽 팔꿈치를 같은 각도로 굽힙니다. 각도를 바꾸고 화면을 돌려 윤곽을 확인하세요.':sprint?'일시 정지 후 한 프레임씩 넘겨 팔꿈치와 어깨의 윤곽을 살펴보세요.':back?'화면을 돌려 등과 어깨를 살펴보세요.':shot.tip
    const choices=jacket?jacketMoves:flex?flexAngles.map(a=>a+'°'):shot.choices
@@ -273,7 +280,10 @@ async function start(){
   const [x,base,z]=shot.target
   const mirror=view===5&&!both&&left
   if(view===5&&!both)wrists[mirror?1:0].getWorldPosition(target)
-  else target.set(0,0,0)
+  else if(view>=4){
+   target.copy(s.cars[1].driverOrigin)
+   target.x+=.36;target.y+=testCar.id==='scooter'?.39:.175;target.z-=.238
+  }else target.set(0,0,0)
   target.x+=mirror?-x:x;target.y+=base+shot.pan*Number(height.value)/100;target.z+=z
   // The door glass is close to the driver's left hand.
   const distance=mirror?.248:shot.d

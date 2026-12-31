@@ -69,6 +69,94 @@ const CARS: [Car; 3] = [
         steering: 0.585,
     },
 ];
+// Uploaded wheel centres and body envelopes in metres. Indices 0..2
+// retain the story tuning. Mass, brake and torque are gameplay tuning.
+fn test_chassis(kind: usize) -> Car {
+    match kind {
+        3 => Car {
+            track: 0.765,
+            front: -1.275,
+            rear: 1.275,
+            ..CARS[0]
+        },
+        4 => Car {
+            length: 4.58,
+            track: 0.8175,
+            r: 0.352,
+            front: -1.31,
+            rear: 1.31,
+            ..CARS[1]
+        },
+        5 => Car {
+            length: 5.25,
+            track: 0.8475,
+            r: 0.352,
+            front: -1.575,
+            rear: 1.575,
+            ..CARS[2]
+        },
+        6..=8 => Car {
+            width: 1.82,
+            length: 4.88,
+            track: 0.8025,
+            rear: 1.45,
+            accel: [4.4, 4.1, 5.7][kind - 6],
+            ..CARS[1]
+        },
+        9 => Car {
+            mass: 1940.,
+            width: 1.91,
+            length: 4.76,
+            r: 0.368,
+            track: 0.805,
+            front: -1.375,
+            rear: 1.375,
+            accel: 4.8,
+            ..CARS[1]
+        },
+        10 => Car {
+            mass: 2850.,
+            width: 1.91,
+            length: 5.22,
+            r: 0.345,
+            track: 0.75,
+            front: -1.375,
+            rear: 1.375,
+            accel: 2.95,
+            ..CARS[2]
+        },
+        11 => Car {
+            mass: 10500.,
+            width: 2.5,
+            length: 11.58,
+            mount: 0.8,
+            track: 1.07,
+            r: 0.485,
+            front: -3.,
+            rear: 3.,
+            accel: 2.1,
+            limit: 23.,
+            brake: 6.2,
+            steering: 0.72,
+        },
+        // Narrow paired suspension rays provide balance at a walking pace.
+        12 => Car {
+            mass: 230.,
+            width: 0.76,
+            length: 1.98,
+            mount: 0.37,
+            track: 0.26,
+            r: 0.245,
+            front: -0.655,
+            rear: 0.655,
+            accel: 3.8,
+            limit: 21.,
+            brake: 7.,
+            steering: 0.40,
+        },
+        _ => CARS[kind.min(2)],
+    }
+}
 struct Sim {
     world: PhysicsWorld,
     controller: Vehicle,
@@ -169,7 +257,7 @@ impl Sim {
         if self.world.bodies.contains(self.controller.chassis) {
             self.world.remove_body(self.controller.chassis);
         }
-        let c = CARS[kind.min(2)];
+        let c = test_chassis(kind);
         self.config = c;
         self.steer = 0.;
         self.pedal = 0.;

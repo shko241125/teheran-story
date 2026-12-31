@@ -88,7 +88,7 @@ function instruments(c:Ctx,g:Game){
   c.fillStyle=ratio>i/14?col:'#233854'
   c.fillRect(x,12,9,7)
  }
- label(c,['ONSAE  EV','SEONYUL  GT',crew?'CREW  12':'IEUM  V'][kind],320,42,25,'#c4daed',750,'center',168)
+ label(c,g.car.spec?.label??['ONSAE  EV','SEONYUL  GT',crew?'CREW  12':'IEUM  V'][kind],320,42,25,'#c4daed',750,'center',168)
  for(const i of [0,1]){
   const s=i?1:-1,x=320+s*288
   if(g.indicators.phase(g.time,s)){
@@ -219,7 +219,7 @@ export class Dashboard {
  // Update the flat panels independently of the 60 Hz physics step.
  prepare(g:Game,v:CarView,reset:boolean){
   if(!this.group.visible||this.current!==v)reset=true
-  this.group.visible=cockpitActive(g)
+  this.group.visible=cockpitActive(g)&&!v.scooter
   this.refresh=false
   if(!this.group.visible)return
   if(this.current!==v)this.attach(v,g)

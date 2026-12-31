@@ -22,9 +22,9 @@ export class Suspension {
  private readonly attitude=new T.Quaternion()
  private readonly offset=new T.Vector3()
  constructor(private kind:number,visual:T.Object3D,wheels:T.Object3D[],shadow:T.Object3D){
-  const left=wheels[0].position,right=wheels[1].position,rear=wheels[2].position
+  const left=wheels[0].position,right=wheels[1].position,rear=(wheels[2]??wheels[1]).position
   this.span=rear.z-left.z
-  this.track=right.x-left.x
+  this.track=right.x-left.x||.52
   this.centre=new T.Vector3(0,left.y,(left.z+rear.z)*.5)
   // The body mass is centred at z=0, not necessarily midway between
   // axles. Remove the static front/rear spring bias (stiffness 40/s²).

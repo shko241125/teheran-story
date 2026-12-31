@@ -42,6 +42,9 @@
 #boot small,#boot a{color:#cddae1;font-size:clamp(10px,.86vw,15px)}
 #boot a{text-decoration:none}
 #boot header a{margin-left:auto;letter-spacing:-.02em;padding:10px 14px;border:1px solid #e3ff557d;background:#07141ed4;color:#e3ff55;border-radius:8px;font-size:clamp(13px,1vw,18px)}
+#boot header a+a{margin-left:0}
+@media(max-width:480px){#boot header a{padding:9px 7px;font-size:12px}#boot header{gap:5px;letter-spacing:0}}
+@media(max-width:360px){#boot header i{display:none}#boot header b{font-size:15px}}
 #boot output{color:#e3ff55;font-weight:850;letter-spacing:.01em}
 #boot .retry{justify-self:start;background:#e3ff55;color:#0a191c;font-weight:710;padding:.8em 1.25em;border-radius:8px}
 @media(max-aspect-ratio:15/11) and (orientation:landscape){
@@ -81,7 +84,7 @@
 <section id="boot" aria-label="테헤란로 블랙아웃 시작">
  <picture><source media="(orientation:portrait)" srcset="/arrival-vertical.webp">
  <img src="/arrival.webp" alt="" fetchpriority="high"></picture>
- <header><b>14:17</b><i></i> SEOUL<a href="/character.html">인물 관찰실 ↗</a></header>
+ <header><b>14:17</b><i></i> SEOUL<a href="/fleet.html">시승장 ↗</a><a href="/character.html">인물 관찰실 ↗</a></header>
  <article>
   <h1>테헤란로<br><em>블랙아웃</em></h1>
   <h2>삼성에서 역삼까지, 신호를 되살려라</h2>

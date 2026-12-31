@@ -1,7 +1,8 @@
+import {vehicleById,type FleetModel} from '../fleet'
 import {episodeActor} from './performance'
 import {equipped} from './wardrobe'
 import {Activewear} from './activewear'
-import {columnAxis,prepareRoadAsset,roadAsset} from './road-pack'
+import {driverPosition,columnAxis,prepareRoadAsset,roadAsset} from './road-pack'
 import {alignHan,centreJoints} from './han-alignment'
 import {releaseYoke} from './han-yoke'
 import * as T from 'three'
@@ -103,6 +104,8 @@ export class CarView {
  angle=0
  wheels:T.Object3D[]=[]
  wheelH:number[]=[]
+ readonly spec:FleetModel
+ get scooter(){return this.spec.id==='scooter'}
  private suspension:Suspension
  private foil?:T.Object3D
  private home=0
@@ -120,16 +123,16 @@ export class CarView {
  rightDoor?:T.Object3D
  shadow:T.Mesh
  driver?:ActorView
- constructor(readonly kind:number,paint?:number){
-  const info=CARS[kind]
+ constructor(readonly kind:number,paint?:number,info=vehicleById(CARS[kind].id)!){
+  this.spec=info
   this.visual=cache.get(info.id)!.scene.clone(true)
   this.root.add(this.visual)
   this.foil=this.visual.getObjectByName('Aerofoil')
   this.home=this.foil?.position.y??0
   this.steering=this.visual.getObjectByName('steering')!
-  // The drive clip is authored in the car frame. Its grip centre is
-  // 0.86 m high and 0.44 m forward, independent of the physics chassis.
-  this.driverOrigin.copy(this.steering.position).sub(new T.Vector3(0,.86,-.44))
+  // Match each column's actual pivot. Reach is the seat setback in
+  // metres. Keep the scooter saddle on the supplied ride clip's pelvis.
+  driverPosition(info,this.steering,this.driverOrigin)
   this.shadow=contact(info.w*1.82,info.l*1.42,.92,true)
   this.root.add(this.shadow)
   const perCar=new Map<T.Material,T.Material>()
@@ -152,7 +155,7 @@ export class CarView {
    else o.material=o.material.map(m=>m===original?perCar.get(original)!:m)
   })
   this.door=this.visual.getObjectByName('door_L');this.rightDoor=this.visual.getObjectByName('door_R')
-  for(const name of ['FL','FR','RL','RR']){
+  for(const name of this.scooter?['FL','RL']:['FL','FR','RL','RR']){
    const wheel=this.visual.getObjectByName('wheel_'+name)!
    wheel.rotation.order='YXZ'
    this.wheels.push(wheel);this.wheelH.push(wheel.position.y)
@@ -185,9 +188,20 @@ export class CarView {
   if(this.foil)this.deploy(showTransfer?foilLift(Math.max(0,s[11])*3.6):0)
   this.shadow.position.y=.027
   this.angle=clamp(-(s[25]+s[26])*.83,-STEERING_LIMIT,STEERING_LIMIT)
+  if(this.scooter){
+   const turn=(s[25]+s[26])*.5
+   this.steering.rotation.y=turn*.68
+   for(let i=0;i<2;i++){
+    const j=i*2,w=this.wheels[i]
+    w.rotation.set((s[16+j]+s[17+j])*.5,i?0:turn,0,'YXZ')
+    w.position.y=this.wheelH[i]+(s[20+j]+s[21+j])*.5
+   }
+   for(const m of this.brakes)m.emissiveIntensity=s[27]?3.25:.62
+   return
+  }
   this.steering.quaternion.setFromAxisAngle(columnAxis,this.angle)
   for(let i=0;i<4;i++){
-   const wheel=this.wheels[i];wheel.rotation.set(s[16+i],i<2?s[25+i]:0,0,'YXZ')
+   const wheel=this.wheels[i];wheel.rotation.set(s[16+i],(i<2?s[25+i]:0)+(i%2?0:Math.PI),0,'YXZ')
    wheel.position.y=this.wheelH[i]+s[20+i]
    const caliper=wheel.getObjectByName("caliper_"+["FL","FR","RL","RR"][i]);if(caliper)caliper.rotation.x=-wheel.rotation.x
   }
@@ -287,7 +301,8 @@ export class ActorView {
   this.root.rotation.set(0,0,0)
   if(this.skin.userData.roadModel)this.root.position.copy(car.driverOrigin)
   else this.root.position.set(seat[0],seat[1]-.932,seat[2])
-  this.play('Drive',1,0)
+  this.play(car.scooter?'Scooter':'Drive',1,0)
+  this.shadow.visible=false
   this.mixer.update(.01)
  }
 }

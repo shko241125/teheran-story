@@ -199,9 +199,12 @@ export class Director {
   const turn=walk?blendAngle(g.camYaw,1.02,this.oblique):carCamera
   const pos=walk?g.person:g.car
   const power=smooth(4,41,g.car.speed)
-  const distance=walk?(farMode?4.4:3.23):nearMode?-1.17:(farMode?8.96:5.97)+(v.l-4.08)*.55+power*.95
+  // Allow the camera to see the bumper and road behind a long rear
+  // overhang. Put the forward camera ahead of the bus cabin.
+  const coach=!walk&&v.id==='bus'
+  const distance=walk?(farMode?4.4:3.23):nearMode?(coach?-5.62:-1.17):(farMode?8.96:5.97)+(v.l-4.08)*.55+power*.95+(coach?2.95:0)
   const back=lerp(distance*(vertical?1.26:1),vertical?2.72:2.13,walk?this.oblique:0)
-  const h=walk?1.88-.145*this.oblique:nearMode?v.h*.82:farMode?3.88:2.32+(v.h-1.5)*.7+.22*power
+  const h=walk?1.88-.145*this.oblique:nearMode?v.h*.82:coach?(farMode?5.4:4.1):farMode?3.88:2.32+(v.h-1.5)*.7+.22*power
   if(reset){this.back=back;this.height=h}
   this.back=lerp(this.back,back,ease(7.8,dt));this.height=lerp(this.height,h,ease(7.6,dt))
   const angle=g.camPitch
@@ -253,7 +256,7 @@ export class Director {
    py+=.031*g.shake*Math.sin(g.time*75)
    x+=.07*g.shake*Math.cos(g.time*57)
   }
-  const pitch=walk?clamp(Math.atan2(y-a,Math.hypot(dx,dz)*reach)+.018+.044*this.oblique,-.38,1.27):(nearMode?.026:farMode?.178:.106)+angle-grade.pitch
+  const pitch=walk?clamp(Math.atan2(y-a,Math.hypot(dx,dz)*reach)+.018+.044*this.oblique,-.38,1.27):(nearMode?.026:coach?(farMode?.214:.164):farMode?.178:.106)+angle-grade.pitch
   this.eye.set(x,py,z)
   const change=reset?1:ease(walk?27:38,dt)
   cam.position.lerp(this.eye,obstruction<.75?1:change)

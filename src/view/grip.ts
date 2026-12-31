@@ -1,3 +1,4 @@
+import {gripSurface} from './grip-contact'
 import {rimTilt,RoadSteering} from './road-pack'
 import {ShoulderMotion} from './shoulder-shell'
 import {Effort} from './muscle'
@@ -88,24 +89,43 @@ class Arm {
  }
  seat(){
   this.begin()
-  // Preserve the sampled wrist orientation and position along the rim.
-  // Close the radial gap with elbow rotation, never by scaling the arm.
+  // Work in the tilted, rotating wheel frame. The steering animation
+  // overshoots on the descending arm. Allow a little tangential give,
+  // keeping the middle knuckle on its own side at both steering stops.
   position(this.digits,knuckle)
-  target.copy(wrist).add(onRing(nearest.copy(knuckle),.205,-.008)).sub(knuckle)
+  const y=clamp(nearest.copy(knuckle).applyMatrix4(toRim).y,.006,.024)
+  nearest.set(this.side*Math.sqrt(.205**2-y*y),y,-.008).applyMatrix4(fromRim)
+  // During a deep turn the authored palm can roll right over the leather.
+  // Roll back around the tangent, pivoting about the middle knuckle.
+  const thumb=position(this.fingers[4].first,grasp).applyMatrix4(toRim)
+  const roll=clamp((.203-this.side*thumb.x)*9,-.18,.52)
+  aim.set(-this.side*y/.205,1,0).transformDirection(fromRim)
+  rotation.setFromAxisAngle(aim,this.side*roll)
+  orientation.premultiply(rotation)
+  target.subVectors(wrist,knuckle).applyQuaternion(rotation).add(nearest)
   this.solve()
   for(const f of this.fingers){
    // Guide the two phalanges around the back and inside of the rim.
    // The tangential coordinate is free so neighbouring fingers stay apart.
    if(f.joint.name.startsWith('finger1_')){
     // The thumb opposes the other digits on the near side.
-    const tip=position(f.tip,grasp).applyMatrix4(toRim)
-    const proximity=1-smooth(.014,.029,Math.hypot(Math.hypot(tip.x,tip.y)-.181,tip.z))
-    if(proximity>0)wrapJoint(f.joint,f.tip,.148,.018,.62*proximity)
+    wrapJoint(f.first,f.joint,.189,.039,.36)
+    wrapJoint(f.joint,f.tip,.165,.023,.46)
     continue
    }
-   wrapJoint(f.first,f.joint,.190,-.026,.68)
-   wrapJoint(f.joint,f.tip,.159,-.015,.60)
+   const little=f===this.fingers[3]
+   wrapJoint(f.first,f.joint,little?.194:.189,-.023,.78)
+   wrapJoint(f.joint,f.tip,little?.168:.162,-.010,.86)
   }
+ }
+ bar(){
+  this.begin()
+  orientation.premultiply(motion)
+  // The grip runs along X. Seat the proximal joint just over the
+  // cylinder, countering the turn with the elbow while preserving twist.
+  target.set(this.side*.296,.036,.060).applyMatrix4(fromRim)
+  target.sub(grasp.copy(this.digits.position).applyQuaternion(orientation))
+  this.solve()
  }
  pose(steer:number,contact:number){
   this.begin()
@@ -266,6 +286,7 @@ class Pressure {
 
 
 export class DriverGrip {
+ private surface?:ReturnType<typeof gripSurface>
  private sampled?:RoadSteering
  private adjusted=false
  private arms:Arm[]
@@ -274,7 +295,10 @@ export class DriverGrip {
  readonly effort?:Effort
  readonly shell?:ShoulderMotion
  constructor(p:ActorView){
-  if(p.skin.userData.roadModel)this.sampled=new RoadSteering(p.mixer,p.actions.get('Drive')!,p.actions.get('Steer')!)
+  if(p.skin.userData.roadModel){
+   this.sampled=new RoadSteering(p.mixer,p.actions.get('Drive')!,p.actions.get('Steer')!)
+   this.surface=gripSurface(p.skin)
+  }
   const fingers=fitPalms(p.skin)
   if(p.skin.getObjectByName('RimL')){
    const hinge=fitForearms(p.skin)
@@ -297,6 +321,7 @@ export class DriverGrip {
  // this frame. That also keeps a dismount from inheriting the last pose.
  restore(){
   this.sampled?.restore()
+  this.surface?.clear()
   this.pressure?.clear()
   if(!this.adjusted)return
   for(const arm of this.arms)arm.reset()
@@ -317,11 +342,23 @@ export class DriverGrip {
  }
  pose(car:CarView,dt=1/60,quiet=false){
   if(this.sampled){
+   if(car.scooter){
+    car.root.updateWorldMatrix(true,true)
+    const bar=car.steering
+    bar.parent!.getWorldQuaternion(inverse)
+    motion.copy(inverse).multiply(bar.quaternion).multiply(inverse.invert())
+    fromRim.copy(bar.matrixWorld)
+    for(const arm of this.arms)arm.bar()
+    this.surface?.seat(toRim.copy(fromRim).invert(),true)
+    this.adjusted=true
+    return
+   }
    if(Math.abs(car.angle)>.00001)this.sampled.apply(car.angle/STEERING_LIMIT)
    car.root.updateWorldMatrix(true,true)
    fromRim.multiplyMatrices(car.steering.matrixWorld,unpitch)
    toRim.copy(fromRim).invert()
    for(const arm of this.arms)arm.seat()
+   this.surface?.seat(toRim)
    this.adjusted=true
    return
   }

@@ -1,3 +1,4 @@
+import type {FleetModel} from './fleet'
 import type {City} from './city'
 import {clamp,type Pose} from './math'
 // Steering column travel in radians for the cockpit and character viewer.
@@ -20,7 +21,7 @@ export class Drive {
  private ptr=0
  snap=new Float32Array(32)
  kind=0
- constructor(private city:City,instance:WebAssembly.Instance){
+ constructor(private city:City,instance:WebAssembly.Instance,private demo?:FleetModel){
   const api=this.api=instance.exports as unknown as Api
   const t=city.data.terrain
   const upload=(array:ArrayLike<number>)=>{
@@ -40,10 +41,11 @@ export class Drive {
   }
   return this.snap
  }
+ get spec(){return this.demo?.kind===this.kind?this.demo:undefined}
  place(kind:number,p:Pose,speed=0){
   this.kind=kind
   const {x,z,yaw}=p,{pitch,roll}=this.city.grade(x,z,yaw)
-  return this.update(this.api.place(kind,x,this.city.height(x,z),z,yaw,pitch,roll,speed))
+  return this.update(this.api.place(this.spec?.physics??kind,x,this.city.height(x,z),z,yaw,pitch,roll,speed))
  }
  step(pedal:number,turn:number,brake=0,hand=false,grip=1,boost=0,assist=false){
   return this.update(this.api.drive(pedal,turn,brake,+hand,grip,boost,+assist))

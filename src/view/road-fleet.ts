@@ -96,6 +96,7 @@ export class RoadFleet{
    this.variants.set(car,isCab(car)?'taxi':group[next[car.kind]++%group.length])
   }
  }
+ variant(car:TrafficCar){return this.variants.get(car)??'bus'}
  insert(matrix:T.Matrix4,car:TrafficCar,distanceSq:number,limit:number){
   if(distanceSq>limit*limit)return false
   const id=this.variants.get(car)!

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {GLTF} from 'three/addons/loaders/GLTFLoader.js'
+import type {FleetModel} from '../fleet'
 import {outfits,castList} from './wardrobe'
 import {clamp} from '../math'
 import type {Expression} from './expression'
@@ -18,7 +19,7 @@ const aliases:Record<string,string>={
 const people=new Set<string>([...outfits,...castList].map(([id])=>id))
 export function roadAsset(id:string){
  const name=aliases[id]??id
- return people.has(name)||roadCars.includes(name)?name:undefined
+ return name==='scooter'||people.has(name)||roadCars.includes(name)?name:undefined
 }
 
 const joints:Record<string,string>={hips:'Hips',spine:'Waist',chest:'Chest',neck:'Neck',head:'Head'}
@@ -110,18 +111,47 @@ export function roadExpression(root:T.Object3D):Expression{
  }
 }
 
-// The plane fitted through the three uploaded steering rims has a normal
+// The plane fitted through the nine uploaded steering rims has a normal
 // of (0, .4694, .8830). Share it between the studio and the street.
 export const rimTilt=28*Math.PI/180
 export const columnAxis=new T.Vector3(0,-Math.sin(rimTilt),-Math.cos(rimTilt))
 
+export function driverPosition(spec:FleetModel,steering:T.Object3D,origin:T.Vector3){
+ if(spec.id==='scooter')return origin.set(0,.035,.25)
+ return origin.set(steering.position.x,steering.position.y-.86,steering.position.z+spec.reach)
+}
+
 const wheelNames=['front_left','front_right','rear_left','rear_right']
+// The mirrors and grips share a material with the fixed mudguard.
+// Split only the face indices once on load, reusing the vertex buffers.
+function handlebarTrim(mesh:T.Mesh){
+ const src=mesh.geometry as T.BufferGeometry
+ const p=src.getAttribute('position'),index=src.index!
+ const moving:number[]=[],fixed:number[]=[]
+ for(let i=0;i<index.count;i+=3){
+  const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2)
+  const group=p.getY(a)>.96&&Math.abs(p.getX(a))>.18?moving:fixed
+  group.push(a,b,c)
+ }
+ const part=new T.BufferGeometry()
+ for(const [name,attribute] of Object.entries(src.attributes))part.setAttribute(name,attribute)
+ part.setIndex(moving)
+ src.setIndex(fixed)
+ const trim=new T.Mesh(part,mesh.material)
+ trim.position.copy(mesh.position);trim.quaternion.copy(mesh.quaternion);trim.scale.copy(mesh.scale)
+ return trim
+}
+
 // In the source GLBs the steering wheel is a set of material primitives
 // inside the body. Reparent them about the centre of the rim, in metres.
 function vehicle(root:T.Group){
+ const scooter=root.userData.roadModel==='scooter'
  const body=root.getObjectByName('body')!
  body.name='Body'
- for(const [i,name] of wheelNames.entries()){
+ if(scooter){
+  root.getObjectByName('wheel_front')!.name='wheel_FL'
+  root.getObjectByName('wheel_rear')!.name='wheel_RL'
+ }else for(const [i,name] of wheelNames.entries()){
   root.getObjectByName('wheel_'+name)!.name='wheel_'+['FL','FR','RL','RR'][i]
  }
  const steering=new T.Group()
@@ -130,7 +160,8 @@ function vehicle(root:T.Group){
  body.traverse(node=>{
   if(!(node instanceof T.Mesh))return
   const mat=node.material as T.MeshStandardMaterial
-  if(mat.name.startsWith('steering_wheel'))pieces.push(node)
+  if(scooter&&mat.name==='rubber_plastic_4')pieces.push(handlebarTrim(node))
+  if(mat.name.startsWith('steering_wheel')||scooter&&['metal_2','metal_4','metal_6','display'].includes(mat.name))pieces.push(node)
   if(mat.name==='steering_wheel'){
    node.geometry.computeBoundingBox()
    node.geometry.boundingBox!.getCenter(steering.position)
@@ -142,6 +173,7 @@ function vehicle(root:T.Group){
    mat.emissive.setHex(0x660707)
   }
  })
+ if(scooter)steering.position.set(0,1.009,-.33)
  root.add(steering)
  for(const o of pieces)steering.attach(o)
 }

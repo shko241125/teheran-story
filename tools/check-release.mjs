@@ -11,6 +11,7 @@ for(const id of ['han_isol','han_isol_base','han_isol_tee','han_isol_crop_jeans'
  'hatch','sport','van','sedan','suv','taxi','truck','patrol','bus','scooter']){
  assert.ok(has.has('models/ro/'+id+'.glb'),id)
 }
+for(const name of ['fleet.html','models/ro/distance.glb',...['hatch','sport','van','sedan','suv','taxi','truck','patrol','bus','scooter'].map(id=>'garage/ro-'+id+'.webp')])assert.ok(has.has(name),name)
 assert.ok(has.has('models/ro/README_KO.txt'))
 assert.ok(has.has('models/mission/avenue.glb'))
 let streetBytes=0

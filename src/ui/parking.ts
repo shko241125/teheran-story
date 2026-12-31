@@ -8,7 +8,7 @@ import {CARS,colors} from '../drive'
 export function parkingCamera(c:Ctx,g:Game,pos:Parking,x:number,y:number,r:number,mobile:boolean){
  const {v,u,angle,distance,ready}=pos
  const {w,l}=g.vehicle,car=g.car,t=g.gateTime/HOLD_SECONDS
- const paint=colors[g.state.settings.paints[car.kind]].hex||g.vehicle.color
+ const paint=colors[g.state.settings.paints[car.kind]].hex||CARS[car.kind].color
  const scale=r/(Math.max(6.4,distance*.57+4.4))
  c.save();c.translate(x,y)
  round(c,-r,-r,r*2,r*2,r*.21,'#081720ef',edge,1.8)

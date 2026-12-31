@@ -4,7 +4,7 @@ import type {Game} from '../game'
 import {walkScale} from '../coda'
 import type {District} from './environment'
 import {CARS} from '../drive'
-import {BUS,VEHICLES} from '../transit'
+import {VEHICLES} from '../transit'
 import {isCab} from './citycars'
 import {Residents,residentClips} from './residents'
 import {RoadFleet} from './road-fleet'
@@ -28,14 +28,20 @@ import {Bulbs} from './bulbs'
 import type {City} from '../city'
 
 const tmp=new T.Object3D(),color=new T.Color()
-export async function loadFleet(){
- const low=VEHICLES.map(c=>c.id+'-low')
+export async function loadFleet(scooter=false){
+ const low='ro/distance'
  const hero=equipped()
- const ids=[...low,...roadCars,residentClips,...pedestrians.map(group=>group[0])]
+ const ids=[low,...roadCars,...(scooter?['scooter']:[]),residentClips,...pedestrians.map(group=>group[0])]
  const [lead]=await Promise.all([model(hero).catch(err=>{
   if(hero==='han_isol')throw err
   return model('han_isol')
  }),...ids.map(model)])
+ const distant=cache.get(low)!
+ for(const id of roadCars){
+  const scene=distant.scene.getObjectByName('far_'+id) as T.Group
+  if(!scene)throw Error('Missing vehicle: '+id)
+  cache.set(id+'-low',{...distant,scene})
+ }
  cache.set('isol',lead)
  cache.set('haru',cache.get('bus')!)
  // The bus cabin and recorded encounter address the extras by role.
@@ -44,16 +50,13 @@ export async function loadFleet(){
 class Stream {
  meshes:{mesh:T.InstancedMesh;paint:boolean}[]=[]
  count=0
- constructor(kind:number,cap:number,scene:T.Object3D){
-  const source=cache.get(VEHICLES[kind].id+'-low')!.scene
+ constructor(id:string,cap:number,scene:T.Object3D){
+  const source=cache.get(id+'-low')!.scene
   source.updateMatrixWorld()
   mats(source,(o,mat)=>{
    const paint=mat.name==='Paint'
-   const material=kind===BUS?mat.clone():new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,metalness:paint?.32:.23,roughness:paint?.33:.55,envMapIntensity:.95})
-   if(paint){
-    material.name='Paint'
-    if(kind===BUS)material.color.setHex(0xffffff)
-   }
+   const material=new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,metalness:paint?.32:.23,roughness:paint?.33:.55,envMapIntensity:.95})
+   if(paint)material.name='Paint'
    const geo=o.geometry.clone().applyMatrix4(o.matrixWorld)
    const mesh=new T.InstancedMesh(geo,material,cap)
    mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true
@@ -71,7 +74,9 @@ class Stream {
  }
  end(){
   for(const {mesh} of this.meshes){
-   mesh.count=this.count;mesh.instanceMatrix.needsUpdate=true
+   mesh.visible=this.count>0;mesh.count=this.count
+   if(!this.count)continue
+   mesh.instanceMatrix.needsUpdate=true
    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
   }
   this.count=0
@@ -94,8 +99,8 @@ export class Cast {
  private motion=new Locomotion()
  private boarding=new Boarding()
  private belt=new Seatbelt()
- readonly cars=CARS.map((_,i)=>i===2?new Recovery(true):new CarView(i))
- private bulbs=this.cars.map(car=>new Bulbs(car))
+ readonly cars:CarView[]
+ private bulbs:Bulbs[]
  readonly spare:CARS_VIEW[]=[]
  readonly buses=Array.from({length:4},()=>new BusView())
  readonly hunter=new Recovery()
@@ -114,6 +119,8 @@ export class Cast {
  private castsDriver=true
  private coach?:CoachView
  constructor(private district:District,private game:Game){
+  this.cars=CARS.map((_,i)=>game.demo?.kind===i?new CarView(i,undefined,game.demo):i===2?new Recovery(true):new CarView(i))
+  this.bulbs=this.cars.map(car=>new Bulbs(car))
   const scene=this.ensemble
   district.scene.add(scene)
   this.ghost=new Ghost(scene)
@@ -121,9 +128,8 @@ export class Cast {
   for(let i=0;i<3;i++){
    carShade(this.cars[i])
    scene.add(this.cars[i].root)
-   this.streams.push(new Stream(i,160,scene))
   }
-  this.streams.push(new Stream(BUS,18,scene))
+  for(const id of roadCars)this.streams.push(new Stream(id,id==='bus'?18:160,scene))
   for(const b of this.buses)scene.add(b.root)
   const s=contact(1,1,.865,true)
   this.shadows=new T.InstancedMesh(s.geometry,s.material,240)
@@ -236,7 +242,7 @@ export class Cast {
   if(p.root.visible)conversation(g,p,dt,false,false,this.attention)
   if(onFoot&&!g.state.settings.reduced)this.motion.apply(g.city)
   if(g.move&&!onFoot)this.boarding.apply(g,hero)
-  this.belt.buckle(hero.root,k,!g.walking&&!g.move)
+  this.belt.buckle(hero.root,k,!g.walking&&!g.move&&!hero.scooter)
   if(p.skin.userData.roadModel&&this.belt.visible)this.belt.position.copy(hero.driverOrigin).y+=.5
   if(!g.walking&&!g.move){
    this.grip.pose(hero,dt,g.state.settings.reduced)
@@ -351,7 +357,10 @@ export class Cast {
    if(v===g.ride.bus&&this.coach?.root.visible){ /* the passenger vehicle is already posed */ }
    else if(v.transit&&d<lod*lod&&nearBuses<this.buses.length)this.buses[nearBuses++].pose(g.city,v)
    else if(v.transit||!this.commute.insert(mat,v,d,inMirror?13:[17,32,46][this.district.quality]))
-    this.streams[v.kind].insert(mat,isCab(v)?0xff8832:v.tint)
+   {
+    const id=this.commute.variant(v)
+    this.streams[roadCars.indexOf(id)].insert(mat,isCab(v)?0xff8832:id==='patrol'?0xf4f7ff:v.tint)
+   }
    if(d<102*102){
     const car=VEHICLES[v.kind];tmp.scale.set(car.w*1.82,1,car.l*1.42);tmp.position.y+=.02;tmp.updateMatrix()
     this.shadows.setMatrixAt(shadowCount++,tmp.matrix)

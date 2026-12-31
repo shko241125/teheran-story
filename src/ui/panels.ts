@@ -81,6 +81,7 @@ export function summary(g:Game){
  ${action('tab-map','지도에서 위치 보기','map','row-action')}
  ${action('tab-jobs','자유 주행과 현장 의뢰','flag','row-action')}
  ${action('tab-help','조작 방법','info','row-action')}
+ <a class="study-link" href="/fleet.html">차량 시승장 <span>10종 · 운전석 ↗</span></a>
  <a class="study-link" href="/character.html">인물 관찰실 <span>얼굴 · 자세 · 운전석 ↗</span></a>
  <p><a href="/updates.html" target="_blank" rel="noopener">첫차의 두 잔과 제작 기록 ↗</a></p>
  </section></div>
@@ -130,11 +131,18 @@ export const specs=[
  ['민첩한 도심형','3.77초','14.52m','1570kg'],['고속 추격형','2.88초','13.65m','1665kg'],['중량 화물형','5.57초','16.45m','2130kg']
 ]
 export function garage(g:Game){
+ if(g.demo)return `${heading('차량 시승장','테헤란로 차고','본편 진행도와 별도로 시승 중입니다.')}
+ <section class="box overview"><h3>${g.vehicle.name}</h3>
+ <a class="study-link" href="/fleet.html">시승 차량 선택 <span>전체 10종 ↗</span></a>
+ <a class="study-link" href="/character.html?vehicle=${g.vehicle.id}#grip">인물 관찰실 <span>양손과 조향 ↗</span></a>
+ <a class="study-link" href="/">본편으로 돌아가기 ↗</a></section>`
+
  const lock=g.garageLocked
  return `${heading('차량 보관소','테헤란로 차고',lock?'추격, 동행, 기록 측정, 현장 작업 중에는 차량을 교체할 수 없습니다.':'차량을 선택하면 현재 위치에서 멈춘 상태로 탑승합니다.')}
+ <section class="box overview"><a class="study-link" href="/fleet.html">차량 시승장 <span>버스 · 스쿠터 등 10종 ↗</span></a></section>
  <div class="garage-grid">
  ${CARS.map((car,i)=>`<section class="garage-item box ${i===g.state.kind?'active':''}">
- <button data-act="inspect-${i}" class="car-image"><img src="/garage/${i===2&&g.state.settings.crewVan?'crew':car.id}-front.webp" alt="${i===2&&g.state.settings.crewVan?'회수반 12호':car.name} 전면"><span>${svg('camera',17)} 3D로 보기</span></button>
+ <button data-act="inspect-${i}" class="car-image"><img src="/garage/${i===2&&g.state.settings.crewVan?'crew-front':'ro-'+car.id}.webp" alt="${i===2&&g.state.settings.crewVan?'회수반 12호':car.name} 전면"><span>${svg('camera',17)} 3D로 보기</span></button>
  <div class="garage-body">
  <small>${i===2&&g.state.settings.crewVan?'회수반 12호':car.type} · ${specs[i][0]}</small><h3>${car.name}</h3>
  ${dataRow([['0 → 60 km/h',specs[i][1]],['60 → 0',specs[i][2]]])}

@@ -11,6 +11,7 @@ import {ExhibitPanels} from './dashboard'
 import {ElbowStudy} from './elbow-study'
 import {MotionStudy} from './motion-study'
 import {columnAxis} from './road-pack'
+import type {FleetModel} from '../fleet'
 import {DriverGrip} from './grip'
 import {Seatbelt} from './restraint'
 import {ActorView,CarView} from './assets'
@@ -147,9 +148,9 @@ export class Studio {
  private readonly standalone:boolean
  private get reduced(){return this.game?.state.settings.reduced??false}
  // The standalone study needs only Isol until the first interior shot.
- addCar(index:number){
+ addCar(index:number,spec?:FleetModel){
   if(this.cars[index])return
-  const car=this.cars[index]=index===2?new Recovery(true):new CarView(index)
+  const car=this.cars[index]=spec?new CarView(spec.kind,undefined,spec):index===2?new Recovery(true):new CarView(index)
   car.shadow.position.y=.018
   this.scene.add(car.root)
  }
@@ -327,6 +328,11 @@ export class Studio {
  adjustZoom(factor:number){this.zoom=clamp(this.zoom*factor,.73,this.standalone?7:this.portrait?10.32:this.subject===3?6.24:2.33)}
  private turn(car:CarView,v:number){
   car.angle=v*STEERING_LIMIT
+  if(car.scooter){
+   car.steering.rotation.y=-v*.34
+   car.wheels[0].rotation.y=-v*.5
+   return
+  }
   car.steering.quaternion.setFromAxisAngle(columnAxis,car.angle)
   for(let j=0;j<2;j++)car.wheels[j].rotation.y=-v*(.5+v*(j?.05:-.05))
  }
@@ -338,7 +344,7 @@ export class Studio {
   this.grip.restore()
   this.seated=!this.seated;this.steering=0;this.spin=false
   this.actor.root.visible=this.seated
-  this.belt.buckle(car.root,this.subject,this.seated)
+  this.belt.buckle(car.root,car.kind,this.seated&&!car.scooter)
   if(this.actor.skin.userData.roadModel&&this.seated)this.belt.position.copy(car.driverOrigin).y+=.5
   if(this.seated)this.actor.setDriver(car)
   else{

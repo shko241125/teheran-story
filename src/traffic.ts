@@ -22,10 +22,11 @@ export function nearestLight(city:City,x:number){
 }
 export function carOverlap(a:Pose,ka:number,b:Pose,kb:number,clearance=0){
  const x=b.x-a.x,z=b.z-a.z
- const limit=(ka===BUS||kb===BUS?11.5:6)+clearance
+ const own=(a as Partial<Drive>).spec??VEHICLES[ka]
+ const limit=(ka===BUS||kb===BUS||own.l>6?12.2:6)+clearance
  if(Math.abs(x)>limit||Math.abs(z)>limit)return null
  const dx=Math.sin(a.yaw),dz=Math.cos(a.yaw),bx=Math.sin(b.yaw),bz=Math.cos(b.yaw)
- const wa=VEHICLES[ka].w*.5,wb=VEHICLES[kb].w*.5,ha=VEHICLES[ka].l*.5,hb=VEHICLES[kb].l*.5
+ const wa=own.w*.5,wb=VEHICLES[kb].w*.5,ha=own.l*.5,hb=VEHICLES[kb].l*.5
  let gap=Infinity,nx=0,nz=0
  for(const [u,v] of [[dx,dz],[dz,-dx],[bx,bz],[bz,-bx]]){
   const axisDist=x*u+z*v
@@ -43,7 +44,7 @@ export function nearBody(p:Point,v:Pose,kind:number,r=.31,resolve=false){
  if(Math.abs(x)>7.5||Math.abs(z)>7.5)return false
  const co=Math.cos(v.yaw),si=Math.sin(v.yaw)
  const u=x*co-z*si,w=x*si+z*co
- const shape=VEHICLES[kind]
+ const shape=(v as Partial<Drive>).spec??VEHICLES[kind]
  const a=shape.w*.5+r-Math.abs(u),b=shape.l*.5+r-Math.abs(w)
  if(a<=0||b<=0)return false
  if(resolve){
@@ -238,6 +239,7 @@ export class Traffic {
   this.collisionWait=Math.max(0,this.collisionWait-dt)
   this.control(power,hero,emergency,escort)
   const rider=hero?hero.z-this.city.center(hero.x):0
+  const lengthMargin=Math.max(0,((hero as Partial<Drive>|undefined)?.spec?.l??4.6)-4.6)*.5
   this.merging.length=0
   for(const v of this.main)if(Math.abs(v.yield)>.001)this.merging.push(v)
   for(const lane of this.lanes){
@@ -279,8 +281,8 @@ export class Traffic {
      const f=-(hero.x-v.x)*Math.sin(v.yaw)-(hero.z-v.z)*Math.cos(v.yaw)
      const lat=(hero.x-v.x)*Math.cos(v.yaw)-(hero.z-v.z)*Math.sin(v.yaw)
      if(f>0&&f<26&&Math.abs(lat)<2.25){
-      target=Math.min(target,Math.sqrt(Math.max(0,f-5.8-extra)*8.6))
-      maxStep=Math.min(maxStep,Math.max(0,f-4.85-extra))
+      target=Math.min(target,Math.sqrt(Math.max(0,f-5.8-extra-lengthMargin)*8.6))
+      maxStep=Math.min(maxStep,Math.max(0,f-4.85-extra-lengthMargin))
      }
      if(!v.transit && f<6 && f>-(this.honk>0||emergency?96:44) && !v.idx && Math.cos(v.yaw-hero.yaw)>.56 &&
        (this.honk>0||emergency||hero.speed>v.speed+3||v.swerve>0)){

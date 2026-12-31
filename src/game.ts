@@ -11,6 +11,7 @@ import {Ride,perSide,bound} from './ride'
 import {Escort} from './escort'
 import {Indicators,blindSpots,LEFT,RIGHT} from './motoring'
 import {City,laneOffset,station} from './city'
+import type {FleetModel} from './fleet'
 import {CARS,Drive} from './drive'
 import {Traffic,FootTraffic,carOverlap,nearBody} from './traffic'
 import {Pursuit,type ChaseResult} from './pursuit'
@@ -149,8 +150,8 @@ export class Game {
  private oldPlayer:Point={x:0,z:0}
  record:(s:Progress)=>void=()=>{}
  sound:(e:Effect,power?:number)=>void=()=>{}
- constructor(readonly city:City,instance:WebAssembly.Instance,public state:Progress,readonly footpaths?:Footpath){
-  this.car=new Drive(city,instance)
+ constructor(readonly city:City,instance:WebAssembly.Instance,public state:Progress,readonly footpaths?:Footpath,readonly demo?:FleetModel){
+  this.car=new Drive(city,instance,demo)
   this.nav=new Navigation(city)
   this.passenger=rendezvous(city)
   this.traffic=new Traffic(city);this.people=new FootTraffic(city)
@@ -204,7 +205,7 @@ export class Game {
  }
  get objects(){return this.service?[...this.parked,this.service]:this.parked}
  get player():Pose{return this.walking?this.person:this.car}
- get vehicle(){return CARS[this.state.kind]}
+ get vehicle(){return this.demo?.kind===this.state.kind?this.demo:CARS[this.state.kind]}
  get area(){return station(this.player.x)}
  private frontier(stage:number){
   return stage===10?-2500:stage>=8?-834:stage>=7?-282:stage>=5?37:stage>=2?1033:1578
@@ -359,10 +360,16 @@ export class Game {
   const index=chips.findIndex((c,i)=>!this.state.collected.includes(i)&&dist(this.player,c)<3.1)
   return index
  }
+ // Test drives retain their assigned vehicle when parked. Measure boarding
+ // distance from the front cab, which can be 4.7 m from the bus centre.
+ private entryDistance(v:Vehicle){
+  const seat=this.car.spec?.seat
+  return dist(this.person,seat?offset(v,0,-seat[2]):v)
+ }
  get nearCar(){
   const current=this.carPose()
   const vehicle={...current,kind:this.state.kind}
-  if(this.escort.linked)return vehicle
+  if(this.escort.linked||this.car.spec)return vehicle
   const all=[vehicle,...this.parked]
   return all.sort((a,b)=>dist(a,this.player)-dist(b,this.player))[0]
  }
@@ -398,7 +405,7 @@ export class Game {
   if(this.walking){
    const v=this.nearCar
    const headedToTask=this.story&&[0,1,7,8].includes(this.state.stage)&&!!t&&dist(this.person,t)<32&&t.name!=='내 차'||!this.story&&(this.challenge==='chips'||this.challenge==='survey')&&t&&t.name!=='내 차'&&dist(this.person,t)<22
-   if(!headedToTask&&dist(this.person,v)<4.6)return {key:'F',msg:CARS[v.kind].name+' 탑승'}
+   if(!headedToTask&&this.entryDistance(v)<4.6)return {key:'F',msg:(this.demo?.kind===v.kind?this.demo:CARS[v.kind]).name+' 탑승'}
   }else if(this.car.kmh<7 && this.state.stage!==6 && (this.story&&[1,7,8].includes(this.state.stage)&&t&&dist(t,this.car)<23||(this.challenge==='chips'||this.challenge==='survey')&&t&&dist(t,this.car)<16))return {key:'F',msg:'차에서 내리기'}
   return null
  }
@@ -414,7 +421,7 @@ export class Game {
  teleport(pos:Pose,speed=0){
   this.escort.clear();this.indicators.clear();this.seenAt=-1
   this.car.place(this.state.kind,pos,speed)
-  this.traffic.clear(pos.x,pos.z,7.5)
+  this.traffic.clear(pos.x,pos.z,this.car.spec?.id==='bus'?14:7.5)
   this.camYaw=pos.yaw;this.camPitch=0;this.camLook=0;this.cameraDelay=0;this.focus=0
   this.walking=false;this.move=null;this.fixing=null;this.door=0;this.footSpeed=0
   this.roadGrip=1;this.stopHeld=false;this.oldGoal='';this.routedAt=-10;this.lastSafe=0
@@ -557,7 +564,7 @@ export class Game {
   this.teleport(pos)
   if(this.story&&this.state.stage===2)this.setStage(3)
   this.updateRoute(true)
-  this.message(CARS[kind].name,CARS[kind].type+' · 차량 교체',true)
+  this.message(this.vehicle.name,this.demo?.kind===kind?'차량 시승':CARS[kind].type+' · 차량 교체',true)
   this.save()
   return old!==kind
  }
@@ -682,21 +689,23 @@ export class Game {
    const t=this.target
    const prefer=t&&dist(p,t)<38&&dist(offset(p,1.5,0),t)<dist(offset(p,-1.5,0),t)?1:-1
    this.doorSide=prefer
-   let exitPoint=offset(p,prefer*1.5,.32)
+   const cab=this.car.spec
+   const front=cab?-cab.seat[2]:.22,side=cab?cab.w*.5+.55:1.49
+   let exitPoint=offset(p,prefer*side,front+.1)
    const shelter=(q:Point)=>!this.traffic.all.some(v=>nearBody(q,v,v.kind,.53))&&!this.objects.some(v=>nearBody(q,v,v.kind,.37))
-   for(const [r,f] of [[prefer*1.49,.22],[prefer*1.73,-.88],[-prefer*1.6,.19],[-prefer*1.74,-.99],[0,-3.1]]){
+   for(const [r,f] of [[prefer*side,front],[prefer*(side+.24),front-1.1],[-prefer*(side+.11),front-.03],[-prefer*(side+.25),front-1.21],[0,cab?-(cab.l*.5+.65):-3.1]]){
     const q=offset(p,r,f)
     if(!this.city.blocked(q.x,q.z,.42)&&shelter(q)){exitPoint=q;this.doorSide=Math.sign(r)||-1;break}
    }
    if(this.city.blocked(exitPoint.x,exitPoint.z,.32)||!shelter(exitPoint)){this.message('문을 열 공간이 없어요','차량 위치를 조금 옮겨 주세요');return}
    this.car.place(this.state.kind,p,0)
-   this.move={enter:false,elapsed:0,from:offset(p,this.doorSide*.38,.17),to:exitPoint}
+   this.move={enter:false,elapsed:0,from:offset(p,this.doorSide*.38,front-.05),to:exitPoint}
    Object.assign(this.person,this.move.from,{yaw:p.yaw})
    this.camYaw=p.yaw
    this.sound('door')
   }else{
    const v=this.nearCar
-   if(dist(v,this.person)>4.6){this.message('차량에 가까이 가세요',Math.ceil(dist(v,this.person))+'m 앞 · '+CARS[v.kind].name);return}
+   if(this.entryDistance(v)>4.6){this.message('차량에 가까이 가세요',Math.ceil(this.entryDistance(v))+'m 앞 · '+(this.car.spec??CARS[v.kind]).name);return}
    const index=this.parked.indexOf(v)
    if(index!==-1){
     this.trial.air.ticks=this.trial.air.final=0;this.trial.air.closed=false
@@ -705,7 +714,7 @@ export class Game {
    }
    const from={x:this.person.x,z:this.person.z}
    this.doorSide=dist(from,offset(v,1.5,0))<dist(from,offset(v,-1.5,0))?1:-1
-   this.move={enter:true,elapsed:0,from,to:offset(v,this.doorSide*.38,.16)}
+   this.move={enter:true,elapsed:0,from,to:offset(v,this.doorSide*.38,this.car.spec?-this.car.spec.seat[2]:.16)}
    this.person.yaw=v.yaw
   }
  }
@@ -800,7 +809,7 @@ export class Game {
    }
    return
   }
-  if(this.walking&&dist(this.person,this.nearCar)<4.6){this.board();return}
+  if(this.walking&&this.entryDistance(this.nearCar)<4.6){this.board();return}
   if(!this.walking&&this.car.kmh<7&&t&&dist(t,this.car)<18&&this.state.stage!==4){this.board();return}
   this.message('상호작용',t?'표시된 위치에 더 가까이 가세요':'기록 칩을 찾거나 차량에 접근하세요',false,1.75)
  }

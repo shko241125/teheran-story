@@ -179,7 +179,7 @@ export class Boarding{
  }
  sample(p:ActorView,g:Game,car:CarView):StreetFrame|undefined{
   const m=g.move!,side=g.doorSide,root=p.root
-  const info=CARS[car.kind],[x,y,z]=info.seat
+  const info=car.spec??CARS[car.kind],[x,y,z]=info.seat
   car.root.updateWorldMatrix(true,false)
   if(p.skin.userData.roadModel)this.seat.copy(car.driverOrigin)
   else this.seat.set(x,y-.932,z)

@@ -7,6 +7,7 @@ import {Director} from './view/director'
 import {modelFor} from './view/residents'
 import {model} from './view/assets'
 import {guideModel} from './view/field-guide'
+import {vehicleById} from './fleet'
 import {loadFleet} from './view/cast'
 import {cast217} from './view/crossing'
 import {Game,DT} from './game'
@@ -44,14 +45,16 @@ function recovery(message:string){
 async function start(){
  progress('도시와 차량을 준비하는 중',9)
  if(typeof WebAssembly==='undefined')throw Error('WebAssembly')
- const param=new URLSearchParams(window.location.search).get('episode')
+ const query=new URLSearchParams(window.location.search)
+ const demo=vehicleById(query.get('vehicle'))
+ const param=demo?'han-drive':query.get('episode')
  const fit=fittingView(param),direct=fit??param
  const episode=direct==='gt'?'gt':direct==='delivery'?'delivery':direct==='signal'?'signal':direct==='morning'
  const avenue=fit==='crosswalk'||fit==='street'||fit==='center-team'||fit==='yeoksam-team'
  const guest=fit==='crosswalk'?'pack':fit==='street'?'coat':fit==='center-team'?'utility':fit==='yeoksam-team'?'host':fit==='ss05'?'station':undefined
- const save=new Save(avenue?'avenue':fit==='ss05'?'ss05':fit?'fitting':episode)
+ const save=new Save(demo?'fleet':avenue?'avenue':fit==='ss05'?'ss05':fit?'fitting':episode)
  const fonts=Promise.all([document.fonts?.load('800 18px THRKR'),document.fonts?.load('italic 800 55px Barlow')])
- const vehicles=Promise.all([loadFleet(),fit==='crosswalk'?model(modelFor('host')):undefined,guest?model(modelFor(guest)):undefined,fit==='ss05'?model(guideModel):undefined,direct==='rose'?model('isol-day'):undefined])
+ const vehicles=Promise.all([loadFleet(demo?.id==='scooter'),fit==='crosswalk'?model(modelFor('host')):undefined,guest?model(modelFor(guest)):undefined,fit==='ss05'?model(guideModel):undefined,direct==='rose'?model('isol-day'):undefined])
  const [data,traffic,ground,instance,saved,walk,horizon,canopies,venues,decks]=await Promise.all([
   get('/city/world.json').then(r=>r.json()),get('/city/cits.json').then(r=>r.json()),
   get('/city/ground.bin').then(r=>r.arrayBuffer()),compileDrive(),save.read(),get('/city/walk.bin').then(r=>r.arrayBuffer()),
@@ -60,6 +63,12 @@ async function start(){
  progress('테헤란로 지형을 불러오는 중',38)
  const state=avenue?avenueState(saved.settings,fit,innerHeight>innerWidth):fit==='ss05'?guideState(saved.settings):fit?fittingState(saved.settings,fit==='drive'):saved
  const city=new City(data,traffic)
+ if(demo){
+  state.kind=demo.kind
+  state.car={x:1344,z:city.lane(1344,2,true),yaw:city.avenueYaw(1344,true)}
+  state.settings.paints[demo.kind]=0
+  state.settings.crewVan=false
+ }
  const canvas=document.querySelector<HTMLCanvasElement>('#game')!
  const district=new District(canvas,city)
  if(episode==='signal'&&state.dawn?.phase!=='signal'&&!state.dawn?.delivery||episode==='delivery'&&!state.dawn?.delivery){
@@ -73,8 +82,9 @@ async function start(){
   state.mode='roam'
   state.stage=10
  }
- const game=new Game(city,instance,state,new Footpath(new Uint8Array(walk)))
+ const game=new Game(city,instance,state,new Footpath(new Uint8Array(walk)),demo)
  if(avenue||fit==='walk'||fit==='drive'||fit==='ss05')game.firstMotion()
+ if(demo)game.message(demo.name+' 시승','일시 정지 → 차고에서 다른 차량 선택',true)
  const controls=new Controls(document.querySelector<HTMLElement>('#ui')!)
  game.record=s=>save.write(s)
  if(episode&&episode!=='gt'&&!game.dawn.active){
