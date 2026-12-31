@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.46.2　시작 화면 구도
+
+PC에서는 제목을 차량 지붕 위로 올리고, 가로로 긴 화면에서는 차 왼편에 배치했습니다. 휴대폰에서는 화면 비율과 카메라·홈 표시줄 여백에 맞춰 제목 크기와 사진 구도를 조절합니다. 로딩 표시도 차량 아래에 따로 배치했습니다.
+
+`npm run build` 후 Python Playwright와 Chromium이 설치된 환경에서 `python3 tools/check-opening.py`를 실행하면 28개 화면 크기에서 기본 여백과 노치 여백을 각각 검사합니다. 이미지를 교체할 때는 `regions`의 얼굴과 차체 좌표도 새 구도에 맞게 갱신하세요.
+
 ## 1.46.1　시작 화면
 
 현재 게임의 `han_isol.glb`와 `sport.glb`를 테헤란로에 배치해 [가로](public/arrival.webp), [정사각형](public/arrival-square.webp), [세로](public/arrival-vertical.webp) 화면을 각각 렌더링했습니다. 브라우저는 화면 비율에 맞는 이미지 한 장을 선택합니다.
