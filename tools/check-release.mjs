@@ -16,6 +16,15 @@ assert.ok(has.has('models/ro/README_KO.txt'))
 assert.ok(has.has('models/mission/avenue.glb'))
 let streetBytes=0
 const open=f=>readFile(path.join(base,f))
+const openings=new Map([
+ ['arrival.webp',[1920,1080]],
+ ['arrival-vertical.webp',[960,2080]],
+ ['arrival-square.webp',[1440,1440]]
+])
+const openingPage=await readFile(path.join(base,'index.html'),'utf8')
+for(const name of openings.keys()){
+ assert.ok(has.has(name)&&openingPage.includes('/'+name+'"'),'Missing opening view '+name)
+}
 let total=0,transferred=0,glb=0,img=0,js=0
 for(const name of files){
  const data=await open(name)
@@ -139,6 +148,7 @@ for(const name of files){
  if(name.endsWith('.webp')){
   const m=await sharp(data).metadata()
   assert.ok(m.width>60&&m.height>60,name)
+  if(openings.has(name))assert.deepEqual([m.width,m.height],openings.get(name),name)
   if(name==='city/light.webp'||name==='city/dawn.webp'){assert.equal(m.width,4096);assert.equal(m.height,1280)}
   if(name==='city/skyfield.webp'){assert.equal(m.width,3072);assert.equal(m.height,2048)}
   if(name==='textures/probe-west.webp'){assert.equal(m.width,1536);assert.equal(m.height,2304)}
@@ -146,7 +156,7 @@ for(const name of files){
   img++
  }
 }
-const required=['models/isol-han.glb','models/isol-fit.glb','models/isol-day.glb','models/dawn.glb','models/dawn-rider.glb','city/dawn.webp','models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','updates.html','character.html','iris.html','index.html','arrival.webp','arrival-vertical.webp']
+const required=['models/isol-han.glb','models/isol-fit.glb','models/isol-day.glb','models/dawn.glb','models/dawn-rider.glb','city/dawn.webp','models/shadows.glb','models/trees.glb','city/horizon.bin','city/decks.bin','city/venues.json','city/skyfield.webp','city/woodland.bin','fonts/THRKR.woff2','city/FORMAT.txt','city/world.json','city/cits.json','city/light.webp','THIRD-PARTY-NOTICES.txt','credits.html','updates.html','character.html','iris.html','index.html']
 for(const asset of ['sidewalk','wings','cyclebell','storefront','morning','cup','cabin','busbell','passcard','city','door','drive','pursuit','electric','foot','horn','impact','motor','relay','tire','radio','sensor','breaker','air','latch','cane','crosswalk','shuttle','reprise'])required.push('audio/'+asset+'.mp3')
 for(const asset of ['street','lane','stone','tile','street-n','lane-n','tile-n','stone-n','iron','iron-n','grass','bark0','bark1','spray','leaf0','leaf1','sky','probe-alley','probe-avenue','probe-station','probe-west'])required.push('textures/'+asset+'.webp')
 for(const shot of ['front','side','back','roof','door','cab'])required.push('garage/crew-'+shot+'.webp')

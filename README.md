@@ -4,6 +4,10 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.46.1　시작 화면
+
+현재 게임의 `han_isol.glb`와 `sport.glb`를 테헤란로에 배치해 [가로](public/arrival.webp), [정사각형](public/arrival-square.webp), [세로](public/arrival-vertical.webp) 화면을 각각 렌더링했습니다. 브라우저는 화면 비율에 맞는 이미지 한 장을 선택합니다.
+
 ## 1.46.0　양손 조향과 스쿠터 제동
 
 [차량별 좌우 조향 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#grip) · [스쿠터 손 관찰](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html?vehicle=scooter#grip)
