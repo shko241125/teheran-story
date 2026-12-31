@@ -40,6 +40,9 @@ export class Controls{
   window.addEventListener('keyup',e=>{this.pressed.delete(e.code)})
   window.addEventListener('blur',()=>this.clear())
   area.addEventListener('contextmenu',e=>e.preventDefault())
+  // A touch on the HUD can open a menu during pointerdown. Suppress the
+  // follow-up click that would hit Resume under the same finger on release.
+  area.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
   area.addEventListener('pointerdown',e=>{
    if(this.paused)return
    e.preventDefault()

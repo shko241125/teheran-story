@@ -15,8 +15,21 @@ function setup(){
   area.dispatchEvent(Object.assign(new Event('pointer'+action),{pointerId,pointerType:'touch',clientX,clientY}))
  }
  const key=(action:string,code:string,repeat=false)=>win.dispatchEvent(Object.assign(new Event('key'+action),{code,repeat}))
- return {input,pointer,key,win}
+ return {input,pointer,key,win,area}
 }
+test('a pause touch suppresses its compatibility click only on the driving surface',()=>{
+ const {input,area,pointer,win}=setup()
+ input.layout=()=> 'pause'
+ let taps=0
+ input.onTap=key=>{assert.equal(key,'pause');input.paused=true;taps++}
+ pointer('down',1,350,34)
+ const start=new Event('touchstart',{cancelable:true})
+ area.dispatchEvent(start)
+ pointer('up',1,350,34)
+ assert.equal(taps,1)
+ assert.equal(start.defaultPrevented,true)
+ assert.equal(win.dispatchEvent(new Event('touchstart',{cancelable:true})),true)
+})
 test('two fingers can steer by tapping and dragging while accelerating or switching to reverse',()=>{
  const {input:k,pointer:p}=setup()
  p('down',7,367,625);p('down',16,124,650)
