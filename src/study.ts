@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {clamp,frameSeconds} from './math'
 import {cache,model} from './view/assets'
+import {rimTilt} from './view/road-pack'
 import {steeringStudy} from './view/motion-study'
 import {castList,equip,equipped,outfits,playable} from './view/wardrobe'
 import {saveJacket} from './view/activewear'
@@ -86,8 +87,15 @@ async function start(){
  renderer.shadowMap.type=T.PCFShadowMap
  const s=new Studio({renderer})
  const wrists=['HandR','HandL'].map(key=>s.actor.skin.getObjectByName(key)!)
+ const padCenter=new T.Vector3(),orbit=new T.Vector3(),axis=new T.Vector3(1,0,0)
  const swap=get<HTMLButtonElement>('#swap'),target=new T.Vector3()
  const arms=get<HTMLButtonElement>('#arms')
+ const lever=get<HTMLButtonElement>('#lever')
+ lever.onclick=()=>{
+  s.brakeDemand=s.brakeDemand?0:1
+  mark(lever,!!s.brakeDemand)
+  pause(false)
+ }
  const effort=get<HTMLButtonElement>('#effort')
  effort.onclick=()=>{
   s.showEffort=!s.showEffort
@@ -124,6 +132,14 @@ async function start(){
  focus.onclick=()=>{location.hash=flex?'sprint':back?'body':'back'}
  function showBoth(active:boolean){
   both=active
+  // The GLB exporter puts all cabin panels on the body node. In the
+  // hand lens isolate its steering sibling, restoring the full vehicle
+  // for the two-arm view and the driver's seat.
+  const car=s.cars[1]
+  if(car?.visual.userData.roadModel&&!car.scooter){
+   for(const part of car.visual.children)
+    if(part!==car.steering)part.visible=view!==5||both
+  }
   get('#focusTools').hidden=view!==1&&!both
   garment.hidden=view!==1
   mark(garment,jacket)
@@ -216,6 +232,7 @@ async function start(){
    if(!s.runningStudy)s.actor.play(clips[n],1,initial?0:.16)
   }
   else{
+   if(view===4)s.brakeDemand=0
    s.steering=n<3?n-1:0
    s.seatLoad=view===4?(n===3?7:n===4?-6:0):0
   }
@@ -250,9 +267,14 @@ async function start(){
    back=n===1&&location.hash==='#back'
    sprint=n===1&&location.hash==='#sprint'
    effort.hidden=!!s.actor.skin.userData.roadModel||n!==1&&n<4
+   lever.hidden=n!==5||testCar.id!=='scooter'
+   s.brakeDemand=0
+   mark(lever,false)
    showBoth(n===5&&query.searchParams.has('vehicle'))
    reset();light(lighting)
    get('#tip').textContent=jacket?(s.actor.activewear?'동작을 고르고 두 재킷을 비교하세요. 게임에 적용한 의상은 다음에 게임을 열 때 반영됩니다.':'동작을 고르고 상체와 옷의 움직임을 확인하세요.'):flex?'양쪽 팔꿈치를 같은 각도로 굽힙니다. 각도를 바꾸고 화면을 돌려 윤곽을 확인하세요.':sprint?'일시 정지 후 한 프레임씩 넘겨 팔꿈치와 어깨의 윤곽을 살펴보세요.':back?'화면을 돌려 등과 어깨를 살펴보세요.':shot.tip
+   if(view===5)get('#tip').textContent='양팔을 눌러 운전대와 손만 가까이 보세요. 좌우 조향 중에도 손을 바꿔 볼 수 있습니다.'
+   if(!lever.hidden)get('#tip').textContent='제동 또는 B로 양쪽 레버를 잡고 놓습니다. 좌우 조향과 함께 확인하세요.'
    const choices=jacket?jacketMoves:flex?flexAngles.map(a=>a+'°'):shot.choices
    get('#poses').setAttribute('aria-label',flex?'팔꿈치 굽힘 각도':'표정과 동작')
    get('#poses').replaceChildren(...choices.map((text,i)=>{
@@ -279,6 +301,27 @@ async function start(){
   const span=shot.span*Math.max(1,shot.width/a)*1.48/(s.zoom*(1-pad))
   const [x,base,z]=shot.target
   const mirror=view===5&&!both&&left
+  if(view===5&&!both&&s.actor.skin.userData.roadModel){
+   // Orbit the grip in steering space so the lens follows a reversal.
+   const car=s.cars[1],bar=car.scooter,side=mirror?-1:1
+   const distance=bar?.206:.16
+   padCenter.set(side*(bar?.296:.161),bar?.012:.082,bar?.033:-.003)
+   const angle=s.horizontal+side*(bar?1.42:1.26)
+   const v=s.elevation-(bar?.22:.28),d=distance*Math.cos(v)
+   orbit.set(d*Math.sin(angle),distance*Math.sin(v),d*Math.cos(angle))
+   if(!bar){
+    padCenter.applyAxisAngle(axis,-rimTilt)
+    orbit.applyAxisAngle(axis,-rimTilt)
+   }
+   car.steering.localToWorld(padCenter)
+   orbit.transformDirection(car.steering.matrixWorld).multiplyScalar(distance)
+   padCenter.y+=shot.pan*Number(height.value)/100
+   camera.position.copy(padCenter).add(orbit)
+   camera.lookAt(padCenter)
+   camera.fov=360/Math.PI*Math.atan(.5*span*(bar?.87:.70)/distance)
+   camera.setViewOffset(w,h,0,h*pad*.46,w,h)
+   return
+  }
   if(view===5&&!both)wrists[mirror?1:0].getWorldPosition(target)
   else if(view>=4){
    target.copy(s.cars[1].driverOrigin)
@@ -321,6 +364,7 @@ async function start(){
     cycle+=elapsed
     const t=cycle%2.4
     s.seatLoad=(choice===3?6:-7)*Math.sin(Math.PI*Math.min(t/.68,1))
+    s.brakeDemand=choice===4&&t<1.18?1:0
    }
    if(view===5&&choice===3)s.steering=steeringStudy(cycle+=elapsed)
    s.frame(elapsed,compose)
@@ -354,6 +398,7 @@ async function start(){
   if(e.key===' '&&(e.target as HTMLElement)?.tagName==='BUTTON'&&document.activeElement?.matches(':focus-visible'))return
   if(e.key===' ')pause(!paused)
   else if(e.key==='.')frame()
+  else if(e.code==='KeyB'&&!lever.hidden){if(!e.repeat)lever.click()}
   else if(e.code==='KeyR')reset()
   else if(e.key==='+'||e.key==='=')scale(1.12)
   else if(e.key==='-')scale(1/1.12)

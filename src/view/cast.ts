@@ -194,6 +194,7 @@ export class Cast {
   this.bulbs[k].tick(g)
   hero.color(g.state.settings.paints[k]);hero.drive(g.car,g.city,g.door,g.doorSide,
    !g.state.settings.reduced&&!g.walking&&!g.move&&!cockpitActive(g))
+  hero.levers?.update(g.walking||g.move?0:g.car.brakeDemand,dt,g.state.settings.reduced)
   if(g.walking||g.move){
    const r=g.ride,b=r.bus
    const wasSeated=this.seat!==-2

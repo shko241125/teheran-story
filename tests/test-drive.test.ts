@@ -4,6 +4,7 @@ import * as T from 'three'
 import {readRig} from '../tools/read-rig'
 import {fleet,vehicleById} from '../src/fleet'
 import {columnAxis,driverPosition,prepareRoadAsset,rimTilt,roadCars} from '../src/view/road-pack'
+import {leverName,leverPoint,ScooterBrake,travel} from '../src/view/scooter-brake'
 import {DriverGrip} from '../src/view/grip'
 import type {ActorView,CarView} from '../src/view/assets'
 import {STEERING_LIMIT} from '../src/drive'
@@ -41,13 +42,23 @@ test('All ten steering controls bind both hands on a graded road through a rever
     const point=(key:string)=>joint(key).getWorldPosition(new T.Vector3()).applyMatrix4(inv)
     const p=point('Digits'),sign=side==='L'?-1:1
     const info=[id,turn,side,p.toArray()].join(' ')
-    if(scooter)assert.ok(p.distanceTo(new T.Vector3(sign*.296,.036,.06))<.003,info)
+    if(scooter)assert.ok(p.distanceTo(new T.Vector3(sign*.296,.032,.046))<.003,info)
     else{
-     assert.ok(Math.abs(p.x-sign*.205)<.003&&Math.abs(p.z+.008)<.002,info)
-     assert.ok(p.y>.004&&p.y<.026,info)
+     assert.ok(Math.abs(Math.hypot(p.x,p.y)-.205)<.002&&Math.sign(p.x)===sign&&Math.abs(p.z+.008)<.002,info)
+     assert.ok(Math.abs(p.y-.08917)<.002,info)
+     const fore=point('Hand').sub(point('Forearm'))
+     const palm=p.clone().sub(point('Hand'))
+     assert.ok(fore.angleTo(palm)<.72,info+' wrist '+fore.angleTo(palm))
      for(const i of [2,3,4,5]){
       const bend=point('finger'+i+'_2_'),end=point(i===3?'Tips':'finger'+i+'_3_')
       assert.ok(bend.z<-.009&&bend.z>-.047,info+' '+i+' bend '+bend.toArray())
+      // Allow for the skin between each centre line and the spoke.
+      assert.ok(Math.min(bend.y,end.y)>.033,info+' spoke '+i)
+      for(const q of [bend,end]){
+       const x=Math.abs(q.x)-.125,y=q.y-.040
+       if(Math.abs(.964*x+.266*y)<.038&&Math.abs(.964*y-.266*x)<.0255)
+        assert.ok(q.z>-.030,info+' paddle '+i)
+      }
       assert.ok(Math.hypot(end.x,end.y)<.192,info+' '+i+' tip '+end.toArray())
      }
      assert.ok(point('finger1_2_').z>.006,info)
@@ -91,6 +102,16 @@ test('The actual WASM bus and scooter can accelerate, leave the cab and reboard'
   f.throttle=1
   for(let i=0;i<78;i++)game.tick(f)
   assert.ok(game.car.speed>1)
+  if(id==='scooter'){
+   game.car.step(-.7,0)
+   assert.equal(game.car.brakeDemand,.7)
+   game.car.step(1,0,.4)
+   assert.equal(game.car.brakeDemand,.4)
+   game.teleport(game.spawnAt(1344))
+   for(let i=0;i<80;i++)game.car.step(-1,0)
+   assert.equal(game.car.snap[28],-1)
+   assert.equal(game.car.brakeDemand,0)
+  }
   game.teleport(game.spawnAt(1344))
   for(const outside of [true,false]){
    const frame=neutral()
@@ -101,4 +122,54 @@ test('The actual WASM bus and scooter can accelerate, leave the cab and reboard'
    assert.equal(game.car.spec?.id,id)
   }
  }
+})
+
+test('Both scooter brake blades follow the pads and release without accumulating joint rotations',async()=>{
+ const hero=prepareRoadAsset(await readRig('ro/han_isol'),'han_isol')
+ const skin=hero.scene,mixer=new T.AnimationMixer(skin)
+ const actions=new Map(hero.animations.map(c=>[c.name,mixer.clipAction(c)]))
+ const grip=new DriverGrip({skin,mixer,actions} as ActorView)
+ const root=prepareRoadAsset(await readRig('ro/scooter',undefined,true,true),'scooter').scene
+ const steering=root.getObjectByName('steering')!
+ const levers=new ScooterBrake(steering)
+ const car={steering,levers,root,scooter:true,angle:0} as CarView
+ root.add(skin)
+ root.rotation.set(.08,-1.17,.04,'YXZ')
+ driverPosition(vehicleById('scooter')!,steering,skin.position)
+ actions.get('Scooter')!.play()
+ for(const turn of [-1,0,1]){
+  steering.rotation.y=-.34*turn
+  const open=new Map<string,T.Vector3>()
+  for(const t of [0,.15,.5,1,.5,0]){
+   mixer.update(1/60)
+   levers.update(t,1/60,true)
+   if(t<.22)assert.equal(levers.pull,0)
+   if(t===1)assert.equal(levers.pull,1)
+   const distal=['finger2_3_L','finger2_3_R','TipsL','TipsR'].map(k=>skin.getObjectByName(k)!)
+   const rest=distal.map(b=>b.quaternion.clone())
+   grip.pose(car)
+   for(const bone of distal){
+    const side=bone.name.endsWith('L')?-1:1,middle=bone.name.startsWith('Tips')
+    const parent=bone.parent!
+    const pt=(b:T.Object3D)=>steering.worldToLocal(b.getWorldPosition(new T.Vector3()))
+    const tip=pt(bone),lever=steering.getObjectByName(leverName(side))!
+    assert.ok(Math.abs(lever.rotation.y+side*travel*levers.pull)<1e-6)
+    const target=leverPoint(new T.Vector3(),side,middle,levers.pull)
+    assert.ok(tip.distanceTo(target)<.027&&tip.y>target.y,bone.name+' '+tip.toArray())
+    assert.ok(Math.abs(tip.distanceTo(pt(parent))-bone.position.length())<1e-6)
+    if(!open.has(bone.name))open.set(bone.name,tip)
+    const start=open.get(bone.name)!
+    if(t===1)assert.ok(start.y-tip.y>.004&&tip.z-start.z>.002,bone.name+' pull')
+    if(!t)assert.ok(start.distanceTo(tip)<.0002,bone.name+' release')
+   }
+   grip.restore()
+   distal.forEach((b,i)=>assert.ok(b.quaternion.equals(rest[i])))
+  }
+ }
+ const sample=(rate:number)=>{
+  levers.update(0,0,true)
+  for(let f=0;f<rate/6;f++)levers.update(1,1/rate)
+  return levers.pull
+ }
+ assert.ok(Math.abs(sample(30)-sample(120))<1e-6)
 })

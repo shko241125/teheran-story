@@ -116,6 +116,7 @@ export class Studio {
  runningStudy=false
  stopStudy=false
  steering=0
+ brakeDemand=0
  seatLoad=0
  subject=0
  spin=true
@@ -208,7 +209,7 @@ export class Studio {
   this.grip.restore()
   this.grip.release()
   this.actor.drivingLids?.restore()
-  this.seated=false;this.seatLoad=0;this.steering=0;this.belt.visible=false
+  this.seated=false;this.brakeDemand=this.seatLoad=0;this.steering=0;this.belt.visible=false
   const next=index===3&&offDuty?(this.day??=new ActorView('isol-day')):this.uniform
   if(next!==this.actor){
    this.actor.root.removeFromParent()
@@ -423,7 +424,9 @@ export class Studio {
     this.actor.mixer.update(dt)
     if(!this.reduced)this.actor.drivingLids?.apply(this.clock,2.13)
     const smooth=this.reduced?1:ease(8.8,dt)
-    this.turn(car,lerp(car.angle/STEERING_LIMIT,this.steering,smooth))
+    const next=lerp(car.angle/STEERING_LIMIT,this.steering,smooth)
+    this.turn(car,Math.abs(next-this.steering)<.0002?this.steering:next)
+    car.levers?.update(this.brakeDemand,dt,this.reduced)
     this.grip.pose(car,dt,this.reduced)
     // Sample the solved hand *after* steering IK. Move around the rim
     // with it while keeping the horizon level for small touch screens.

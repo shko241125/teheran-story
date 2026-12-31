@@ -170,6 +170,9 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 #activewear figure>div{display:flex;background:radial-gradient(ellipse at 50% 28%,#637481,#344555 55%,#1c2c38);overflow:hidden;border-radius:12px}
 #activewear figure img{width:50%;border-radius:0}
 #activewear figcaption{display:flex;justify-content:space-around}
+#grip select{display:block;margin:12px 0 20px;width:100%;max-width:21rem;padding:12px 14px;font:inherit;color:var(--txt);background:#132c36;border:1px solid #8dc3ca78;border-radius:10px}
+#grip select:focus-visible{outline:3px solid var(--sky)}
+#grip img,#levers img{background:#e2eaeb}
 </style>
 </head>
 <body>
@@ -177,11 +180,35 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 <main>
 <header class="curves story14">
 <img src="/arrival.webp" alt="테헤란로 위의 한이솔과 선율 GT" fetchpriority="high" width="1920" height="1080">
-<small>테헤란로　 /　1.45.0</small>
+<small>테헤란로　 /　1.46.0</small>
 <h1>삼성역에서<br>어떤 차를 탈까요?</h1>
 <p>선율 GT부터 시내버스와 스쿠터까지, 열 가지 운전석에서 테헤란로를 달려 보세요.</p>
 <div class="cta"><a href="/fleet.html">차량 선택</a><a href="/character.html?vehicle=sport#grip">운전대 살펴보기</a></div>
 </header>
+<section class="pair" id="grip">
+<figure><a id="gripShot" href="/log/fleet-grip-sport.webp"><img src="/log/fleet-grip-sport.webp" width="1636" height="938" alt="선율 GT의 좌우 조향을 운전석과 인물 관찰실에서 비교한 화면"></a>
+<figcaption>왼쪽은 좌회전, 오른쪽은 우회전입니다. 위쪽은 주행 화면, 아래쪽은 인물 관찰실입니다. 이미지를 누르면 크게 볼 수 있습니다.</figcaption></figure>
+<div><small>1.46　 /　두 손의 움직임</small><h2>끝까지 돌려 보세요</h2>
+<p>손가락이 스포크 위에 머물도록 손목을 잡고, 엄지와 나머지 네 손가락이 운전대의 앞뒤를 감싸게 했습니다. 차량을 골라 양쪽 끝에서 손이 어떻게 닿는지 살펴보세요.</p>
+<label for="gripModel">차량 선택</label>
+<select id="gripModel">
+<option value="sport">선율 GT</option><option value="hatch">온새 EV</option><option value="van">이음 V</option>
+<option value="sedan">세단</option><option value="taxi">서울 택시</option><option value="patrol">순찰차</option>
+<option value="suv">SUV</option><option value="truck">화물차</option><option value="bus">시내버스</option><option value="scooter">스쿠터</option>
+</select>
+<div class="cta"><a id="gripRoom" href="/character.html?vehicle=sport#grip">손 가까이 보기</a><a id="gripDrive" href="/?vehicle=sport">직접 시승</a></div></div>
+</section>
+<section class="pair" id="levers">
+<figure><div class="wipe" style="--wipe:50%">
+<img src="/log/fleet-grip-release.png" alt="스쿠터 레버를 놓은 오른손" width="640" height="372" loading="lazy">
+<img src="/log/fleet-grip-brake.png" alt="스쿠터 레버를 당긴 오른손" width="640" height="372" loading="lazy">
+<span>제동</span><span>해제</span><i></i><input type="range" min="0" max="100" value="50" aria-label="스쿠터 제동과 해제 비교">
+</div><figcaption>가운데 선을 좌우로 옮기면 검지와 중지가 레버를 당기는 동작을 비교할 수 있습니다.</figcaption></figure>
+<div><small>스쿠터　 /　브레이크 레버</small><h2>두 손가락으로 제동하기</h2>
+<p>검지와 중지가 먼저 닿고, 이어서 양쪽 레버가 손잡이 쪽으로 돌아옵니다. 약지와 새끼손가락은 고무 손잡이를 감싸고 있습니다.</p>
+<p>관찰실에서 제동 또는 B를 눌러 잡고 놓으세요. 주행 중에는 제동 버튼이나 B를 누르고 있는 동안 레버를 당깁니다.</p>
+<div class="cta"><a href="/character.html?vehicle=scooter#grip">레버 관찰</a><a href="/?vehicle=scooter">스쿠터 시승</a></div></div>
+</section>
 <section class="pair" id="fleet">
 <figure><a href="/log/fleet-sport.png"><img src="/log/fleet-sport.png" width="704" height="396" alt="선율 GT 운전석에서 오른쪽으로 조향하는 모습"></a><figcaption>실제 주행 화면 · 선율 GT · 우회전</figcaption></figure>
 <div><small>1.45　 /　차량 시승장</small><h2>두 손으로 느끼는 차이</h2>
@@ -2521,6 +2548,17 @@ kbd{color:white;padding:1px 7px;background:#24353d;border-radius:4px}
 </main>
 <footer><span>지도 © OpenStreetMap contributors · 서울특별시</span><a href="/credits.html">자료와 제작 정보</a><a href="https://github.com/shko241125/teheran-story">GitHub ↗</a></footer>
 <script>
+const modelPicker=document.querySelector('#gripModel')
+function showGrip(){
+ const id=modelPicker.value,shot=document.querySelector('#gripShot')
+ shot.href='/log/fleet-grip-'+id+'.webp'
+ shot.firstElementChild.src=shot.href
+ shot.firstElementChild.alt=modelPicker.selectedOptions[0].text+'의 좌우 조향을 운전석과 인물 관찰실에서 비교한 화면'
+ document.querySelector('#gripRoom').href='/character.html?vehicle='+id+'#grip'
+ document.querySelector('#gripDrive').href='/?vehicle='+id
+}
+modelPicker.onchange=showGrip
+showGrip()
 // This short clip may arrive with a full HTTP 200 response even for a
 // range request. A local blob keeps the frame controls seekable in Chromium.
 const replays=new WeakMap()

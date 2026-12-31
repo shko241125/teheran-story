@@ -2,6 +2,7 @@ import * as T from 'three'
 import type {GLTF} from 'three/addons/loaders/GLTFLoader.js'
 import type {FleetModel} from '../fleet'
 import {outfits,castList} from './wardrobe'
+import {splitLevers} from './scooter-brake'
 import {clamp} from '../math'
 import type {Expression} from './expression'
 
@@ -175,7 +176,10 @@ function vehicle(root:T.Group){
  })
  if(scooter)steering.position.set(0,1.009,-.33)
  root.add(steering)
- for(const o of pieces)steering.attach(o)
+ for(const o of pieces){
+  steering.attach(o)
+  if(scooter&&!Array.isArray(o.material)&&o.material.name==='metal_2')splitLevers(o,steering)
+ }
 }
 
 export function prepareRoadAsset(g:GLTF,id:string){

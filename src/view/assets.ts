@@ -19,11 +19,12 @@ import {BlinkLayer} from './locomotion'
 import {finishPortrait} from './complexion'
 import {autoFinish} from './autofinish'
 import {fitWheels} from './fastwheel'
+import {ScooterBrake} from './scooter-brake'
 import {Suspension} from './suspension'
 import {stopLamp,guideHeight} from './stoplamp'
 import {foilLift,foilTravel,foilAngle} from '../aero'
 import type {City} from '../city'
-import {clamp,type Pose} from '../math'
+import {clamp,smooth,type Pose} from '../math'
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 export const cache=new Map<string,GLTF>()
 const pending=new Map<string,Promise<GLTF>>()
@@ -105,6 +106,7 @@ export class CarView {
  wheels:T.Object3D[]=[]
  wheelH:number[]=[]
  readonly spec:FleetModel
+ readonly levers?:ScooterBrake
  get scooter(){return this.spec.id==='scooter'}
  private suspension:Suspension
  private foil?:T.Object3D
@@ -133,6 +135,7 @@ export class CarView {
   // Match each column's actual pivot. Reach is the seat setback in
   // metres. Keep the scooter saddle on the supplied ride clip's pelvis.
   driverPosition(info,this.steering,this.driverOrigin)
+  if(this.scooter)this.levers=new ScooterBrake(this.steering)
   this.shadow=contact(info.w*1.82,info.l*1.42,.92,true)
   this.root.add(this.shadow)
   const perCar=new Map<T.Material,T.Material>()
@@ -187,10 +190,14 @@ export class CarView {
   this.suspension.apply(this.root,s,showTransfer)
   if(this.foil)this.deploy(showTransfer?foilLift(Math.max(0,s[11])*3.6):0)
   this.shadow.position.y=.027
-  this.angle=clamp(-(s[25]+s[26])*.83,-STEERING_LIMIT,STEERING_LIMIT)
+  // At parking speeds use the rack fraction to hit the exact same stops
+  // in every cab. Retain the speed-dependent steering ratio on the road.
+  const low=1-smooth(2.2,6,Math.abs(s[11]))
+  const road=clamp(-(s[25]+s[26])*.83,-STEERING_LIMIT,STEERING_LIMIT)
+  this.angle=road+low*(s[13]*STEERING_LIMIT-road)
   if(this.scooter){
    const turn=(s[25]+s[26])*.5
-   this.steering.rotation.y=turn*.68
+   this.steering.rotation.y=turn*.68*(1-low)-s[13]*.34*low
    for(let i=0;i<2;i++){
     const j=i*2,w=this.wheels[i]
     w.rotation.set((s[16+j]+s[17+j])*.5,i?0:turn,0,'YXZ')

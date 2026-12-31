@@ -20,6 +20,7 @@ export class Drive {
  private api:Api
  private ptr=0
  snap=new Float32Array(32)
+ brakeDemand=0
  kind=0
  constructor(private city:City,instance:WebAssembly.Instance,private demo?:FleetModel){
   const api=this.api=instance.exports as unknown as Api
@@ -43,12 +44,17 @@ export class Drive {
  }
  get spec(){return this.demo?.kind===this.kind?this.demo:undefined}
  place(kind:number,p:Pose,speed=0){
-  this.kind=kind
+  this.kind=kind;this.brakeDemand=0
   const {x,z,yaw}=p,{pitch,roll}=this.city.grade(x,z,yaw)
   return this.update(this.api.place(this.spec?.physics??kind,x,this.city.height(x,z),z,yaw,pitch,roll,speed))
  }
  step(pedal:number,turn:number,brake=0,hand=false,grip=1,boost=0,assist=false){
-  return this.update(this.api.drive(pedal,turn,brake,+hand,grip,boost,+assist))
+  const counter=pedal*this.speed<-.36
+  const s=this.update(this.api.drive(pedal,turn,brake,+hand,grip,boost,+assist))
+  // Use pedal pressure only when WASM treats the opposite direction as
+  // braking. Release the levers once reverse gear actually engages.
+  this.brakeDemand=hand?1:Math.max(brake,s[27]&&(counter||pedal*s[28]<0)?Math.abs(pedal):0)
+  return s
  }
  bump(x:number,z:number,spin=0,dx=0,dz=0){this.api.deflect(x,z,spin,dx,dz)}
  /** Contact with a vehicle on a guided lane. Remove just the closing

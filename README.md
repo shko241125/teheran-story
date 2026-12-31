@@ -4,6 +4,15 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.46.0　양손 조향과 스쿠터 제동
+
+[차량별 좌우 조향 비교](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html#grip) · [스쿠터 손 관찰](https://teheran-ro-blackout.steepcomet7.chatgpt.site/character.html?vehicle=scooter#grip)
+
+- 인물 관찰실의 손목과 손에서 양팔을 누르면 손을 가까이 볼 수 있습니다. 왼손 보기와 오른손 보기로 전환하고 좌회전, 우회전, 연속 조향을 선택하세요.
+- 스쿠터는 관찰실의 제동 버튼 또는 B 키로 양쪽 레버를 잡고 놓습니다. 시승 중에는 B 키나 터치 제동 버튼을 누르는 동안 레버를 당깁니다.
+- 차량 9종은 운전대 좌표계에서 손을 고정하고 실제 림 단면, 스포크와 패들 위치에 맞춰 피부를 보정합니다. 스쿠터는 원본의 금속 레버를 좌우로 나누고 검지와 중지를 레버의 회전 궤적에 맞춥니다. 기존 저장 형식과 GLB는 유지합니다.
+- `node --import tsx --test tests/test-drive.test.ts`로 경사로에서 조향 반전, 양손 관절 길이, 레버 이동과 복귀, 제동에서 후진으로 넘어가는 동작을 확인할 수 있습니다.
+
 ## 1.45.0　차량 시승장
 
 [시승장](https://teheran-ro-blackout.steepcomet7.chatgpt.site/fleet.html) · [시내버스](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?vehicle=bus) · [스쿠터](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?vehicle=scooter)

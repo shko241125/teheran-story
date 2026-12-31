@@ -1,5 +1,6 @@
+import {leverPoint} from './scooter-brake'
 import {gripSurface} from './grip-contact'
-import {rimTilt,RoadSteering} from './road-pack'
+import {columnAxis,rimTilt,RoadSteering} from './road-pack'
 import {ShoulderMotion} from './shoulder-shell'
 import {Effort} from './muscle'
 import * as T from 'three'
@@ -32,8 +33,40 @@ const knuckle=new T.Vector3(),grasp=new T.Vector3(),metacarpal=new T.Vector3()
 const rimOrientation=new T.Quaternion(),identity=new T.Quaternion()
 const toRim=new T.Matrix4(),fromRim=new T.Matrix4()
 const unpitch=new T.Matrix4().makeRotationX(-rimTilt)
-const nearest=new T.Vector3()
-// The centre of the leather is 181 mm from the hub. In the unpitched
+const nearest=new T.Vector3(),pad=new T.Vector3(),blade=new T.Vector3()
+const origin=new T.Vector3(),knuckleEnd=new T.Vector3(),hinge=new T.Vector3()
+const arcAxis=new T.Vector3(),bendAxis=new T.Vector3()
+
+// Solve the PIP and DIP joints as a chain of two fixed-length segments.
+// Use a common dorsal pole so neither digit flips when close to extension.
+function squeeze(first:T.Object3D,second:T.Object3D,last:T.Object3D,side:number,middle:boolean,pressure:number,pull:number){
+ leverPoint(blade,side,middle,pull)
+ const takeUp=smooth(0,.24,pressure)
+ position(first,origin)
+ const a=second.position.length(),b=last.position.length()
+ knuckleEnd.copy(blade)
+ knuckleEnd.x+=side*(middle?.005:.008)
+ knuckleEnd.y+=.016-.006*takeUp-.003*pull
+ knuckleEnd.z+=-.011-(middle?.001:.0036)*takeUp+.0005*pull
+ knuckleEnd.applyMatrix4(fromRim)
+ const d=clamp(arcAxis.subVectors(knuckleEnd,origin).length(),Math.abs(a-b)+.0001,a+b-.0002)
+ arcAxis.normalize()
+ const along=(a*a+d*d-b*b)/(2*d)
+ bendAxis.set(0,1,0).transformDirection(fromRim)
+ bendAxis.addScaledVector(arcAxis,-arcAxis.dot(bendAxis)).normalize()
+ hinge.copy(arcAxis).multiplyScalar(along).addScaledVector(bendAxis,Math.sqrt(Math.max(0,a*a-along*along)))
+ swing(first,position(second,lower).sub(origin),hinge)
+ position(second,hinge)
+ swing(second,position(last,lower).sub(hinge),aim.subVectors(knuckleEnd,hinge))
+ // The pad's distal direction in the GLB is not the same as the DIP axis.
+ last.getWorldQuaternion(rotation)
+ pad.set(-side,middle?-.55:-.67,middle?0:.08).applyQuaternion(rotation)
+ blade.x+=side*(middle?.006:.010)
+ blade.y-=.006+.005*takeUp
+ blade.z-=.022-(middle?.006:.0045)*takeUp+.001*pull
+ swing(last,pad,aim.subVectors(blade.applyMatrix4(fromRim),position(last,grasp)))
+}
+// The centre of the leather is 178 mm from the hub. In the unpitched
 // wheel frame the outer edge lies at 193 mm. Leave room for the skin.
 function onRing(point:T.Vector3,radius:number,depth:number){
  point.applyMatrix4(toRim)
@@ -49,7 +82,7 @@ function wrapJoint(joint:T.Object3D,next:T.Object3D,radius:number,depth:number,l
  if(angle>.001)swing(joint,lower,aim.lerpVectors(lower,aim,Math.min(1,limit/angle)))
 }
 class Arm {
- private fingers:{first:T.Object3D;joint:T.Object3D;tip:T.Object3D;start:T.Quaternion;base:T.Quaternion}[]=[]
+ private fingers:{first:T.Object3D;joint:T.Object3D;tip:T.Object3D;start:T.Quaternion;base:T.Quaternion;end:T.Quaternion}[]=[]
  private side:number
  private rim?:T.Object3D
  private frame?:WristFrame
@@ -63,7 +96,7 @@ class Arm {
    for(const digit of [2,3,4,5,1]){
     const joint=person.skin.getObjectByName('finger'+digit+'_2_'+side)!
     const tip=person.skin.getObjectByName(digit===3?'Tips'+side:'finger'+digit+'_3_'+side)!
-    this.fingers.push({first:joint.parent!,joint,tip,start:new T.Quaternion(),base:new T.Quaternion()})
+    this.fingers.push({first:joint.parent!,joint,tip,start:new T.Quaternion(),base:new T.Quaternion(),end:new T.Quaternion()})
    }
   }
   this.rim=person.skin.getObjectByName('Rim'+side)
@@ -75,7 +108,7 @@ class Arm {
   if(!this.adjusted)return
   this.adjusted=false
   this.bones.forEach((b,i)=>b.quaternion.copy(this.base[i]))
-  for(const f of this.fingers){f.first.quaternion.copy(f.start);f.joint.quaternion.copy(f.base)}
+  for(const f of this.fingers){f.first.quaternion.copy(f.start);f.joint.quaternion.copy(f.base);f.tip.quaternion.copy(f.end)}
   this.frame?.reset()
   if(this.rim){this.rim.quaternion.identity();this.rim.position.setScalar(0)}
  }
@@ -83,34 +116,41 @@ class Arm {
   this.adjusted=true
   const [,arm,forearm,hand]=this.bones
   this.bones.forEach((b,i)=>this.base[i].copy(b.quaternion))
-  for(const f of this.fingers){f.start.copy(f.first.quaternion);f.base.copy(f.joint.quaternion)}
+  for(const f of this.fingers){f.start.copy(f.first.quaternion);f.base.copy(f.joint.quaternion);f.end.copy(f.tip.quaternion)}
   position(arm,shoulder);position(forearm,elbow);position(hand,wrist)
   hand.getWorldQuaternion(orientation)
  }
- seat(){
+ private rest=new T.Quaternion()
+ private calibrated=false
+ calibrate(hub:T.Object3D){
+  if(this.calibrated)return
+  // Store the wrist's Drive orientation relative to the unsteered cabin.
+  // The steering clip still drives the shoulder and provides the elbow pole.
+  hub.parent!.getWorldQuaternion(inverse)
+  this.bones[3].getWorldQuaternion(this.rest).premultiply(inverse.invert())
+  this.calibrated=true
+ }
+ seat(turn:number){
   this.begin()
-  // Work in the tilted, rotating wheel frame. The steering animation
-  // overshoots on the descending arm. Allow a little tangential give,
-  // keeping the middle knuckle on its own side at both steering stops.
-  position(this.digits,knuckle)
-  const y=clamp(nearest.copy(knuckle).applyMatrix4(toRim).y,.006,.024)
-  nearest.set(this.side*Math.sqrt(.205**2-y*y),y,-.008).applyMatrix4(fromRim)
-  // During a deep turn the authored palm can roll right over the leather.
-  // Roll back around the tangent, pivoting about the middle knuckle.
-  const thumb=position(this.fingers[4].first,grasp).applyMatrix4(toRim)
-  const roll=clamp((.203-this.side*thumb.x)*9,-.18,.52)
-  aim.set(-this.side*y/.205,1,0).transformDirection(fromRim)
-  rotation.setFromAxisAngle(aim,this.side*roll)
-  orientation.premultiply(rotation)
-  target.subVectors(wrist,knuckle).applyQuaternion(rotation).add(nearest)
+  // Keep the four curled digits above the spoke, in the wheel's own frame.
+  // A stable anchor avoids regripping when the outer arm is fully extended.
+  const arc=.45
+  nearest.set(this.side*.205*Math.cos(arc),.205*Math.sin(arc),-.008).applyMatrix4(fromRim)
+  rotation.setFromAxisAngle(columnAxis,-this.side*(arc-.085))
+  orientation.copy(rimOrientation).multiply(rotation).multiply(this.rest)
+  // Soften the loaded wrist about the knuckle instead of bending the arm.
+  const load=smooth(.30,1,-turn*this.side)
+  aim.set(0,1,0).transformDirection(fromRim)
+  orientation.premultiply(rotation.setFromAxisAngle(aim,-this.side*.215*load))
+  target.copy(nearest).sub(grasp.copy(this.digits.position).applyQuaternion(orientation))
   this.solve()
   for(const f of this.fingers){
    // Guide the two phalanges around the back and inside of the rim.
    // The tangential coordinate is free so neighbouring fingers stay apart.
    if(f.joint.name.startsWith('finger1_')){
     // The thumb opposes the other digits on the near side.
-    wrapJoint(f.first,f.joint,.189,.039,.36)
-    wrapJoint(f.joint,f.tip,.165,.023,.46)
+    wrapJoint(f.first,f.joint,.189,.040,.40)
+    wrapJoint(f.joint,f.tip,.163,.025,.58)
     continue
    }
    const little=f===this.fingers[3]
@@ -118,14 +158,38 @@ class Arm {
    wrapJoint(f.joint,f.tip,little?.168:.162,-.010,.86)
   }
  }
- bar(){
+ bar(pressure:number,pull:number){
   this.begin()
   orientation.premultiply(motion)
   // The grip runs along X. Seat the proximal joint just over the
   // cylinder, countering the turn with the elbow while preserving twist.
-  target.set(this.side*.296,.036,.060).applyMatrix4(fromRim)
+  target.set(this.side*.296,.032-.002*pressure,.046+.004*pull).applyMatrix4(fromRim)
   target.sub(grasp.copy(this.digits.position).applyQuaternion(orientation))
   this.solve()
+  for(const [index,f] of this.fingers.entries()){
+   if(index<2){
+    squeeze(f.first,f.joint,f.tip,this.side,index===1,pressure,pull)
+   }else if(index===2||index===3){
+    // Ring and little fingers stay on the rubber behind the moving blade.
+    const small=index===3
+    const x=small?.319:.309
+    nearest.set(this.side*x,small?.002:.009,(small?.059:.050)+.001*pull).applyMatrix4(fromRim)
+    position(f.first,knuckle)
+    swing(f.first,position(f.joint,lower).sub(knuckle),aim.subVectors(nearest,knuckle))
+    position(f.joint,knuckle)
+    nearest.set(this.side*(x-.003),-.022,small?.074:.063).applyMatrix4(fromRim)
+    swing(f.joint,position(f.tip,lower).sub(knuckle),aim.subVectors(nearest,knuckle))
+   }else{
+    // Oppose the four digits from the rider side of the grip. Keep the
+    // thumb below the palm, well clear of the moving lever hinge.
+    position(f.first,knuckle)
+    nearest.set(this.side*.260,.008,.091).applyMatrix4(fromRim)
+    swing(f.first,position(f.joint,lower).sub(knuckle),aim.subVectors(nearest,knuckle))
+    position(f.joint,knuckle)
+    nearest.set(this.side*.259,-.020,.070).applyMatrix4(fromRim)
+    swing(f.joint,position(f.tip,lower).sub(knuckle),aim.subVectors(nearest,knuckle))
+   }
+  }
  }
  pose(steer:number,contact:number){
   this.begin()
@@ -348,16 +412,18 @@ export class DriverGrip {
     bar.parent!.getWorldQuaternion(inverse)
     motion.copy(inverse).multiply(bar.quaternion).multiply(inverse.invert())
     fromRim.copy(bar.matrixWorld)
-    for(const arm of this.arms)arm.bar()
-    this.surface?.seat(toRim.copy(fromRim).invert(),true)
+    for(const arm of this.arms)arm.bar(car.levers?.pressure??0,car.levers?.pull??0)
+    this.surface?.seat(toRim.copy(fromRim).invert(),true,car.levers?.pull??0)
     this.adjusted=true
     return
    }
+   for(const arm of this.arms)arm.calibrate(car.steering)
    if(Math.abs(car.angle)>.00001)this.sampled.apply(car.angle/STEERING_LIMIT)
    car.root.updateWorldMatrix(true,true)
+   car.steering.getWorldQuaternion(rimOrientation)
    fromRim.multiplyMatrices(car.steering.matrixWorld,unpitch)
    toRim.copy(fromRim).invert()
-   for(const arm of this.arms)arm.seat()
+   for(const arm of this.arms)arm.seat(car.angle/STEERING_LIMIT)
    this.surface?.seat(toRim)
    this.adjusted=true
    return
