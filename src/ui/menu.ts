@@ -30,8 +30,10 @@ export class Menu {
  screening?:Showing
  camera?:Viewfinder
  private stage=0
+ private explanations=false
  resuming=()=>{}
  constructor(readonly root:HTMLElement,readonly g:Game,readonly hud:HUD,readonly audio:Mixer,readonly save:Save,readonly controls:Controls){
+  document.addEventListener('fullscreenchange',()=>this.syncScreenButton())
   controls.onInteraction=()=>audio.gesture()
   controls.onTap=(key:Tap)=>this.tap(key)
   root.addEventListener('click',e=>{
@@ -83,7 +85,7 @@ export class Menu {
     }
    }
    if(this.open&&e.code==='Tab'){
-    const focus=[...root.querySelectorAll<HTMLElement>('button:not(:disabled),input,a[href]')].filter(el=>!el.closest('[hidden]'))
+    const focus=[...root.querySelectorAll<HTMLElement>('button:not(:disabled),input,a[href]')].filter(el=>el.getClientRects().length>0)
     if(!focus.length)return
     const active=document.activeElement,x=focus.indexOf(active as HTMLElement)
     if(e.shiftKey&&x<=0){e.preventDefault();focus.at(-1)?.focus()}
@@ -159,9 +161,37 @@ export class Menu {
    else this.close()
   },free)
  }
+ private syncScreenButton(){
+  const button=this.root.querySelector<HTMLButtonElement>('[data-act="fullscreen"]')
+  if(!button)return
+  button.hidden=!document.fullscreenEnabled
+  button.querySelector('span')!.textContent=document.fullscreenElement?'전체 화면 종료':'전체 화면'
+ }
+ private async toggleScreen(){
+  if(!document.fullscreenEnabled)return
+  const status=this.root.querySelector<HTMLElement>('.screen-status')!
+  status.textContent=''
+  try{
+   if(document.fullscreenElement)await document.exitFullscreen()
+   else await document.documentElement.requestFullscreen()
+  }catch{
+   status.textContent='브라우저에서 전체 화면 전환을 허용하지 않았습니다.'
+  }
+ }
+ private syncExplanations(){
+  const page=this.root.querySelector('.page-settings')!
+  page.classList.toggle('explained',this.explanations)
+  const button=page.querySelector('[data-act="explain"]')!
+  button.setAttribute('aria-expanded',String(this.explanations))
+  button.querySelector('span')!.textContent=this.explanations?'설명 닫기':'설명 보기'
+ }
  show(page:Page){
   const g=this.g
   this.chart?.dispose();this.chart=undefined;this.chosen=undefined
+  // Rebuilding an option must not reset a short screen to the first row.
+  const refresh=this.open&&page==='settings'&&this.page==='settings'
+  const scroll=refresh?this.root.querySelector('.page-settings')?.scrollTop:0
+  const focus=refresh?document.activeElement?.closest<HTMLElement>('[data-act]')?.dataset.act:undefined
   const prior=this.page
   this.page=g.page||page
   this.open=true;this.controls.paused=true;this.controls.clear();this.audio.pause(true)
@@ -198,6 +228,15 @@ export class Menu {
    </div>`
    const nav=this.root.querySelector<HTMLElement>('nav .chosen')
    nav?.scrollIntoView?.({block:'nearest',inline:'center'})
+   if(page==='settings'){
+    this.syncScreenButton()
+    this.syncExplanations()
+    this.root.querySelector('.page-settings')!.scrollTop=scroll||0
+    if(focus){
+     const button=this.root.querySelector<HTMLButtonElement>(`[data-act="${focus}"]`)
+     if(button){button.focus({preventScroll:true});return}
+    }
+   }
    if(page==='map')this.mountMap()
    if(page==='line')prepareInterior()
   }
@@ -246,11 +285,11 @@ export class Menu {
   if(op==='me'){this.chart?.follow();return}
   if(op==='fit'){this.chart?.overview();return}
   if(op==='station'){this.chart?.select(stationAccess[index]);return}
+  if(op==='fullscreen'){void this.toggleScreen();return}
+  if(op==='explain'){this.explanations=!this.explanations;this.syncExplanations();return}
   if(op==='pad'&&(index===0||index===1)){
-   const scroll=this.root.querySelector('.page')?.scrollTop||0
    s.pedals=index===1
    this.show('settings')
-   this.root.querySelector('.page')!.scrollTop=scroll
    return
   }
   if(op==='quality'||op==='view'){
@@ -259,10 +298,8 @@ export class Menu {
    this.show('settings');return
   }
   if(op==='sound'||op==='music'||op==='reduced'||op==='assist'||op==='signals'||op==='ghost'){
-   const scroll=this.root.querySelector('.page')?.scrollTop||0
    s[op]=!s[op];this.audio.gesture();this.audio.sync(true)
    this.show('settings')
-   this.root.querySelector('.page')!.scrollTop=scroll
    return
   }
   if(op==='crew'&&g.state.badges.includes('pair')){

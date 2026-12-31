@@ -78,6 +78,7 @@ export const paths={
  add:'M4 12h16M12 4v16',
  minus:'M4 12h16',
  settings:'M3 6h6m4 0h8M3 12h12m4 0h2M3 18h3m4 0h11M13 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0m6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0m-9 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ fullscreen:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
  info:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v6m0-10v.2',
  back:'M4 10a8 8 0 1 1 2 8M4 4v6h6',
  compass:'m3 20 6-14 12-3-5 13Z M9 6l7 10',

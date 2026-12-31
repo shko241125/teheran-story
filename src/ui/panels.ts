@@ -173,7 +173,11 @@ export function settings(g:Game){
  const opt=(k:string,name:string[],v:number)=>`<div class="segments">${name.map((s,i)=>action(k+'-'+i,s,undefined,'',i===v)).join('')}</div>`
  const toggle=(k:string,active:boolean)=>`<button class="switch" data-act="${k}" role="switch" aria-label="${{sound:'전체 소리',music:'음악',assist:'조향 보정',signals:'수동 방향지시등',reduced:'움직임 줄이기',ghost:'최고 기록 표시'}[k]}" aria-checked="${active}"><i></i></button>`
  const slider=(id:string,aria:string,min:number,max:number,val:number)=>`<div class="range"><input aria-label="${aria}" id="${id}" type="range" min="${min}" max="${max}" value="${Math.round(val*100)}"><output for="${id}">${Math.round(val*100)}%</output></div>`
- return `${heading('기기별 저장','설정')}
+ return `<div class="settings-bar">
+ ${heading('기기별 저장','설정')}
+ <button type="button" data-act="explain" aria-expanded="false">${svg('info',17)}<span>설명 보기</span></button>
+ <button type="button" data-act="fullscreen" hidden>${svg('fullscreen',17)}<span>전체 화면</span></button>
+ </div><div class="screen-status" role="status"></div>
  <section class="box switches">
  ${row('그래픽 품질','고급은 먼 건물과 가로수까지 선명하게 표시합니다. 절전에서는 화면 후처리를 끕니다.',opt('quality',['절전','균형','고급'],s.quality))}
  ${row('운전 카메라','주행 중 C 키로도 바꿀 수 있습니다.',opt('view',['추적','원거리','보닛','운전석'],s.view))}

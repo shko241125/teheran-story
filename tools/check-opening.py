@@ -12,7 +12,7 @@ SIZES = [
     (1024, 1024), (820, 1180), (768, 1024), (768, 1152), (540, 720),
     (412, 839), (430, 932), (393, 852), (390, 844), (375, 667), (360, 740),
     (320, 640), (320, 568), (320, 480), (844, 390), (667, 375), (540, 300),
-    (360, 720), (361, 720), (900, 720), (901, 720), (950, 500), (951, 500),
+    (344, 882), (390, 650), (391, 650), (360, 720), (361, 720), (900, 720), (901, 720), (950, 500), (951, 500),
 ]
 INSETS = """
 @media (orientation:portrait)  { :root { --safe-t:47px; --safe-b:34px } }
@@ -43,9 +43,9 @@ CHECK = """async () => {
     // Hairline through chin, then visible bodywork. Coordinates are fractions
     // of each original render, keyed by its intrinsic pixel width.
     const regions = {
-        1920: [[.716,.143,.828,.405], [.247,.504,.678,.905]],
-        1440: [[.674,.306,.817,.502], [.176,.571,.622,.879]],
-        960:  [[.548,.382,.807,.551], [0,.630,.483,.899]]
+        1920: [[.743,.142,.856,.406], [.245,.494,.66,.897]],
+        1440: [[.678,.304,.821,.504], [.17,.634,.58,.899]],
+        960:  [[.67,.37,.917,.534], [.042,.653,.554,.79]]
     }
     const frame = img.getBoundingClientRect()
     const scale = Math.max(frame.width / img.naturalWidth, frame.height / img.naturalHeight)
@@ -53,6 +53,12 @@ CHECK = """async () => {
     const [u,v] = getComputedStyle(img).objectPosition.split(' ').map(s => parseFloat(s)/100)
     const x = frame.left + (frame.width - w)*u, y = frame.top + (frame.height - h)*v
     const problems = []
+    // A cropped car can still pass every text-overlap check.
+    for (const [l,t,r,b] of regions[img.naturalWidth]) {
+        if (x+l*w < frame.left+4 || x+r*w > frame.right-4 ||
+            y+t*h < frame.top+4 || y+b*h > frame.bottom-4)
+            problems.push('subject outside image frame')
+    }
     const blocks = document.querySelectorAll('#boot :is(header b,a,h1,h2,footer span,.meter,output,small)')
     for (const el of blocks) {
         if (el.hidden) continue
