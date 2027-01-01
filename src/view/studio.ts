@@ -46,11 +46,20 @@ const frames=[
  {y:1.513,z:-.028,span:.193,h:-2.25,v:-.112},
  {y:1.427,z:.094,span:.515,h:.27,v:.073}
 ]
-type Exhibit=Pick<Studio,'subject'|'horizontal'|'elevation'|'seated'|'zoom'|'cabin'>&{focus?:number}
+type StageBounds={top:number;bottom:number;center:number}
+type Exhibit=Pick<Studio,'subject'|'horizontal'|'elevation'|'seated'|'zoom'|'cabin'>&{focus?:number;portrait?:boolean;stageBounds?:StageBounds}
 
 export function studioProjection(camera:T.PerspectiveCamera,aspect:number,state:Exhibit){
   const driver=state.subject===3,info=CARS[state.subject]
   const h=state.horizontal,v=state.elevation
+  // Zoom out around the orbit pivot when toolbars reduce the usable height.
+  // Offsets are fractions of a full frame and reset when switching exhibits.
+  if(driver&&state.stageBounds){
+   const {top,bottom,center}=state.stageBounds
+   const scale=clamp((bottom-top)/(state.portrait ? .81 : .72),.3,1)
+   const focusY=state.portrait&&!state.focus ? .432 : .5
+   camera.setViewOffset(aspect,1,aspect*(.5-center/scale),focusY-(top+bottom)*.5/scale,aspect/scale,1/scale)
+  }else if(camera.view?.enabled)camera.clearViewOffset()
   camera.aspect=aspect
   const portrait=clamp((1.24-aspect)/.79,0,1)
   if(driver&&state.focus){
@@ -146,6 +155,7 @@ export class Studio {
  private readonly panels=new ExhibitPanels()
  private open=0
  private points=new Map<number,[number,number]>()
+ stageBounds?:StageBounds
  private readonly standalone:boolean
  private get reduced(){return this.game?.state.settings.reduced??false}
  // The standalone study needs only Isol until the first interior shot.
@@ -229,6 +239,7 @@ export class Studio {
   this.open=0;this.doors=false;this.cabin=false
   this.spin=!this.reduced
   this.horizontal=index===3?-2.94:-2.43;this.elevation=index===3?.1:.27
+  if(index!==3)this.stageBounds=undefined
   this.zoom=index===1?1.19:1;this.focus=0
   if(index===1)this.elevation=.17
   this.actor.play('Idle',1,0)

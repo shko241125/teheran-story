@@ -74,7 +74,7 @@ input{width:clamp(78px,9vw,155px);margin:0;accent-color:var(--accent);height:26p
  .identity{display:flex;align-items:center;gap:9px}h2{font-size:24px;margin:0}small{font-size:12px;letter-spacing:0;order:2}small:before,.hint,.light svg,#tip{display:none}
  .scale{top:34%;bottom:30%;left:4px}
  .light{padding:2px}.light button{min-width:42px;padding:0 8px}
- #stage{inset:var(--id) 0 calc(var(--nav) + var(--tools));-webkit-mask-image:linear-gradient(transparent,#000 2% 98%,transparent);mask-image:linear-gradient(transparent,#000 2% 98%,transparent)}
+ #stage{inset:var(--id) 0 calc(var(--nav) + var(--tools))}
  nav{inset:auto 8px var(--tools);height:var(--nav);transform:none;flex-direction:row;gap:4px;align-items:stretch;padding-block:3px}
  nav button{display:flex;flex:1;flex-direction:column;justify-content:center;min-width:0;gap:4px;padding:2px 0;font-size:13px;letter-spacing:-.05em;background:#0c1924e3}
  nav img{width:min(11vw,calc(var(--nav) - 33px))}nav i{display:none}
@@ -86,25 +86,6 @@ input{width:clamp(78px,9vw,155px);margin:0;accent-color:var(--accent);height:26p
  #poses{padding:2px}#poses button{min-width:54px;padding:0 min(2.9vw,12px)}
 }
 @media(max-width:379px){.logo strong,small{display:none}.tools button{font-size:13px}.zoom button{font-size:19px}}
-@media(max-height:490px) and (orientation:landscape){
- :root{--bar:36px;--edge:10px}
- .logo,.back,h1{font-size:13px}.logo img{width:21px;height:21px}.back{min-height:34px}
- h2{font-size:26px}small,#tip,.hint,.light svg,nav i,nav img{display:none}
- .scale{left:78px;top:20%;bottom:30%}
- .light{flex-direction:column;padding:2px}.light button{min-height:32px;width:58px}
- nav{top:44%;gap:2px}nav button{display:flex;min-height:30px;width:78px;padding:3px}
- .dock{bottom:6px;gap:3px}.tools,#poses{padding:2px}.tools button,#poses button{min-height:33px}
- :is(#swap,#arms){min-height:33px}
- #poses button{min-width:54px;padding-inline:10px}
-}
-
-@media(max-height:490px) and (max-width:660px) and (orientation:landscape){
- .tools button{min-width:36px;padding-inline:5px}
- .zoom input{width:52px}
- nav{top:4px;transform:none}
- nav button{min-height:27px;width:71px;font-size:12px}
- .scale{left:68px}
-}
 @media(max-width:400px){
  .motion{max-width:calc(100% - 8px);gap:4px}
  :is(#swap,#arms){padding-inline:6px}
@@ -125,21 +106,7 @@ input{width:clamp(78px,9vw,155px);margin:0;accent-color:var(--accent);height:26p
 #effort{position:absolute;bottom:13%;left:var(--edge);min-height:38px;gap:8px;background:#101c24e8;color:#edf6fb;border:1px solid var(--line);padding:0 11px;font-size:13px;border-radius:20px}
 #effort span{color:#abc0ce;font-weight:750}
 #effort[aria-pressed=true] span{color:var(--accent)}
-@media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
- #effort{left:auto;bottom:auto;top:10px;right:10px}
-}
-@media(max-height:490px) and (orientation:landscape){
- #effort{left:68px;bottom:15%;min-height:34px}
-}
-@media(max-width:700px) and (orientation:landscape){
- #effort{left:8px;bottom:10%;padding:0 7px;gap:4px}
-}
-@media(max-width:535px) and (orientation:landscape){
- #effort{left:5px;bottom:7px;font-size:11px;gap:2px;padding:0 3px}
-}
-@media(min-height:491px) and (max-width:700px) and (orientation:landscape){
- #effort{left:auto;top:10px;right:18px;bottom:auto}
-}
+
 #focusTools,#layers{display:flex;align-items:center;gap:6px}
 #focusTools{position:absolute;top:16px;left:50%;transform:translateX(-50%)}
 :is(#backFocus,#flexFocus),#layers{border-radius:12px;background:#101c24ed;border:1px solid var(--line);box-shadow:0 4px 20px #0a151f30}
@@ -147,19 +114,6 @@ input{width:clamp(78px,9vw,155px);margin:0;accent-color:var(--accent);height:26p
 #layers{padding:3px;gap:1px}
 #layers button{font-size:13px;padding:0 11px;min-height:34px;color:#d7e3ed}
 #layers button[aria-pressed=true]{background:var(--accent);color:#0b181c}
-@media(max-width:850px) and (orientation:landscape){
- #focusTools{top:6px}
- #layers button{padding-inline:7px;font-size:12px;min-height:31px}
- :is(#backFocus,#flexFocus){min-height:39px;padding-inline:8px;font-size:12px}
-}
-@media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
- #focusTools{inset:10px;transform:none;align-items:flex-start;pointer-events:none}
- :is(#backFocus,#flexFocus),#layers{pointer-events:auto}
- :is(#backFocus,#flexFocus){min-height:38px}
- #layers{position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
-}
-
-@media(max-width:375px){:is(#backFocus,#flexFocus){font-size:12px;padding-inline:7px}}
 #jacketFocus,#fits{pointer-events:auto;border:1px solid var(--line);border-radius:12px;background:#0a151fed;box-shadow:0 4px 20px #0a151f30}
 #jacketFocus{color:var(--accent);min-height:42px}
 #fits{display:flex;gap:3px;padding:4px;position:absolute;top:70px;left:50%;transform:translateX(-50%)}
@@ -167,15 +121,6 @@ input{width:clamp(78px,9vw,155px);margin:0;accent-color:var(--accent);height:26p
 #fits button:before{content:'';width:12px;height:12px;border-radius:50%;background:#f4c2cd;border:1px solid #ffffff69}
 #fits button+button:before{background:#223c5d}
 #fits button[aria-pressed=true]{color:#102023;background:var(--accent)}
-@media(max-width:850px),(max-height:490px){
- #fits{top:54px;padding:3px}
- #fits button,#jacketFocus{min-height:35px;padding-inline:9px;font-size:12px}
-}
-@media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
- #fits{top:auto;bottom:7px}
- #fits button,#jacketFocus{min-height:39px}
-}
-
 /* Keep the model picker outside the rotating and zoomable viewport. */
 .identity h2{display:flex;margin-top:8px}
 #actor{font:750 15px THRKR,sans-serif;cursor:pointer;min-width:0;width:206px;height:43px;padding:0 7px;border:1px solid var(--line);border-radius:10px;background:#0a151fe8;color:white;text-overflow:ellipsis}
@@ -188,18 +133,94 @@ input{width:clamp(78px,9vw,155px);margin:0;accent-color:var(--accent);height:26p
  .identity{display:block;min-width:0}
  .identity h2{margin:0}
  .identity small{display:none}
- #actor{width:calc(100vw - 190px);max-width:220px;height:39px}
+ #actor{width:100%;max-width:220px;height:38px}
  #equip{margin:2px 0 0;min-height:31px;font-size:12px}
 }
-@media(max-height:490px) and (orientation:landscape){
- #actor{width:clamp(112px,23vw,172px);height:35px;font-size:12px}
- .identity h2{margin:0}
- #equip{margin:2px 0 0;min-height:29px;font-size:12px}
-}
-
 #lever{border-radius:12px;color:#ffcfbb;background:#231c20;border:1px solid #f69871;min-width:52px}
 #lever[aria-pressed=true]{background:#ffb08d;color:#29170d}
 @media(max-width:470px){
  .motion:has(#lever:not([hidden])){gap:3px}
  .motion:has(#lever:not([hidden])) :is(#poses button,#swap,#arms,#lever){min-width:0;padding-inline:clamp(4px,1.3vw,7px);font-size:clamp(11px,3.2vw,14px);white-space:nowrap}
+}
+
+/* Give optional controls their own row. The renderer observes the remaining
+   canvas size, including the change when a pose or outfit is selected. */
+.view-options{display:contents}
+@media(max-width:980px),(max-height:620px),(pointer:coarse),(max-aspect-ratio:4/5){
+ #stage{display:flex;flex-direction:column}
+ #subject{position:relative;flex:1;min-height:0;height:0;order:1}
+ .view-options{display:flex;flex:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px}
+ .view-options:has(>:not([hidden])){margin-block:3px}
+ .view-options :is(#focusTools,#fits,#layers,#effort){position:static;transform:none;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px}
+ .view-options :is(#jacketFocus,#backFocus,#flexFocus,#effort){font-size:12px;padding-inline:9px;min-height:36px}
+ .view-options :is(#fits,#layers) button{font-size:12px;padding-inline:7px;min-height:32px}
+ .scale,#loading{z-index:1}
+ .scale{gap:4px}
+}
+@media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ aside{gap:6px}
+ .identity{flex:1}
+ .light{flex:none}
+ .light button{padding-inline:6px}
+ .view-options{padding-inline:5px}
+ #subject{-webkit-mask-image:linear-gradient(#000 98%,transparent);mask-image:linear-gradient(#000 98%,transparent)}
+ nav button{font-size:clamp(11px,3.2vw,13px)}
+ .motion{max-width:calc(100% - 12px)}
+ #poses button{padding-inline:clamp(3px,1.9vw,12px)}
+ #poses:has(button:nth-child(6)) button{min-width:min(14.5vw,66px);padding-inline:1vw}
+}
+@media(max-width:380px) and (orientation:portrait){
+ :root{--edge:8px}
+ .light button{font-size:12px;min-width:37px;padding-inline:4px}
+ .motion:has(#arms:not([hidden])) :is(#poses button,#swap,#arms,#lever){min-width:0;padding-inline:5px;font-size:12px}
+ .motion:has(#lever:not([hidden])) :is(#poses button,#swap,#arms,#lever){padding-inline:4px;font-size:11px}
+}
+@media(max-height:660px) and (orientation:portrait){
+ :root{--bar:40px}
+ main{--id:72px;--nav:55px;--tools:96px}
+ #actor{height:33px}
+ nav img{width:23px}
+ nav button{gap:2px}
+ .dock{gap:3px;bottom:4px}
+ .tools,.motion #poses{padding:2px}
+ .tools button,.motion button{min-height:36px}
+}
+@media(orientation:landscape) and (max-height:620px),(orientation:landscape) and (max-width:980px){
+ :root{--bar:38px;--edge:9px}
+ main{--rail:clamp(142px,21vw,173px);--dock:90px}
+ .logo,.back,h1{font-size:13px}.logo img{width:21px;height:21px}.back{min-height:34px}
+ small,#tip,.hint,.light svg,nav i,nav img{display:none}
+ #stage{bottom:var(--dock)}
+ .view-options{margin-inline:calc(var(--rail) + 14px) 96px}
+ aside{top:7px;gap:7px}
+ .identity h2{margin:0}
+ #actor{width:var(--rail);height:34px;font-size:12px}
+ #equip{margin:2px 0 0;min-height:29px;font-size:12px;padding-inline:8px}
+ .scale{left:78px;top:80px;bottom:0}
+ .light{flex-direction:column;padding:2px}
+ .light button{min-height:32px;width:58px}
+ nav{top:0;bottom:50px;gap:3px;justify-content:center;transform:none}
+ nav button{display:flex;min-height:0;height:clamp(30px,8.3dvh,43px);width:76px;flex-shrink:1;padding:1px;font-size:13px}
+ .dock{bottom:5px;gap:3px}
+ .tools,#poses{padding:2px}
+ .tools button,.motion button,#poses button{min-height:33px}
+ #poses button{min-width:52px;padding-inline:8px}
+}
+@media(orientation:landscape) and (max-width:700px){
+ .motion{gap:3px}
+ .motion :is(#poses button,#swap,#arms,#lever){min-width:0;padding-inline:7px;font-size:12px}
+ .tools button{min-width:36px;padding-inline:5px}
+ .zoom input{width:52px}
+ nav button{width:66px;font-size:12px}
+ .view-options{margin-inline:calc(var(--rail) + 12px) 84px}
+ .view-options:has(#jacketFocus:not([hidden])) #fits button:before{display:none}
+ .view-options :is(#jacketFocus,#backFocus,#fits button){padding-inline:4px}
+}
+
+@media(orientation:landscape) and (max-height:350px){
+ :root{--bar:35px}
+ main{--dock:85px}
+ .view-options #fits{padding:2px}
+ .view-options :is(#jacketFocus,#backFocus,#fits button){min-height:31px}
+ .light button{min-height:29px}
 }

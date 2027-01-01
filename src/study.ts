@@ -19,9 +19,9 @@ const steer=['좌회전','정면','우회전']
 // Frame heights in metres. Change the lens instead of pushing the camera
 // through the face or the headrest. In the hand view follow the wrist after IK.
 const shots=[
- {target:[0,1.557,-.01],h:-2.88,v:.063,d:.75,span:.353,width:.68,pan:.15,choices:['기본','미소','집중','대화'],tip:'화면을 누르면 시선이 따라옵니다.'},
+ {target:[0,1.572,-.01],h:-2.88,v:.063,d:.75,span:.394,width:.68,pan:.15,choices:['기본','미소','집중','대화'],tip:'화면을 누르면 시선이 따라옵니다.'},
  {target:[0,.86,0],h:-2.79,v:.025,d:2.73,span:2.12,width:.44,pan:.81,choices:walk,tip:'걷기와 달리기를 선택하고 화면을 돌려 자세를 살펴보세요.'},
- {target:[0,1.43,.084],h:-.32,v:.16,d:.72,span:.59,width:.56,pan:.23,choices:walk,tip:'화면을 돌려 머리 모양을 살펴보세요.'},
+ {target:[0,1.456,.084],h:-.32,v:.16,d:.72,span:.644,width:.56,pan:.23,choices:walk,tip:'화면을 돌려 머리 모양을 살펴보세요.'},
  {target:[-.018,1.51,.049],h:-.85,v:.16,d:.49,span:.208,width:.84,pan:.13,choices:walk,tip:'귓불 아래부터 옷깃까지 돌려 보세요.'},
  {target:[-.36,.943,.315],h:1.865,v:.16,d:.59,span:.434,width:1.16,pan:.18,choices:[...steer,'가속','제동'],tip:'조향과 가속, 제동에 따른 자세를 살펴보세요.'},
  {target:[-.007,.005,-.047],h:.85,v:.46,d:.397,span:.242,width:1.17,pan:.078,choices:[...steer,'연속'],tip:'연속을 누른 뒤 조향 중에 멈춰 양팔과 손목을 비교하세요.'}
@@ -298,7 +298,9 @@ async function start(){
  function compose(camera:T.PerspectiveCamera){
   const a=w/h,shot=lens()
   camera.aspect=a
-  const span=shot.span*Math.max(1,shot.width/a)*1.48/(s.zoom*(1-pad))
+  // Keep the wrists clear of the height slider and side rail on short phones.
+  const margin=coarse&&view===5&&!both&&w>h&&innerHeight<=490 ? 1.12 : 1
+  const span=shot.span*Math.max(margin,shot.width/a)*1.48/(s.zoom*(1-pad))
   const [x,base,z]=shot.target
   const mirror=view===5&&!both&&left
   if(view===5&&!both&&s.actor.skin.userData.roadModel){

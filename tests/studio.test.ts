@@ -104,3 +104,21 @@ test('Close-ups frame the eye corners, jaw and loose ends across the supported a
  assert.equal(view.focus,0)
  assert.equal(view.zoom,6.32)
 })
+
+test('garage portrait fits the space between controls and leaves no offset on the next vehicle',()=>{
+ const camera=new T.PerspectiveCamera()
+ const actor={subject:3,horizontal:-2.68,elevation:.054,seated:false,cabin:false,zoom:6.32,portrait:true}
+ for(const [w,h,start,end,x] of [[320,480,162,342,.5],[412,839,161,685,.5],[568,320,8,256,.56],[844,390,8,326,.5]]){
+  const stageBounds={top:start/h,bottom:end/h,center:x}
+  studioProjection(camera,w/h,{...actor,stageBounds})
+  camera.updateMatrixWorld()
+  for(const y of [1.46,1.602,1.724]){
+   const v=new T.Vector3(0,y,-.061).project(camera)
+   const screen=(1-v.y)*h/2
+   assert(screen>start&&screen<end,`${w}×${h} point ${y} at ${screen}`)
+   assert(Math.abs(v.x)<.95)
+  }
+  studioProjection(camera,w/h,{...actor,subject:0,zoom:1,portrait:false})
+  assert.equal(camera.view?.enabled,false)
+ }
+})

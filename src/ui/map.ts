@@ -152,7 +152,11 @@ export class Atlas{
   trace(c,g.route,4.3/zoom,g.receiver?aqua:acid);c.restore()
   const filled: number[][]=[]
   const tag=(x:number,y:number,s:string,color:string)=>{
+   // Labels follow their point right up to the edge of the pannable area.
+   if(x<0||x>w||y<0||y>h)return
    const ww=measure(c,s,12,740)+12
+   x=clamp(x,ww/2+2,w-ww/2-2)
+   y=clamp(y,11,h-11)
    if(filled.some(([a,b,r])=>Math.abs(x-a)<(ww+r)/2+2&&Math.abs(y-b)<21))return
    filled.push([x,y,ww]);round(c,x-ww*.5,y-10,ww,20,4,'#05131ce3')
    label(c,s,x,y+.5,12,color,740,'center')

@@ -4,6 +4,12 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.46.4　휴대폰에서 메뉴와 관찰실 보기
+
+세로 화면에서는 차고의 차량 사진 옆에 성능과 교체 버튼을 배치했습니다. 지도는 오른쪽에 확대와 축소, 내 위치, 전체 구역 버튼을 따로 두었습니다. 지도 아래에서 목적지와 안내 시작 버튼을 확인할 수 있습니다. 도움말에서는 동작별로 터치 조작을 읽을 수 있습니다.
+
+인물 관찰실은 자세와 의상 버튼 아래에 남은 공간에 맞춰 3D 화면을 다시 그립니다. 차고에서 표정 보기를 누르면 표정 버튼과 무전 대사 사이에 얼굴이 들어오도록 카메라가 조정됩니다.
+
 ## 1.46.3　화면에 맞춘 선율 GT와 모바일 설정
 
 가로·세로·정사각형 시작 화면을 게임 모델로 다시 촬영했습니다. 이솔의 얼굴과 선율 GT가 함께 보이도록 카메라와 차의 위치를 조절했습니다. `python3 tools/check-opening.py`는 빌드 후 얼굴과 차체가 사진 경계 밖으로 잘리는지도 검사합니다.

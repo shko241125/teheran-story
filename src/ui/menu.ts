@@ -29,6 +29,7 @@ export class Menu {
  galleryOpen=false
  screening?:Showing
  camera?:Viewfinder
+ private roomLayout?:ResizeObserver
  private stage=0
  private explanations=false
  resuming=()=>{}
@@ -187,6 +188,7 @@ export class Menu {
  }
  show(page:Page){
   const g=this.g
+  this.roomLayout?.disconnect();this.roomLayout=undefined
   this.chart?.dispose();this.chart=undefined;this.chosen=undefined
   // Rebuilding an option must not reset a short screen to the first row.
   const refresh=this.open&&page==='settings'&&this.page==='settings'
@@ -216,6 +218,7 @@ export class Menu {
    const spin=this.root.querySelector('[data-act="spin"]')!
    spin.classList.toggle('chosen',this.studio.spin)
    area.addEventListener('pointerdown',()=>spin.classList.remove('chosen'))
+   if(this.stage===3)this.measureRoom(this.studio)
    this.studio.frame(.016)
   }else if(page!=='failed'&&page!=='ending'){
    const title=page==='map'?'테헤란로 지도':page==='line'?'217번 노선표':tabs.find(([a])=>a===page)![1]
@@ -242,6 +245,26 @@ export class Menu {
   }
   this.root.focus({preventScroll:true})
  }
+ // Measure only when the controls change, never inside the render loop.
+ private measureRoom(studio:Studio){
+  const top=this.root.querySelector('.face-controls')!
+  const line=this.root.querySelector<HTMLElement>('.transmission')!
+  const poses=this.root.querySelector('.studio-tools')!
+  const measure=()=>{
+   const w=this.root.clientWidth,h=this.root.clientHeight
+   if(!w||!h)return
+   const rail=w>h&&h<=510
+   const start=rail?8:top.getBoundingClientRect().bottom+8
+   const end=!line.hidden&&!rail?line:poses
+   studio.stageBounds=w<=740||rail?{
+    top:start/h,bottom:(end.getBoundingClientRect().top-8)/h,
+    center:rail&&w<=740 ? .56 : .5
+   }:undefined
+  }
+  measure()
+  this.roomLayout=new ResizeObserver(measure)
+  for(const el of [this.root,top,line,poses])this.roomLayout.observe(el)
+ }
  private mountMap(){
   const g=this.g
   const chart=this.chart=new Chart(this.root.querySelector('#chart')!,this.hud.atlas,g)
@@ -255,6 +278,7 @@ export class Menu {
   }
  }
  close(){
+  this.roomLayout?.disconnect();this.roomLayout=undefined
   this.chart?.dispose();this.chart=undefined
   this.open=false;this.root.hidden=true;this.root.replaceChildren()
   this.controls.paused=false;this.controls.clear()
