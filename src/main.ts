@@ -119,7 +119,7 @@ async function start(){
  }
  const resized=()=>{
   district.resize();hud.resize()
-  if(menu.camera||menu.screening||menu.open&&menu.page==='inspect'){menu.frame(0);return}
+  if(menu.aerial||menu.camera||menu.screening||menu.open&&menu.page==='inspect'){menu.frame(0);return}
   director.frame(0,true);hud.draw()
  }
  window.addEventListener('resize',resized)
@@ -173,7 +173,10 @@ async function start(){
  if(import.meta.env.DEV)Object.assign(window,{qa:{game,district,car,city,render,spawn,controls,director,hud,menu,audio}})
  progress('출발 준비 완료',100)
  boot.hidden=true
- if(direct==='groom'&&!game.page){
+ if(query.get('view')==='aerial'&&!game.page&&!demo&&!param){
+  menu.show('map')
+  menu.act('aerial')
+ }else if(direct==='groom'&&!game.page){
   menu.act('inspect-3')
   if(menu.studio?.spin)menu.act('spin')
   if(!game.state.settings.reduced)menu.act('pose-1')

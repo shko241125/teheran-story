@@ -95,6 +95,7 @@ export function mapPanel(g:Game){
  return `<div class="map-wrap">
  <div class="map-surface">
  <canvas id="chart" aria-label="삼성역부터 역삼역까지의 지도. 드래그로 이동하고 휠이나 두 손가락으로 확대하세요."></canvas>
+ <button type="button" class="air-open" data-act="aerial" aria-keyshortcuts="C" title="항공뷰 (C)">${svg('layers',18)}항공뷰</button>
  <div class="map-actions">${iconBtn('plus','확대','add')}${iconBtn('minus','축소','minus')}${iconBtn('me','내 위치','target')}${iconBtn('fit','전체 구역','map')}</div>
  <a class="attrib" href="/credits.html#geo" target="_blank" rel="noopener">© OpenStreetMap contributors · 서울특별시</a>
  </div>
@@ -209,6 +210,7 @@ export function guide(g:Game){
  ['C · X','시점 변경 · 뒤 보기','카메라 · 거울 아이콘'],
  ['Q','추격 경로 변경','선릉 접근 중 화면 왼쪽 위 경로 선택'],
  ['E','판독률 50%부터 명령 복사','추격 중 판독률 표시 또는 무전 버튼'],
+ ['지도에서 C','항공뷰 열기 · 지도 복귀','지도 위 항공뷰 버튼 · 드래그로 이동 · 두 손가락으로 확대'],
  ['M · G','지도 · 주행 모드 전환','미니맵 · 본부 메뉴'],
  ['R','체크포인트 복귀','본부의 복귀 버튼'],
  ['H · V','경적 · 소리 켜기와 끄기','속도계 · 소리 아이콘'],

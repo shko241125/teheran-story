@@ -80,17 +80,20 @@ export class Chart {
   else this.draw()
  }
  dispose(){this.resizeObserver?.disconnect();this.pointers.clear()}
- private choose(x:number,z:number){
+ get selection(){return this.tap}
+ get center(){return this.tap??(this.zoom===this.fit?this.game.player:this.pan)}
+ choose(x:number,z:number,aerialZoom?:number){
+  const zoom=aerialZoom??this.zoom
   const city=this.game.city
   if(extent(x,z)>309){
    this.tap=undefined;this.onSelect(null);this.draw();return
   }
   const target=[...chips,...parks,kit,center,yeoksam,posco,seolleung]
     .sort((a,b)=>dist(a,{x,z})-dist(b,{x,z}))[0]
-  const stationIndex=stations.findIndex(([u,v])=>Math.hypot(x-u,z-v)<Math.min(34,17/this.zoom))
+  const stationIndex=stations.findIndex(([u,v])=>Math.hypot(x-u,z-v)<Math.min(34,17/zoom))
   if(stationIndex!==-1){
    this.tap=stationAccess[stationIndex]
-  }else if(dist(target,{x,z})<Math.min(55,15/this.zoom)){
+  }else if(dist(target,{x,z})<Math.min(55,15/zoom)){
    this.tap=target
   }else{
    const near=city.closest(x,z)
@@ -100,7 +103,8 @@ export class Chart {
    }
    this.tap={x,z,name:(near?.road?.name||'내가 찍은')+' 목적지'}
   }
-  this.onSelect(this.tap);this.draw()
+  if(aerialZoom)this.select(this.tap)
+  else{this.onSelect(this.tap);this.draw()}
  }
  follow(){
   this.pan={x:this.game.player.x,z:this.game.player.z}

@@ -24,6 +24,11 @@ export class District {
  readonly layers=new Layers(this.scene)
  readonly lit={value:10000}
  private aerial!:T.Object3D
+ private readonly mapObjects:T.Object3D[]=[]
+ private mapScene?:T.Scene
+ private readonly mapTrim=new T.Group()
+ private readonly mapSun=new T.DirectionalLight()
+ private readonly mapSky=new T.HemisphereLight()
  private readonly visibility=new HorizonCulling()
  private readonly localTiles={value:new T.Vector3()}
  readonly clock={value:0}
@@ -67,14 +72,23 @@ export class District {
   this.visibility.instances(leaves,0,true)
   this.visibility.surface(blocks,this.localTiles)
   this.aerial=leaves
+  this.mapObjects.push(leaves)
   this.scene.add(leaves,blocks)
   this.scene.onBeforeRender=(_renderer,_scene,cam)=>{
    if(cam instanceof T.PerspectiveCamera)this.visibility.prepare(cam)
   }
   const distance=this.ranges(horizon,venues,decks)
-  const pending=[ground(this.layers,this.city,bytes),ironwork(this.layers,this.city),this.atmosphere(),distance,this.lighting.prepare(),this.wood.prepare(this.layers),foliage(this.layers,this.city,this.wood)]
-  this.architecture=new Architecture(this.city,this.layers,this.lit)
+  const streets=new Layers(this.scene),buildings=new Layers(this.scene)
+  const pending=[ground(streets,this.city,bytes),ironwork(this.layers,this.city),this.atmosphere(),distance,this.lighting.prepare(),this.wood.prepare(this.layers),foliage(this.layers,this.city,this.wood)]
+  this.architecture=new Architecture(this.city,buildings,this.lit)
   await Promise.all(pending)
+  this.layers.items.push(...streets.items,...buildings.items)
+  // At street scale, keep the roof equipment and projecting facade trim.
+  for(const tile of buildings.items){
+   if(tile.range>=438)this.mapObjects.push(tile.mesh)
+   else if(tile.range===283)this.mapTrim.add(tile.mesh.clone())
+  }
+  for(const tile of streets.items)if(tile.range>200)this.mapObjects.push(tile.mesh)
   this.fixtures=new Streetscape(this)
   this.scene.traverse(o=>{
    if(o instanceof T.Mesh&&o.material instanceof T.ShaderMaterial&&o.material.uniforms.dawnHaze){
@@ -86,7 +100,32 @@ export class District {
  private async ranges(bytes:ArrayBuffer,venues:Venues,decks:ArrayBuffer){
   const field=await new T.TextureLoader().loadAsync('/city/skyfield.webp')
   field.flipY=false
-  this.scene.add(skyline(bytes,field,this.visibility,venues,decks))
+  const horizon=skyline(bytes,field,this.visibility,venues,decks)
+  this.mapObjects.push(horizon)
+  this.scene.add(horizon)
+ }
+ // Share the existing terrain, skyline, foliage and building buffers. Map
+ // visibility is independent of the street camera and its moving actors.
+ drawMap(camera:T.PerspectiveCamera){
+  if(!this.mapScene){
+   const scene=this.mapScene=new T.Scene()
+   scene.background=new T.Color(0xbdced9)
+   scene.onBeforeRender=this.scene.onBeforeRender
+   for(const item of this.mapObjects){
+    const copy=item.clone()
+    copy.visible=true
+    scene.add(copy)
+   }
+   scene.add(this.mapSun,this.mapSky,this.mapTrim)
+  }
+  this.mapSun.position.copy(this.lighting.dawn.value?dawnSun:noonSun)
+  this.mapSun.color.copy(this.sun.color)
+  this.mapSun.intensity=this.sun.intensity
+  this.mapSky.color.copy(this.hemi.color)
+  this.mapSky.groundColor.copy(this.hemi.groundColor)
+  this.mapSky.intensity=this.hemi.intensity
+  this.mapTrim.visible=camera.position.y<830
+  this.renderer.render(this.mapScene,camera)
  }
  async atmosphere(){
   const sky=await texture('sky')

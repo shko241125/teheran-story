@@ -4,6 +4,16 @@
 
 [웹에서 플레이](https://teheran-ro-blackout.steepcomet7.chatgpt.site/) · [우리만의 신호](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=signal) · [첫차 바로 타기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?episode=morning) · [게임 화면과 제작 기록](https://teheran-ro-blackout.steepcomet7.chatgpt.site/updates.html)
 
+## 1.47.0　테헤란로 항공뷰
+
+[3D 항공뷰 바로 열기](https://teheran-ro-blackout.steepcomet7.chatgpt.site/?view=aerial) · [지도와 지형 출처](https://teheran-ro-blackout.steepcomet7.chatgpt.site/credits.html#geo)
+
+지도에서 **항공뷰**를 누르면 게임 속 건물과 도로를 위에서 볼 수 있습니다. **전체**로 세 역을 한눈에 보거나 역 이름을 눌러 역 주변으로 이동하세요. **수직 보기**와 **사선 보기**를 전환해 골목과 건물의 높이를 확인할 수 있습니다.
+
+- 화면을 끌어 이동하고 두 손가락이나 휠로 확대·축소합니다. 길을 누르면 민트색으로 예상 주행 경로가 표시됩니다. **안내 시작**을 누르면 자유 주행으로 전환됩니다.
+- 키보드에서 `M`으로 지도를 열고 `C`로 항공뷰와 평면 지도를 전환합니다. 방향키로 이동하고 `+`와 `-`로 확대·축소합니다. `Q`와 `E`는 회전, `T`는 시점 변경, `Home`은 전체 보기입니다.
+- 게임 내 지형과 도시 모델을 다시 사용합니다. 카메라가 정지하면 3D 장면을 다시 그리지 않습니다. 옥상 촬영 미션의 카메라와 촬영 기록은 그대로 유지됩니다.
+
 ## 1.46.4　휴대폰에서 메뉴와 관찰실 보기
 
 세로 화면에서는 차고의 차량 사진 옆에 성능과 교체 버튼을 배치했습니다. 지도는 오른쪽에 확대와 축소, 내 위치, 전체 구역 버튼을 따로 두었습니다. 지도 아래에서 목적지와 안내 시작 버튼을 확인할 수 있습니다. 도움말에서는 동작별로 터치 조작을 읽을 수 있습니다.

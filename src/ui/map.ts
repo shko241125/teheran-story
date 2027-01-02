@@ -6,7 +6,7 @@ import {chips,parks,kit,center,yeoksam} from '../content'
 import {type Ctx,round,disk,path,label,shade,glyph,acid,aqua,coral,milk,ink,edge,measure} from './paint'
 
 const A=-1540,B=-485,SW=3380,SH=970,RES=1.18
-const NORTH=Math.asin(.35813)
+export const NORTH=Math.asin(.35813)
 const BASIN='#12252e'
 // Seoul Metro OA-22534. Station centres and road junctions differ.
 export const stations:[number,number,string,string][]=[[1422.34,1.48,'삼성역','219'],[0,0,'선릉역','220'],[-1112.61,1.55,'역삼역','221']]

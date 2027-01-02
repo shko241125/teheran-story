@@ -9,6 +9,7 @@ import type {Mixer} from '../sound'
 import type {Controls,Tap} from '../controls'
 import type {HUD} from './hud'
 import {Chart} from './chart'
+import {AerialMap} from './aerial'
 import {svg,lengthLabel} from './paint'
 import {Viewfinder} from './viewfinder'
 import {prepareInterior} from '../view/passenger'
@@ -23,6 +24,7 @@ const layouts={story:summary,map:mapPanel,jobs,line,garage,badges:collection,set
 export class Menu {
  open=false
  page:Page='story'
+ aerial?:AerialMap
  chart?:Chart
  chosen?:Objective
  studio?:Studio
@@ -95,6 +97,10 @@ export class Menu {
   })
  }
  private tap(key:Tap){
+  if(this.chart&&(key==='camera'||this.aerial&&(key==='pause'||key==='map'))){
+   this.act(this.aerial?'air-back':'aerial')
+   return
+  }
   if(key==='mute'){
    this.g.state.settings.sound=!this.g.state.settings.sound
    this.audio.gesture();this.audio.sync(true);this.g.save()
@@ -188,6 +194,7 @@ export class Menu {
  }
  show(page:Page){
   const g=this.g
+  this.aerial?.dispose();this.aerial=undefined
   this.roomLayout?.disconnect();this.roomLayout=undefined
   this.chart?.dispose();this.chart=undefined;this.chosen=undefined
   // Rebuilding an option must not reset a short screen to the first row.
@@ -278,6 +285,7 @@ export class Menu {
   }
  }
  close(){
+  this.aerial?.dispose();this.aerial=undefined
   this.roomLayout?.disconnect();this.roomLayout=undefined
   this.chart?.dispose();this.chart=undefined
   this.open=false;this.root.hidden=true;this.root.replaceChildren()
@@ -302,6 +310,19 @@ export class Menu {
   }
   if(op==='replay'){
    if(!g.training&&g.state.badges.includes('clear'))void this.playEnding(g.page==='ending'?'ending':'badges')
+   return
+  }
+  if(op==='aerial'&&this.chart&&!this.aerial){
+   this.aerial=new AerialMap(this.root,this.hud,this.chart)
+   return
+  }
+  if(op==='air'&&this.aerial){
+   if(str==='back'){
+    this.aerial.dispose();this.aerial=undefined
+    this.hud.director.frame(0,true)
+    this.chart?.size()
+    this.root.querySelector<HTMLButtonElement>('[data-act=aerial]')?.focus({preventScroll:true})
+   }else this.aerial.action(str)
    return
   }
   if(op==='tab'){this.show(str as Page);return}
@@ -524,6 +545,7 @@ export class Menu {
   }
  }
  frame(dt:number){
+  if(this.aerial){this.aerial.frame(dt);return}
   if(this.camera){this.camera.frame(dt);return}
   const scene=this.screening
   if(scene){
